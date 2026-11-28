@@ -148,6 +148,14 @@ def init():
         CREATE TABLE IF NOT EXISTS prototype_designs(id INTEGER PRIMARY KEY, project_id INTEGER, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, FOREIGN KEY(project_id) REFERENCES projects(id));
         CREATE TABLE IF NOT EXISTS prototype_versions(id INTEGER PRIMARY KEY, design_id INTEGER NOT NULL, version INTEGER NOT NULL, prompt TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', plan_json TEXT NOT NULL, firmware TEXT NOT NULL, schematic_json TEXT NOT NULL, schematic_svg TEXT NOT NULL DEFAULT '', schematic_error TEXT NOT NULL DEFAULT '', openscad_source TEXT NOT NULL, mesh_name TEXT NOT NULL DEFAULT '', render_error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, UNIQUE(design_id,version), FOREIGN KEY(design_id) REFERENCES prototype_designs(id) ON DELETE CASCADE);
         CREATE INDEX IF NOT EXISTS prototype_versions_design ON prototype_versions(design_id,version DESC);
+        CREATE TABLE IF NOT EXISTS council_runs(id INTEGER PRIMARY KEY, question TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', verdict TEXT NOT NULL DEFAULT '', job_id INTEGER, max_passes INTEGER NOT NULL DEFAULT 3, state_json TEXT NOT NULL DEFAULT '{}', report TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS council_runs_status ON council_runs(status,id DESC);
+        CREATE TABLE IF NOT EXISTS kb_notes(path TEXT PRIMARY KEY, rel TEXT NOT NULL, title TEXT NOT NULL, folder TEXT NOT NULL DEFAULT '', discipline TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL DEFAULT '', project TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '[]', aliases TEXT NOT NULL DEFAULT '[]', frontmatter_json TEXT NOT NULL DEFAULT '{}', flagged INTEGER NOT NULL DEFAULT 0, mtime REAL NOT NULL DEFAULT 0);
+        CREATE UNIQUE INDEX IF NOT EXISTS kb_notes_rel ON kb_notes(rel);
+        CREATE INDEX IF NOT EXISTS kb_notes_title ON kb_notes(title COLLATE NOCASE);
+        CREATE TABLE IF NOT EXISTS kb_links(id INTEGER PRIMARY KEY, src TEXT NOT NULL, target TEXT NOT NULL, anchor TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'wiki', resolved TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'unresolved', candidates TEXT NOT NULL DEFAULT '[]');
+        CREATE INDEX IF NOT EXISTS kb_links_src ON kb_links(src);
+        CREATE INDEX IF NOT EXISTS kb_links_resolved ON kb_links(resolved);
         ''')
         try:
             c.execute('CREATE VIRTUAL TABLE IF NOT EXISTS library_fts USING fts5(heading, text, path UNINDEXED, chunk_id UNINDEXED)')

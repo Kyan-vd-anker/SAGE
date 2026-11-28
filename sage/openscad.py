@@ -198,7 +198,7 @@ def _generated_source(prompt, previous='', images=None):
     reply = llm.chat_message(
         [{'role': 'system', 'content': _REVISION_SYSTEM if previous else _GENERATION_SYSTEM},
          {'role': 'user', 'content': user_text}],
-        timeout=600, max_tokens=5000, model=config.CODING_MODEL,
+        timeout=600, max_tokens=5000, model=config.CODING_MODEL, stream=True,
     )
     content = str(reply.get('content') or '').strip()
     fenced = re.findall(r'```(?:openscad|scad)?[ \t]*\r?\n([\s\S]*?)```', content, re.I)

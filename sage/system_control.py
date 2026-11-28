@@ -12,9 +12,14 @@ import urllib.parse
 import uuid
 import time
 from pathlib import Path
-from . import config
+from . import config, vault_io
 
 _OUTPUT_LIMIT = 12_000
+
+# The engineering vault is read-only for Sage. These guards refuse changes before anything runs; the operating system (vault owned by root)
+# is the second, independent barrier. See vault_io.py and ENGINEERING-KNOWLEDGE.md.
+_VAULT_MUTATOR = re.compile(r'(?i)(?:>|(?:^|[\s;&|(`])(?:tee|sed|perl|rm|rmdir|mv|cp|install|truncate|touch|mkdir|ln|dd|chmod|chown|chattr|rsync|unlink|shred|nano|vim?|emacs|python3?|ruby|bash|sh|zsh|awk|git|sudo)\b)')
+VAULT_READ_ONLY = 'The engineering vault is read-only for Sage: it cannot create, edit, delete, rename or move anything in it.'
 
 
 def _linux_user():
@@ -75,6 +80,8 @@ def _run(command, cwd=None, timeout=90, cancel=None):
 
 
 def run_command(arguments, approved=False, cancel=None):
+    if vault_io.command_touches_vault(str(arguments.get('command', ''))) and _VAULT_MUTATOR.search(str(arguments.get('command', ''))):
+        raise PermissionError(VAULT_READ_ONLY)
     _linux_user()
     command = str(arguments.get('command', '')).strip()
     if not command or len(command) > 4000 or '\x00' in command:
@@ -260,19 +267,25 @@ def home_file_action(arguments, approved=False):
         target.relative_to(home)
     except ValueError:
         raise PermissionError('File actions are limited to your home directory.')
+    if action in {'write', 'mkdir', 'delete'} and vault_io.protects(target):
+        raise PermissionError(VAULT_READ_ONLY)
+    if action in {'copy', 'move'}:
+        destination_path = (home / str(arguments.get('destination', ''))).resolve()
+        if vault_io.protects(destination_path) or (action == 'move' and vault_io.protects(target)):
+            raise PermissionError(VAULT_READ_ONLY)
     touches_source = is_sage_source_path(target)
     if touches_source and action in {'write','mkdir','copy','move','delete'} and not approved:
         raise PermissionError('Changing Sage source files requires approval.')
     if action == 'list':
         if not target.is_dir(): raise ValueError('Choose an existing folder.')
-        return {'path': str(target.relative_to(home)), 'entries': [
+        return {'path': str(target.relative_to(home).as_posix()), 'entries': [
             {'name': p.name, 'directory': p.is_dir(), 'size': p.stat().st_size if p.is_file() else None}
             for p in sorted(target.iterdir(), key=lambda p: p.name.lower())[:200]
         ]}
     if action == 'read':
         if not target.is_file(): raise ValueError('File does not exist.')
         if target.stat().st_size > 200_000: raise ValueError('Files larger than 200 KB are not read through this tool.')
-        return {'path': str(target.relative_to(home)), 'content': target.read_text(encoding='utf-8', errors='replace')}
+        return {'path': str(target.relative_to(home).as_posix()), 'content': target.read_text(encoding='utf-8', errors='replace')}
     if action == 'open':
         if not target.is_file(): raise ValueError('File does not exist.')
         if target.suffix.lower() in {'.deb','.rpm','.appimage','.msi','.exe','.run','.desktop'} or os.access(target, os.X_OK):
@@ -281,28 +294,28 @@ def home_file_action(arguments, approved=False):
         if not opener: raise RuntimeError('xdg-open is not installed on the Kali host.')
         subprocess.Popen([opener, str(target)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
-        return {'opened': str(target.relative_to(home))}
+        return {'opened': str(target.relative_to(home).as_posix())}
     if action == 'write':
         content = str(arguments.get('content', ''))
         if len(content.encode('utf-8')) > 500_000: raise ValueError('Text is limited to 500 KB.')
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding='utf-8')
-        return {'written': str(target.relative_to(home)), 'bytes': target.stat().st_size}
+        return {'written': str(target.relative_to(home).as_posix()), 'bytes': target.stat().st_size}
     other = (home / str(arguments.get('destination', ''))).resolve()
     try: other.relative_to(home)
     except ValueError: raise PermissionError('File actions are limited to your home directory.')
     if action in {'copy','move'} and (is_sage_source_path(other) or touches_source) and not approved:
         raise PermissionError('Changing Sage source files requires approval.')
     if action == 'mkdir':
-        target.mkdir(parents=True, exist_ok=True); return {'created': str(target.relative_to(home))}
+        target.mkdir(parents=True, exist_ok=True); return {'created': str(target.relative_to(home).as_posix())}
     if action == 'copy':
         if not target.is_file() or target.stat().st_size > 50_000_000: raise ValueError('Choose a file smaller than 50 MB.')
-        other.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(target, other); return {'copied': str(target.relative_to(home)), 'to': str(other.relative_to(home))}
+        other.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(target, other); return {'copied': str(target.relative_to(home).as_posix()), 'to': str(other.relative_to(home).as_posix())}
     if action == 'move':
-        other.parent.mkdir(parents=True, exist_ok=True); shutil.move(str(target), str(other)); return {'moved': str(target.relative_to(home)), 'to': str(other.relative_to(home))}
+        other.parent.mkdir(parents=True, exist_ok=True); shutil.move(str(target), str(other)); return {'moved': str(target.relative_to(home).as_posix()), 'to': str(other.relative_to(home).as_posix())}
     if action == 'delete':
         if target.is_dir(): raise ValueError('This tool does not recursively delete folders.')
-        target.unlink(missing_ok=True); return {'deleted': str(target.relative_to(home))}
+        target.unlink(missing_ok=True); return {'deleted': str(target.relative_to(home).as_posix())}
     raise ValueError('Choose list, read, write, mkdir, copy, move, or delete.')
 
 

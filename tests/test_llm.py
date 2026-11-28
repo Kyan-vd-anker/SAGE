@@ -187,6 +187,27 @@ class LlmTests(unittest.TestCase):
         self.assertEqual(captured, [body])
         urlopen.assert_not_called()
 
+    def test_chat_message_can_stream_so_a_long_answer_is_not_cut_by_the_whole_reply_timeout(self):
+        response = MagicMock()
+        response.status = 200
+        response.__iter__.return_value = [
+            b'data: {"choices":[{"delta":{"content":"ans"}}]}\n',
+            b'data: {"choices":[{"delta":{"content":"wer"}}]}\n',
+            b'data: [DONE]\n',
+        ]
+        conn = MagicMock()
+        conn.getresponse.return_value = response
+        with patch.object(llm._config, 'LLM_BACKEND', 'llama_cpp'), \
+                patch.object(llm.llamacpp, 'restore_cache'), patch.object(llm.llamacpp, 'save_cache'), \
+                patch('sage.llm.http.client.HTTPConnection', return_value=conn) as factory, \
+                patch('sage.llm.urllib.request.urlopen') as urlopen:
+            reply = llm.chat_message([{'role': 'user', 'content': 'draw a circuit'}], model=llm.MODEL, timeout=123, stream=True)
+
+        self.assertEqual(reply['content'], 'answer')
+        urlopen.assert_not_called()                                   # not the one-shot request that waits for the whole answer
+        self.assertEqual(factory.call_args.kwargs['timeout'], 123)    # so this is the silence limit between pieces
+        self.assertTrue(json.loads(conn.request.call_args.kwargs['body'])['stream'])
+
     def test_chat_uses_longer_default_timeout(self):
         with patch('sage.llm.chat_message', return_value={'content': 'answer'}) as chat_message:
             result = llm.chat([{'role': 'user', 'content': 'question'}])

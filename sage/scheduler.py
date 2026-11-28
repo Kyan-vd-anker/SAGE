@@ -221,6 +221,15 @@ def action_daily_digest(payload):
     return 'Digest queued'
 
 
+def action_kb_reindex(payload):
+    """Re-read the engineering vault for changed notes. Read-only: it only updates Sage's own search index."""
+    from . import knowledge, vault_io
+    if vault_io.current() is None:
+        return 'No engineering vault configured'
+    knowledge.start_scan()
+    return 'Engineering vault check started'
+
+
 def action_prompt(payload):
     from . import jobs
     prompt = str(payload.get('prompt', '')).strip()
@@ -237,6 +246,7 @@ ACTIONS = {
     'memory_maintenance': (action_memory_maintenance, 'Merge duplicate memories and fill embeddings'),
     'daily_digest': (action_daily_digest, 'Summarise today\'s conversations into memory'),
     'prompt': (action_prompt, 'Ask Sage something on a schedule and post the answer'),
+    'kb_reindex': (action_kb_reindex, 'Check the read-only engineering vault for changed notes and refresh the search index'),
 }
 
 DEFAULTS = [
@@ -245,6 +255,7 @@ DEFAULTS = [
     ('Nightly backup', 'daily@03:00', 'backup_db', {'catchup_minutes': 100000}),
     ('Memory upkeep', 'daily@03:30', 'memory_maintenance', {'catchup_minutes': 100000}),
     ('Daily digest', 'daily@23:30', 'daily_digest', {'catchup_minutes': 300}),
+    ('Engineering vault index', 'daily@04:00', 'kb_reindex', {'catchup_minutes': 100000}),
 ]
 
 

@@ -3,7 +3,7 @@ server.py calls get()/post() first; they return (handled, value). Errors are rai
 import re
 from urllib.parse import parse_qs
 
-from . import db, events, memory, openscad, planner, prototype, reminders, scheduler, schematic, studio
+from . import council, db, events, knowledge, memory, openscad, planner, prototype, reminders, scheduler, schematic, studio
 
 NOT_HANDLED = (False, None)
 
@@ -28,6 +28,10 @@ def get(path, query):
         return prototype.route_get(path, q)
     if path == '/api/prototypes':
         return prototype.route_get(path, q)
+    if path.startswith('/api/kb/'):
+        return knowledge.route_get(path, q)
+    if path == '/api/council' or path.startswith('/api/council/'):
+        return council.route_get(path, q)
     if path == '/api/events':
         if q('since') == '':
             items = events.recent(0, 30)
@@ -70,6 +74,10 @@ def post(path, body):
         return prototype.route_post(path, body)
     if path == '/api/prototypes':
         return prototype.route_post(path, body)
+    if path.startswith('/api/kb/'):
+        return knowledge.route_post(path, body)
+    if path == '/api/council' or path.startswith('/api/council/'):
+        return council.route_post(path, body)
     if path == '/api/shortcuts/awake':
         return True, scheduler.action_awake_brief()
     if path == '/api/plan/approve-blocked':

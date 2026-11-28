@@ -77,6 +77,12 @@ def _wanted(path):
 def _candidates(folder):
     """Yield (path, mtime, size) for the indexable files under one root."""
     private = [config.DATA, config.VAULT]
+    try:
+        from . import vault_io
+        if vault_io.configured_root():
+            private.append(vault_io.configured_root())          # the engineering vault is read and indexed by knowledge.py only
+    except Exception:
+        pass
     for current, dirs, files in os.walk(folder):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not any(_inside(os.path.join(current, d), p) for p in private)]
         for name in files:
@@ -236,8 +242,11 @@ def scan(budget=25.0, max_files=80, check_yield=False):
             old = known.get(path)
             if not old or abs(old['mtime'] - mtime) > 0.5 or old['size'] != size:
                 todo.append((path, root, mtime, size))
+    kb_paths = {r['path'] for r in db.rows('SELECT path FROM kb_notes')}   # engineering-vault files are indexed and cleaned up by knowledge.py only
     removed = 0
     for path, row in known.items():
+        if path in kb_paths:
+            continue
         if path not in seen and any(_inside(path, r) for r in live_roots):
             _drop_file(path)
             removed += 1
@@ -420,9 +429,11 @@ def _semantic_ranking(query, candidate_ids, deep):
     return [i for score, i in sorted(ranked, reverse=True) if score >= 0.45]
 
 
-def search(query, limit=5, semantic=True, deep=False, path_contains='', max_chars=700):
+def search(query, limit=5, semantic=True, deep=False, path_contains='', max_chars=700, root='', keep=None):
     """Find passages in the user's own files. Keyword (BM25) hits are always used; with the embedding model installed they are fused with
-    a semantic ranking. semantic=False never calls a model (the chat path). -> list of {file, section, line, text, path}"""
+    a semantic ranking. semantic=False never calls a model (the chat path). -> list of {file, section, line, text, path}
+    root: only files indexed under this root (knowledge.py passes the engineering vault). Without it, engineering-vault files are left out,
+    so they only ever appear when that knowledge base is asked for. keep: optional filter called with the chunk row."""
     terms = _terms(query)
     if not terms:
         return []
@@ -436,12 +447,20 @@ def search(query, limit=5, semantic=True, deep=False, path_contains='', max_char
         for position, cid in enumerate(ranking):
             fused[cid] = fused.get(cid, 0.0) + 1.0 / (20 + position)
     needle = path_contains.lower().strip()
+    want_root = os.path.normcase(os.path.abspath(root)) if root else ''
     out = []
     for cid in sorted(fused, key=fused.get, reverse=True):
         row = db.rows('SELECT c.id,c.path,c.heading,c.line,c.text,f.root FROM library_chunks c JOIN library_files f ON f.path=c.path WHERE c.id=?', (cid,))
         if not row:
             continue
         r = row[0]
+        if want_root:
+            if os.path.normcase(os.path.abspath(r['root'])) != want_root:
+                continue
+        elif db.rows('SELECT 1 FROM kb_notes WHERE path=?', (r['path'],)):
+            continue
+        if keep is not None and not keep(r):
+            continue
         if needle and needle not in r['path'].lower():
             continue
         try:

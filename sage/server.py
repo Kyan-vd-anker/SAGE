@@ -176,6 +176,7 @@ class Handler(BaseHTTPRequestHandler):
             answer=agent.respond(
                 message, project_id=project_id, emit=emit, cancel=cancel, computer_task_id=computer_task_id,
                 documents=documents, image_context=image_context,
+                knowledge_enabled=None if body.get('kb') is None else bool(body.get('kb')),   # the vault toggle in the chat box
                 on_request=lambda request: emit({'type':'prompt','request':request}),
             )
             emit({'type':'done','answer':answer,'model':agent.answer_model(),'stopped':cancel.cancelled})
@@ -712,7 +713,7 @@ class Handler(BaseHTTPRequestHandler):
                     try: project_id=int(project_id)
                     except (TypeError,ValueError): return send_json(self,{'error':'Invalid project selection'},400)
                     if not db.rows('SELECT id FROM projects WHERE id=?',(project_id,)): return send_json(self,{'error':'Project not found'},404)
-                try: answer=agent.respond(str(body.get('message','')),project_id=project_id)
+                try: answer=agent.respond(str(body.get('message','')),project_id=project_id,knowledge_enabled=None if body.get('kb') is None else bool(body.get('kb')))
                 finally: jobs.touch()
                 return send_json(self,{"answer":answer,"model":agent.answer_model()})
             if path=='/api/measurement-templates':

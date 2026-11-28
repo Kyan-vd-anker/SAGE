@@ -50,6 +50,11 @@ CODING_MODEL = DEEP_MODEL
 REASONING_MODEL = os.getenv("SAGE_REASONING_MODEL", "deepseek-r1:7b")  # math, physics and trade-off discussions
 ROUTER_LONG_INPUT_CHARS = int(os.getenv("SAGE_ROUTER_LONG_INPUT_CHARS", "1500"))  # longer messages go to the deep lane
 VISION_MODEL = os.getenv("SAGE_VISION_MODEL", "qwen3.5:9b")
+# The council (council.py): a fourth lane for really hard problems. Seats are prompts on the models above; it runs as a background job in passes.
+COUNCIL_MAX_PASSES = max(1, min(5, int(os.getenv("SAGE_COUNCIL_MAX_PASSES", "3"))))
+COUNCIL_MAX_MINUTES = max(5, int(os.getenv("SAGE_COUNCIL_MAX_MINUTES", "60")))      # time spent inside seats before it stops with its best answer
+COUNCIL_SEAT_TOKENS = max(150, int(os.getenv("SAGE_COUNCIL_SEAT_TOKENS", "500")))   # reply budget of one seat (the Judge gets more)
+COUNCIL_LANES = os.getenv("SAGE_COUNCIL_LANES", "")                                  # per-seat model lane overrides, e.g. "solver_b=fast,chair=deep"
 OPENSCAD_PATH = os.getenv("SAGE_OPENSCAD_PATH", "openscad")
 EMBED_MODEL = os.getenv("SAGE_EMBED_MODEL", "nomic-embed-text")
 HOST = os.getenv("SAGE_HOST", "127.0.0.1")
@@ -102,6 +107,15 @@ LIBRARY_ENABLED = _flag("SAGE_LIBRARY", True)
 LIBRARY_ROOTS = os.getenv("SAGE_LIBRARY_ROOTS", "")
 REPO_ROOTS = os.getenv("SAGE_REPO_ROOTS", str(ROOT))                                # default: Sage's own repository
 LIBRARY_AUTO_CHUNKS = int(os.getenv("SAGE_LIBRARY_AUTO_CHUNKS", "2"))              # excerpts added to a prompt when the message asks about the user's own files
+# Engineering knowledge base (knowledge.py, vault_io.py): a SEPARATE, strictly read-only Obsidian vault. Sage reads, searches and cites it and
+# can never write to it. This is not SAGE_VAULT (data/vault), which is Sage's own writable output folder.
+KB_ENABLED = _flag("SAGE_KB", True)
+ENGINEERING_VAULT = os.getenv("SAGE_ENGINEERING_VAULT", "").strip()                 # path of the vault; can also be set in the dashboard
+ENGINEERING_VAULT_NAME = os.getenv("SAGE_ENGINEERING_VAULT_NAME", "Engineering").strip() or "Engineering"   # the name Obsidian knows the vault by (obsidian:// links)
+KB_CHUNKS = max(1, int(os.getenv("SAGE_KB_CHUNKS", "5")))                             # excerpts retrieved for one question
+KB_CONTEXT_CHARS = max(1000, int(os.getenv("SAGE_KB_CONTEXT_CHARS", "6000")))        # ceiling for the vault block in a prompt (about 2,000 tokens)
+KB_LINK_EXPANSION = max(0, int(os.getenv("SAGE_KB_LINK_EXPANSION", "3")))            # linked notes added to the retrieved ones (0 = off)
+KB_SEMANTIC = _flag("SAGE_KB_SEMANTIC", True)                                        # fuse embedding similarity with keyword ranking when the embed model is installed
 CHRONICLE_ENABLED = _flag("SAGE_CHRONICLE", True)                                    # log task, workshop, print, test and commit events as episodic memories
 HA_TOKEN = os.getenv("SAGE_HA_TOKEN", "")
 SHORTCUT_TOKEN = os.getenv("SAGE_SHORTCUT_TOKEN", "")

@@ -76,6 +76,23 @@ class PrototypeTests(unittest.TestCase):
         self.assertEqual(generate_schematic.call_args.kwargs['max_prompt_chars'],
                          schematic.MAX_INTERNAL_PROMPT_CHARS)
 
+    def test_wires_left_out_of_the_schematic_are_listed_in_the_plan_assumptions(self):
+        note = "Wire to must name a valid component anchor: component 'VCC' is not in the schematic (components: U1). This wire was left out."
+
+        def fake_spec(*args, notes=None, **kwargs):
+            notes.append(note)
+            return self.schematic_spec
+
+        with patch('sage.prototype._generate_plan', return_value=dict(self.plan)), \
+                patch('sage.prototype._generate_firmware', return_value='void setup() {}\nvoid loop() {}\n'), \
+                patch('sage.schematic._generate_spec', side_effect=fake_spec), \
+                patch('sage.openscad._generated_source', return_value=self.source):
+            package = prototype._generate_package('Create a sensor prototype')
+
+        self.assertEqual(package['plan']['assumptions'][0], self.plan['assumptions'][0])
+        self.assertEqual(package['plan']['assumptions'][-1], 'Schematic draft: ' + note)
+        prototype._validate_plan(package['plan'])          # the added lines stay within the plan's own limits
+
     def test_version_route_returns_the_validated_artifact_package(self):
         with patch('sage.prototype._generate_package', return_value=self.package('Route test')), \
                 patch('sage.schematic._render_svg', return_value='<svg xmlns="http://www.w3.org/2000/svg"></svg>'), \

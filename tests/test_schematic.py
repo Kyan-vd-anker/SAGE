@@ -89,6 +89,48 @@ class SchematicTests(unittest.TestCase):
 
         self.assertEqual(model.call_count, 2)
 
+    def test_common_model_spellings_of_anchors_are_resolved(self):
+        spec = {
+            'components': [
+                {'id': 'U1', 'symbol': 'ic', 'label': 'MCU', 'x': 0, 'y': 0, 'angle': 0,
+                 'pins': [{'number': '21', 'name': 'GPIO21/SDA', 'side': 'R', 'anchor': 'sda'},
+                          {'number': '2', 'name': '3V3', 'side': 'T', 'anchor': 'v33'}]},
+                {'id': 'D1', 'symbol': 'led', 'label': '', 'x': 8, 'y': 0, 'angle': 0},
+                {'id': 'G1', 'symbol': 'ground', 'label': '', 'x': 8, 'y': -4, 'angle': 0},
+            ],
+            'wires': [
+                {'from': {'component': 'u1', 'anchor': 'GPIO21'}, 'to': {'component': 'D1', 'anchor': 'Anode'}},
+                {'from': 'D1.cathode', 'to': {'component': 'G1', 'anchor': 'gnd'}},
+                {'from': {'component': 'U1', 'anchor': 'pin2'}, 'to': {'component': 'D1', 'anchor': 'A'}},
+            ],
+        }
+        wires = schematic._validate_spec(spec)['wires']
+        self.assertEqual(
+            [(w['from']['component'], w['from']['anchor'], w['to']['component'], w['to']['anchor']) for w in wires],
+            [('U1', 'sda', 'D1', 'start'), ('D1', 'end', 'G1', 'start'), ('U1', 'v33', 'D1', 'start')])
+
+    def test_wire_anchor_errors_name_the_component_and_its_valid_anchors(self):
+        invalid = json.loads(json.dumps(self.spec))
+        invalid['wires'][0]['to'] = {'component': 'V1', 'anchor': 'plus'}
+        with self.assertRaisesRegex(ValueError, r"'plus' is not an anchor of V1 \(voltage_source\); valid anchors: end, start"):
+            schematic._validate_spec(invalid)
+        invalid['wires'][0]['to'] = {'component': 'VCC', 'anchor': 'start'}
+        with self.assertRaisesRegex(ValueError, r"component 'VCC' is not in the schematic \(components: R1, V1\)"):
+            schematic._validate_spec(invalid)
+
+    def test_unresolvable_wires_are_left_out_only_when_the_caller_asks_for_it(self):
+        invalid = json.loads(json.dumps(self.spec))
+        invalid['wires'].append({'from': {'component': 'R1', 'anchor': 'start'}, 'to': {'component': 'VCC', 'anchor': 'start'}})
+        notes = []
+        with patch('sage.schematic.llm.chat_message', return_value={'content': json.dumps(invalid)}) as model:
+            result = schematic._generate_spec('Connect a resistor to a voltage source', notes=notes)
+
+        self.assertEqual(model.call_count, 2)
+        self.assertEqual(len(result['wires']), 1)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("component 'VCC'", notes[0])
+        self.assertIn('left out', notes[0])
+
     def test_internal_schematic_context_has_a_separate_prompt_limit(self):
         long_prompt = 'x' * 4001
         with self.assertRaisesRegex(ValueError, '1–4,000 characters'):

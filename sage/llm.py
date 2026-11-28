@@ -694,7 +694,7 @@ def _post_chat_json(data, timeout, on_request=None, background=False):
 
 
 def chat_message(messages, tools=None, timeout=600, max_tokens=None, background=False, require_tool=False, force_schema=False,
-                 model=None, on_request=None):
+                 model=None, on_request=None, stream=False):
     global _active_background_response
     model = model or (CODING_MODEL if background else MODEL)  # unrouted background work (planning, research) uses the deep lane
     # User chat has priority over queued background model calls. In-flight
@@ -715,6 +715,11 @@ def chat_message(messages, tools=None, timeout=600, max_tokens=None, background=
         if max_tokens is not None: data['options'] = {"num_predict": max_tokens}
         data.setdefault('options', {})['num_ctx'] = _config.NUM_CTX
         try:
+            if stream and _config.LLM_BACKEND == 'llama_cpp' and not tools and not force_schema:
+                # Streamed, `timeout` means silence between pieces and not the whole generation: a long answer from the slow deep lane
+                # (a schematic's JSON, firmware, a CAD model) no longer times out while it is still being written.
+                data['stream'] = True
+                return _llamacpp_stream(data, timeout, background=background, on_request=on_request, persist=not background)
             if force_schema and tools:
                 # Skip the native tool API and go straight to the constrained-JSON tool picker below.
                 forced_data=llamacpp.request_body(data) if _config.LLM_BACKEND=='llama_cpp' else dict(data)

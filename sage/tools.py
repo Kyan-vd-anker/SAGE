@@ -11,7 +11,7 @@ from math import log
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, octoprint, file_search
+from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, octoprint, file_search, knowledge
 
 
 BUILTINS = [
@@ -79,6 +79,7 @@ BUILTINS = [
 ]
 
 BUILTINS += extra_tools.BUILTINS
+BUILTINS.append(knowledge.TOOL_DEFINITION)   # read-only search of the engineering vault (knowledge.py)
 
 
 def definitions():
@@ -221,6 +222,7 @@ def definitions_for_query(query, definitions_list=None, strict=False):
         'linux_file_action':('file on my computer','files on my computer','desktop file','documents folder','home folder','move a file','copy a file','delete a file','create a file on my pc','read a file on my pc','list files in','open file from','move file from'),
     }
     triggers.update(extra_tools.TRIGGERS)
+    triggers['search_engineering_vault']=knowledge.TOOL_TRIGGERS
     always={'web_search','search_memory','search_workshop_notebook','list_projects','list_inventory'}
     explicit=set(explicit_tool_names(query))
     selected=[]
@@ -292,7 +294,7 @@ def permission(name, arguments=None):
 # Text written by someone else (web pages, email, calendar invites, files, screens, PDFs) can hide instructions.
 # Once a request has read any of it, the tools in RISKY_AFTER_UNTRUSTED stop running on their own and wait for approval.
 UNTRUSTED_OUTPUT = frozenset({'web_search', 'search_emails', 'inbox_brief', 'latest_emails', 'get_outlook_calendar', 'search_calendar_events',
-                              'search_user_files', 'inspect_linux_screen', 'inspect_engineering_asset'})
+                              'search_user_files', 'inspect_linux_screen', 'inspect_engineering_asset', 'search_engineering_vault'})
 RISKY_AFTER_UNTRUSTED = frozenset({'run_linux_command', 'linux_desktop_action', 'open_browser_url', 'launch_app', 'workspace_write', 'export_plugin',
                                    'install_system_packages', 'print_library_file', 'create_outlook_event', 'create_plugin', 'save_memory',
                                    'schedule_task', 'manage_schedule', 'run_task_now', 'set_autopilot', 'forget_memory'})
@@ -400,6 +402,7 @@ def execute(name,args,approved=False,cancel=None):
     if name not in {item[0] for item in BUILTINS}:
         return plugins.call(name,args,approved=approved)['result']
     if name=='create_plugin':return _create_plugin(args)
+    if name=='search_engineering_vault':return _audit(name,args,knowledge.tool(args))
     if name=='run_linux_command':
         result=system_control.run_command(args, approved=approved, cancel=cancel)
         db.log_action(name,{'command':'[redacted]','cwd':result.get('cwd',''),'timeout_seconds':args.get('timeout_seconds',60)},'completed',f"exit={result['returncode']}; timed_out={result['timed_out']}; output truncated={result['truncated']}")

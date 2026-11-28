@@ -2,7 +2,7 @@
 Every tool here is reversible (nothing is deleted for good), so none needs approval."""
 import re
 
-from . import db, memory, planner, reminders, scheduler
+from . import council, db, memory, planner, reminders, scheduler
 
 
 def _tool(name, description, properties=None, required=None):
@@ -40,6 +40,10 @@ BUILTINS = [
           {'task': {'type': 'string'}}, ['task']),
     _tool('set_autopilot', 'Turn Sage\'s background work on or off, and optionally limit it to a time window like "22:00-07:00".',
           {'enabled': {'type': 'boolean'}, 'window': {'type': 'string'}}),
+    _tool('convene_council', 'Convene the council for a really hard problem: several seats (chair, two solvers, skeptic, specialists, a verifier that checks the numbers, a judge) work it in up to five passes and only stop when the answer is settled. It is slow (minutes per pass) and runs in the background while the user is not chatting, so use it only when the user asks for the council or clearly needs a deep multi-perspective answer to a hard problem, never for everyday questions.',
+          {'question': {'type': 'string', 'description': 'the full problem with its constraints and what a good answer must achieve'}, 'max_passes': {'type': 'integer', 'minimum': 1, 'maximum': 5}}, ['question']),
+    _tool('council_status', 'Show a council run: its progress, or its final answer, confidence and open issues once it is done. Without an id, the latest run. Pass cancel=true to stop it.',
+          {'id': {'type': 'integer'}, 'cancel': {'type': 'boolean'}}),
     _tool('forget_memory', 'Forget (archive) a saved memory that matches the given words. It can be restored from the Planner page.',
           {'query': {'type': 'string'}}, ['query']),
     _tool('pin_memory', 'Pin a memory so Sage always keeps it in mind, or unpin it.',
@@ -63,6 +67,8 @@ TRIGGERS = {
     'pause_task': ('pause task', 'skip task', 'resume task', 'hold off on'),
     'run_task_now': ('start the task now', 'run the task now', 'do it now', 'work on it now'),
     'set_autopilot': ('autopilot', 'background work', 'work at night', 'only work between'),
+    'convene_council': ('council', 'convene', 'really hard problem', 'hard problem'),
+    'council_status': ('council',),
     'forget_memory': ('forget',),
     'pin_memory': ('pin this memory', 'always remember', 'pin memory'),
 }
@@ -161,6 +167,14 @@ def run(name, args):
         return {'task': task['title'], 'job_id': jid, 'note': 'Sage starts as soon as you stop chatting.'}
     if name == 'set_autopilot':
         return planner.set_autopilot(args.get('enabled'), args.get('window'))
+    if name == 'convene_council':
+        return council.start(args['question'], args.get('max_passes'))
+    if name == 'council_status':
+        if args.get('cancel'):
+            if not args.get('id'):
+                raise ValueError('Give the id of the council to cancel.')
+            return council.cancel(int(args['id']))
+        return council.describe(args.get('id'))
     if name in ('forget_memory', 'pin_memory'):
         wanted = memory.keywords(args['query'])
         if not wanted:

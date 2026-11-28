@@ -22,7 +22,7 @@ VOICE_ALLOWED = frozenset({
     'check_project_parts', 'get_project_brief', 'search_related_knowledge', 'check_task_dependencies',
     'review_project_readiness', 'inspect_engineering_asset', 'audit_bom_file', 'analyze_measurement_run',
     'compare_measurement_runs', 'get_project_timeline', 'analyze_task_graph', 'compare_bom_revisions',
-    'explain_memory_provenance', 'calculator', 'web_search',
+    'explain_memory_provenance', 'calculator', 'web_search', 'search_engineering_vault',
     'add_workshop_entry',
     'set_reminder', 'start_timer', 'list_reminders', 'cancel_reminder', 'snooze_reminder', 'list_schedules',
     'show_plan', 'move_task', 'pause_task', 'set_autopilot',
