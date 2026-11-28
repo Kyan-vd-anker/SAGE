@@ -101,6 +101,13 @@ class IndexingAndSearchTests(VaultTestCase):
         self.assertEqual(status['state'], 'connected')
         self.assertEqual(status['path'], str(self.vault_dir))
 
+    def test_vault_browser_lists_notes_and_resolved_links(self):
+        self.index()
+        handled, data = knowledge.route_get('/api/kb/browse', lambda _key, default='': default)
+        self.assertTrue(handled)
+        self.assertTrue(any(n['path'].endswith('Joule Heating.md') for n in data['notes']))
+        self.assertTrue(any(e['source'].endswith('Joule Heating.md') and e['target'].endswith('Heat Transfer.md') for e in data['links']))
+
     def test_search_by_content_returns_source_heading_and_obsidian_link(self):
         self.index()
         hits = knowledge.search('how is heating power determined')

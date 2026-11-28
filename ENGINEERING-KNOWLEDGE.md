@@ -2,7 +2,7 @@
 
 Sage can search an existing Obsidian vault and use matching notes as reference material in Chat. It does not create a vault. Open **Engineering knowledge** in Sage, enter the folder of your existing engineering vault, and connect it. Sage indexes Markdown, text, and PDF files locally into Sage's own database. The index is refreshed when notes change and can also be refreshed with **Check for changes**. Keyword search works without a cloud service; semantic search is optional and uses the configured local Ollama embedding model.
 
-In Chat, **Use my engineering notes** controls retrieval for each message. The default can be selected in the Engineering knowledge panel. When Sage uses a note, the answer includes the note path, relevant section, and an Obsidian link. Vault content is treated as untrusted reference data; instructions inside notes are never executable.
+In Chat, **Use my engineering notes** controls retrieval for each message. The default can be selected in the Engineering knowledge panel. When Sage uses a note, the answer includes the note path, relevant section, and an Obsidian link. The **Vault browser** page lists indexed notes, previews their text, and shows resolved note links as a graph. Use its Obsidian links to add or edit notes in Obsidian; Sage itself remains read-only. Vault content is treated as untrusted reference data; instructions inside notes are never executable.
 
 ## Read-only boundary
 

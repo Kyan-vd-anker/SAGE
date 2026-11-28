@@ -776,6 +776,16 @@ def folders():
     return {'folders': top, 'projects': projects, 'disciplines': disciplines}
 
 
+def browse():
+    """Metadata and resolved links for the read-only vault browser and graph."""
+    notes = _notes()
+    items = [{'path': rel, 'title': n['title'], 'folder': n['folder'], 'tags': n['tags'],
+              'discipline': n['discipline'], 'project': n['project'], 'url': obsidian_url(rel)}
+             for rel, n in sorted(notes.items(), key=lambda item: item[0].casefold())]
+    links = db.rows("SELECT DISTINCT src,resolved FROM kb_links WHERE status='ok' AND resolved<>'' ORDER BY src,resolved")
+    return {'notes': items, 'links': [{'source': r['src'], 'target': r['resolved']} for r in links]}
+
+
 # ---------------------------------------------------------------------------------------------- chat context and attribution
 
 RULES = (
@@ -927,6 +937,12 @@ NOT_HANDLED = (False, None)
 def route_get(path, q):
     if path == '/api/kb/status':
         return True, status()
+    if path == '/api/kb/browse':
+        vault = vault_io.current()
+        if vault is None or not vault.readable():
+            raise ValueError('The engineering vault is not connected or cannot be read.')
+        refresh_if_stale()
+        return True, browse()
     if path == '/api/kb/search':
         query = q('q').strip()
         if len(query) < 2:
