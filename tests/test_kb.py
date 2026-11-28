@@ -95,6 +95,12 @@ class IndexingAndSearchTests(VaultTestCase):
         self.assertFalse(any('.obsidian' in p for p in paths))
         self.assertEqual(len(paths), len(NOTES) - 1)               # everything except .obsidian/app.json
 
+    def test_first_time_connect_with_no_configured_path(self):
+        with patch.object(config, 'ENGINEERING_VAULT', ''), patch.object(knowledge, 'start_scan', return_value={'started': True}):
+            status = knowledge.configure(str(self.vault_dir))
+        self.assertEqual(status['state'], 'connected')
+        self.assertEqual(status['path'], str(self.vault_dir))
+
     def test_search_by_content_returns_source_heading_and_obsidian_link(self):
         self.index()
         hits = knowledge.search('how is heating power determined')

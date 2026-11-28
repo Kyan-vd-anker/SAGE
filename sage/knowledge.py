@@ -514,7 +514,8 @@ def configure(path=None, default_enabled_value=None):
     has_obsidian = os.path.isdir(os.path.join(vault.root, '.obsidian'))
     if not has_obsidian and not any(True for _ in zip(range(1, 2), vault.walk())):
         raise vault_io.VaultError('That folder has no Markdown notes and is not an Obsidian vault.')
-    if vault_io._real(text) != vault_io._real(vault_io.configured_root() or '\0'):
+    old_root = vault_io.configured_root()
+    if not old_root or real != vault_io._real(old_root):
         _drop_all()
     memory._set_setting(vault_io.SETTING_KEY, text)
     _FRESH['at'] = 0.0
