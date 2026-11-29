@@ -15,6 +15,8 @@ from . import db, llm, config, memory, research, events
 _worker = None
 _stop = threading.Event()
 _last_interaction = time.time()
+_last_idle_maintenance = 0.0
+IDLE_MAINTENANCE_SECONDS = 120.0
 
 def note_interaction():
     global _last_interaction
@@ -568,10 +570,22 @@ def _run_job(job):
         db.execute('UPDATE jobs SET status=?,checkpoint=?,updated_at=? WHERE id=?', ('failed',str(exc),db.now(),job['id']))
 
 def worker():
+    global _last_idle_maintenance
     while not _stop.is_set():
         # One bounded job at a time; no autonomous queue starts while chat is active.
         if is_idle():
             llm.resume_background()
+            if time.time() - _last_idle_maintenance >= IDLE_MAINTENANCE_SECONDS:
+                _last_idle_maintenance = time.time()
+                try:
+                    from . import knowledge, vault_projects
+                    knowledge.refresh_if_stale(max_age=300.0)
+                    result = vault_projects.sync_all()
+                    if result.get('errors'):
+                        db.log_action('vault.project_sync', {}, 'warning', '; '.join(result['errors']))
+                except Exception as exc:
+                    try: db.log_action('vault.idle_maintenance', {}, 'warning', str(exc))
+                    except Exception: pass
             for item in db.rows("SELECT * FROM watchlist WHERE enabled=1 ORDER BY id"):
                 try: due=datetime.fromisoformat(item['last_checked']) < datetime.now(timezone.utc)-timedelta(days=max(1,int(item['interval_days'])))
                 except (ValueError,TypeError): due=True
@@ -584,6 +598,14 @@ def worker():
         if not pending and is_idle():
             queue_project_task()
             pending=db.rows("SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1")
+            if not pending:
+                try:
+                    from . import planner
+                    planner.queue_unblock_next()
+                    pending=db.rows("SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1")
+                except Exception as exc:
+                    try: db.log_action('planner.unblock', {}, 'warning', str(exc))
+                    except Exception: pass
         if pending and time.time() - _last_interaction >= 30: run_job(pending[0])
         else: time.sleep(1)
 

@@ -15,6 +15,7 @@ from . import config, db, events
 KINDS = ('doc', 'research', 'code', 'design', 'decision', 'physical')
 DEFAULT_MINUTES = {'doc': 10, 'research': 8, 'code': 15, 'design': 12, 'decision': 5, 'physical': 30}
 PHYSICAL = re.compile(r'\b(solder|3d[- ]?print|print the|assemble|wire up|wiring|buy|order|purchase|install|mount|drill|cut|glue|flash the|plug|connect the|bench[- ]test|test on|calibrate|deploy|go to|call|meet|collect|pick up|ship|paint|sand|screw|bolt|weld|label|unbox)\b', re.I)
+NEEDS_HUMAN = re.compile(r'\b(needs? you|your input|user input|physical|hardware|device|solder|3d[- ]?print|purchase|buy|install|connect|measurement|access|permission|credentials|password|login|not mounted|missing file|missing information|decision|choose|clarif|waiting for you|manual|external service)\b', re.I)
 MAX_ATTEMPTS = 3
 
 
@@ -32,6 +33,16 @@ def _setting(key, default):
 
 def _set_setting(key, value):
     db.execute('INSERT OR REPLACE INTO settings(key,value,updated_at) VALUES(?,?,?)', (key, json.dumps(value, ensure_ascii=False), db.now()))
+
+
+def _sync_project_record(project_id):
+    if not project_id:
+        return
+    try:
+        from . import vault_projects
+        vault_projects.sync_project(project_id)
+    except Exception:
+        pass
 
 
 def autopilot_enabled():
@@ -303,6 +314,7 @@ def update_task(task_id, **fields):
     sets = ','.join(f'{k}=?' for k in clean)
     db.execute(f'UPDATE tasks SET {sets} WHERE id=?', (*clean.values(), int(task_id)))
     events.publish('plan.changed', 'Task updated', rows[0]['title'], 'info', {'task_id': int(task_id), **{k: v for k, v in clean.items() if k in ('assignee', 'paused', 'status')}})
+    _sync_project_record(rows[0]['project_id'])
     return db.rows('SELECT * FROM tasks WHERE id=?', (int(task_id),))[0]
 
 
@@ -326,17 +338,51 @@ def run_now(task_id):
     return queue_task(task_id, force=True)
 
 
-def queue_task(task_id, force=False):
+def queue_task(task_id, force=False, unblock=False):
     from . import jobs
-    existing = db.rows("SELECT id FROM jobs WHERE kind='project_task' AND status IN ('queued','running') AND result LIKE ?", (f'%"task_id": {int(task_id)}}}%',))
+    existing = db.rows("SELECT id FROM jobs WHERE kind='project_task' AND status IN ('queued','running') AND result LIKE ?", (f'%"task_id": {int(task_id)}%',))
     if existing:
         return existing[0]['id']
     task = db.rows('SELECT * FROM tasks WHERE id=?', (int(task_id),))[0]
-    context = json.dumps({'project_id': task['project_id'], 'task_id': task['id']}, ensure_ascii=False)
+    context = json.dumps({'project_id': task['project_id'], 'task_id': task['id'], 'unblock_attempt': bool(unblock)}, ensure_ascii=False)
     jid = jobs.create(f"Project task: {task['title']}", task['description'] or task['title'], 'project_task', context)
     db.execute("UPDATE tasks SET status='doing',started_at=? WHERE id=? AND status IN ('todo','doing')", (db.now(), task['id']))
     events.publish('task.started', f"Working on: {task['title']}", task.get('milestone') or '', 'info', {'task_id': task['id'], 'job_id': jid})
+    _sync_project_record(task['project_id'])
     return jid
+
+
+def queue_unblock_next():
+    """Once per blocked task, retry only Sage-owned digital work that does not clearly need the user or physical access."""
+    if not autopilot_enabled() or not in_window():
+        return None
+    if db.rows("SELECT id FROM jobs WHERE kind='project_task' AND status IN ('queued','running') LIMIT 1"):
+        return None
+    candidates = db.rows(
+        "SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot "
+        "FROM tasks t LEFT JOIN projects p ON p.id=t.project_id "
+        "WHERE t.status='blocked' AND t.project_id IS NOT NULL AND t.assignee='sage' AND t.kind!='physical' AND t.paused=0 "
+        "AND (t.needs_input='' OR substr(t.needs_input,1,300)=t.blocked_reason) AND t.unblock_attempts<1 AND t.attempts<? "
+        "AND (p.status='active' OR p.status IS NULL) AND COALESCE(p.autopilot,1)=1 "
+        "ORDER BY CASE t.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,t.finished_at,t.id LIMIT 20",
+        (MAX_ATTEMPTS,))
+    for task in candidates:
+        blocker = str(task.get('blocked_reason') or task.get('result_summary') or '')
+        if NEEDS_HUMAN.search(blocker):
+            continue
+        active = db.rows("SELECT id FROM jobs WHERE kind='project_task' AND status IN ('queued','running') AND result LIKE ? LIMIT 1",
+                         (f'%\"task_id\": {task["id"]}%',))
+        if active:
+            continue
+        db.execute("UPDATE tasks SET status='todo',unblock_attempts=unblock_attempts+1 WHERE id=? AND status='blocked' AND unblock_attempts<1",
+                   (task['id'],))
+        if db.rows("SELECT id FROM tasks WHERE id=? AND status='todo' AND unblock_attempts=1", (task['id'],)):
+            jid = queue_task(task['id'], unblock=True)
+            events.publish('task.unblock_retry', f"Rechecking blocked task: {task['title']}",
+                           'Sage is making one idle retry using the recorded blocker and previous result.', 'info',
+                           {'task_id': task['id'], 'project_id': task['project_id'], 'job_id': jid})
+            return jid
+    return None
 
 
 def queue_next():
@@ -382,6 +428,7 @@ def complete_project(project_id):
     memory.save(f"Completed project {rows[0]['name']}: " + '; '.join(d['title'] for d in done[:6]), 'project', 'project work', 0.8, importance=3, quiet=True)
     from . import jobs
     jobs.queue_project_paper(project_id, phase='final')
+    _sync_project_record(project_id)
 
 
 # ------------------------------------------------------------------ planning (LLM)
@@ -558,6 +605,13 @@ def _task_prompt(task, project):
     notes = db.rows('SELECT note,measurements,created_at FROM workshop_entries WHERE project_id=? ORDER BY id DESC LIMIT 5', (project['id'],))
     memories = '; '.join(m['content'] for m in memory.relevant(task['title'] + ' ' + project['name'], limit=5, track=False))
     lessons = db.rows('SELECT title,lesson FROM failure_lessons WHERE project_id=? ORDER BY id DESC LIMIT 3', (project['id'],))
+    previous = ''
+    if task.get('unblock_attempts') and task.get('result_summary'):
+        path = config.WORKSPACE / 'projects' / str(project['id']) / 'tasks' / f"task_{task['id']}_result.md"
+        try:
+            previous = path.read_text(encoding='utf-8', errors='replace')[:3500] if path.is_file() else ''
+        except OSError:
+            previous = ''
     return f'''Work on ONE project task and produce a concrete, useful digital deliverable.
 Return one JSON object with keys:
  status: "complete" or "blocked" (blocked only if it needs physical work, a decision, files or access you do not have)
@@ -579,6 +633,8 @@ Earlier results in this project:
 Recorded workshop context: {json.dumps(notes, ensure_ascii=False)[:1500]}
 Lessons from earlier failures: {json.dumps(lessons, ensure_ascii=False)[:600]}
 Information the user has given for THIS task (use it; it answers earlier questions): {task.get('user_input') or 'none'}
+Previous blocker: {task.get('blocked_reason') or 'none recorded'}
+Previous result to improve (do not repeat it unchanged): {previous or 'none recorded'}
 Things Sage remembers about the user: {memories or 'nothing relevant'}'''
 
 
@@ -596,7 +652,7 @@ def _finish(job, task, project, status, summary, deliverable, reason='', extra=N
     artifact.write_text(f"# {task['title']}\n\n**Project:** {project['name']}  \n**AI work status:** {status}\n\n{summary}\n\n## Deliverable\n\n{deliverable}\n{check}", encoding='utf-8')
     done = status == 'complete'
     db.execute('UPDATE tasks SET status=?,finished_at=?,result_summary=?,blocked_reason=?,needs_input=?,attempts=attempts+? WHERE id=?',
-               ('done' if done else 'blocked', db.now(), summary[:600], '' if done else reason[:300], '' if done else (needs or reason)[:1500], 0 if done else 1, task['id']))
+               ('done' if done else 'blocked', db.now(), summary[:600], '' if done else reason[:300], '' if done else needs[:1500], 0 if done else 1, task['id']))
     nxt = db.rows("SELECT title FROM tasks WHERE project_id=? AND status='todo' ORDER BY sort_order LIMIT 1", (project['id'],))
     db.execute('UPDATE projects SET next_action=? WHERE id=?', (nxt[0]['title'] if nxt else ('Review blocked AI task' if not done else 'Review completed project work'), project['id']))
     stored = {'task_id': task['id'], 'project_id': project['id'], 'work_status': status, 'summary': summary, 'deliverable': deliverable, 'artifact': str(artifact), **(extra or {})}
@@ -612,6 +668,7 @@ def _finish(job, task, project, status, summary, deliverable, reason='', extra=N
             jobs.queue_project_paper(project['id'], phase='progress')
     else:
         events.publish('task.blocked', f"Blocked: {task['title']}", reason[:240] or summary[:240], 'warning', {'task_id': task['id'], 'project_id': project['id']})
+    _sync_project_record(project['id'])
 
 
 def _add_followups(task, project, items):
@@ -633,6 +690,7 @@ def _add_followups(task, project, items):
         existing.add(title.casefold())
     if created:
         events.publish('plan.changed', 'Sage added follow-up tasks', f"{len(created)} new after '{task['title']}'", 'info', {'task_ids': created})
+        _sync_project_record(project['id'])
     return created
 
 
@@ -777,9 +835,11 @@ def give_input(task_id, text='', mark_done=False, retry=False):
                    (db.now(), (text or 'Done by you')[:600], history, task['id']))
         events.publish('task.done', f"Done: {task['title']}", (text or 'Marked done by you')[:200], 'success', {'task_id': task['id']})
         housekeeping()
+        _sync_project_record(task['project_id'])
         return {'status': 'done'}
     db.execute("UPDATE tasks SET status='todo',assignee='sage',paused=0,attempts=0,blocked_reason='',needs_input='',user_input=? WHERE id=?", (history, task['id']))
     events.publish('plan.changed', 'Thanks, Sage continues', task['title'], 'info', {'task_id': task['id']})
+    _sync_project_record(task['project_id'])
     return {'status': 'queued', 'job_id': run_now(task['id'])}
 
 

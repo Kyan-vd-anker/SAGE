@@ -21,7 +21,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
-from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode
+from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects
 
 STREAMS={}  # active streaming replies by id, so the Stop button can cancel them
 WALL_CACHE={'ollama_at':0.0,'ollama':{},'events_at':0.0,'events':[]}
@@ -835,11 +835,13 @@ class Handler(BaseHTTPRequestHandler):
                 name=str(body.get('name','')).strip()
                 if not name: return send_json(self,{"error":"Project name required"},400)
                 pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,?,?,?,?,?)',(name,body.get('description',''),'active',body.get('priority','medium'),body.get('due_date'),body.get('next_action',''),db.now()))
+                vault_projects.sync_project(pid)
                 return send_json(self,{"id":pid})
             if path=='/api/tasks':
                 title=str(body.get('title','')).strip()
                 if not title: return send_json(self,{"error":"Task title required"},400)
                 tid=db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at) VALUES(?,?,?,\'todo\',?,?,?,?)',(body.get('project_id') or None,title,body.get('description',''),body.get('priority','medium'),body.get('due_date'),json.dumps(body.get('depends_on',[])),db.now()))
+                vault_projects.sync_project(body.get('project_id'))
                 return send_json(self,{"id":tid})
             if path.startswith('/api/tasks/'):
                 try: tid=int(path.rsplit('/',1)[1])
@@ -848,6 +850,8 @@ class Handler(BaseHTTPRequestHandler):
                 if status not in ('todo','doing','blocked','done'): return send_json(self,{'error':'Choose todo, doing, blocked, or done'},400)
                 if not db.rows('SELECT id FROM tasks WHERE id=?',(tid,)): return send_json(self,{'error':'Task not found'},404)
                 db.execute('UPDATE tasks SET status=? WHERE id=?',(status,tid))
+                project_id=db.rows('SELECT project_id FROM tasks WHERE id=?',(tid,))[0]['project_id']
+                vault_projects.sync_project(project_id)
                 return send_json(self,{'ok':True,'id':tid,'status':status})
             if path=='/api/jobs':
                 title=str(body.get('title','')).strip(); prompt=str(body.get('prompt','')).strip()

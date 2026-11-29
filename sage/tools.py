@@ -11,7 +11,7 @@ from math import log
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, octoprint, file_search, knowledge
+from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, octoprint, file_search, knowledge, vault_projects
 
 
 BUILTINS = [
@@ -45,7 +45,7 @@ BUILTINS = [
     ("queue_research", "Queue a sourced web research report to run in Sage's background worker when idle.", {"type":"object","properties":{"title":{"type":"string"},"question":{"type":"string"}},"required":["title","question"]}),
     ("queue_engineering_review", "Queue a test plan or design review draft for background generation when Sage is idle.", {"type":"object","properties":{"kind":{"type":"string","enum":["test_plan","design_review"]},"title":{"type":"string"},"prompt":{"type":"string"},"project_id":{"type":"integer"}},"required":["kind","title","prompt"]}),
     ("create_project_handoff", "Generate a Markdown handoff sheet with the project's tasks, workshop notes, stock, design versions, and lessons.", {"type":"object","properties":{"project_id":{"type":"integer"}},"required":["project_id"]}),
-    ("create_knowledge_note", "Create a Markdown note in the Obsidian-compatible knowledge vault, with optional links to other notes.", {"type":"object","properties":{"title":{"type":"string"},"content":{"type":"string"},"links":{"type":"array","items":{"type":"string"}}},"required":["title","content"]}),
+    ("create_knowledge_note", "Create a Markdown note in Sage's local Obsidian-compatible knowledge library. For the connected engineering vault, use write_engineering_vault; that action needs approval.", {"type":"object","properties":{"title":{"type":"string"},"content":{"type":"string"},"links":{"type":"array","items":{"type":"string"}}},"required":["title","content"]}),
     ("create_plugin", "Generate a Sage plugin for a capability Sage does not yet have. This changes Sage's own source files and therefore requires user approval before writing it. Generated plugin execution also requires approval.", {"type":"object","properties":{"name":{"type":"string","description":"Short machine-readable name"},"purpose":{"type":"string","description":"What it should do, including inputs and boundaries"}},"required":["name","purpose"]}, "confirm"),
     ("list_engineering_files", "List imported workshop CAD, electronics, BOM, and image files with their metadata.", {"type":"object","properties":{"project_id":{"type":"integer"}}}),
     ("create_bom_csv", "Create a BOM spreadsheet from structured parts and save it to the engineering library.", {"type":"object","properties":{"title":{"type":"string"},"parts":{"type":"array","items":{"type":"object"}},"project_id":{"type":"integer"}},"required":["title","parts"]}),
@@ -80,6 +80,7 @@ BUILTINS = [
 
 BUILTINS += extra_tools.BUILTINS
 BUILTINS.append(knowledge.TOOL_DEFINITION)   # read-only search of the engineering vault (knowledge.py)
+BUILTINS.append(knowledge.WRITE_TOOL_DEFINITION)   # create/update only; requires approval and has no delete action
 
 
 def definitions():
@@ -223,6 +224,7 @@ def definitions_for_query(query, definitions_list=None, strict=False):
     }
     triggers.update(extra_tools.TRIGGERS)
     triggers['search_engineering_vault']=knowledge.TOOL_TRIGGERS
+    triggers['write_engineering_vault']=knowledge.WRITE_TOOL_TRIGGERS
     always={'web_search','search_memory','search_workshop_notebook','list_projects','list_inventory'}
     explicit=set(explicit_tool_names(query))
     selected=[]
@@ -297,7 +299,7 @@ UNTRUSTED_OUTPUT = frozenset({'web_search', 'search_emails', 'inbox_brief', 'lat
                               'search_user_files', 'inspect_linux_screen', 'inspect_engineering_asset', 'search_engineering_vault'})
 RISKY_AFTER_UNTRUSTED = frozenset({'run_linux_command', 'linux_desktop_action', 'open_browser_url', 'launch_app', 'workspace_write', 'export_plugin',
                                    'install_system_packages', 'print_library_file', 'create_outlook_event', 'create_plugin', 'save_memory',
-                                   'schedule_task', 'manage_schedule', 'run_task_now', 'set_autopilot', 'forget_memory'})
+                                   'schedule_task', 'manage_schedule', 'run_task_now', 'set_autopilot', 'forget_memory', 'write_engineering_vault'})
 _READS_CONTENT = re.compile(r'(?i)\b(?:cat|less|more|head|tail|type|grep|strings|sed|awk|xxd|curl|wget)\b')
 
 def reads_untrusted(name, arguments=None):
@@ -403,6 +405,7 @@ def execute(name,args,approved=False,cancel=None):
         return plugins.call(name,args,approved=approved)['result']
     if name=='create_plugin':return _create_plugin(args)
     if name=='search_engineering_vault':return _audit(name,args,knowledge.tool(args))
+    if name=='write_engineering_vault':return _audit(name,args,knowledge.write_tool(args))
     if name=='run_linux_command':
         result=system_control.run_command(args, approved=approved, cancel=cancel)
         db.log_action(name,{'command':'[redacted]','cwd':result.get('cwd',''),'timeout_seconds':args.get('timeout_seconds',60)},'completed',f"exit={result['returncode']}; timed_out={result['timed_out']}; output truncated={result['truncated']}")
@@ -475,17 +478,20 @@ def execute(name,args,approved=False,cancel=None):
         tasks=[]
         for task in args.get('tasks',[])[:30]:
             if str(task).strip(): tasks.append(db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at) VALUES(?,?,\'\',\'todo\',\'medium\',NULL,\'[]\',?)',(pid,str(task).strip()[:300],db.now())))
-        (config.VAULT/f'Project {pid}.md').write_text(f"# {title}\n\n{args.get('description','')}\n\nNext action: {args.get('next_action','Not set')}\n",encoding='utf-8')
+        vault_projects.sync_project(pid)
         return _audit(name,args,{'id':pid,'name':title,'task_ids':tasks})
     if name=='add_project_task':
         if not db.rows('SELECT id FROM projects WHERE id=?',(args['project_id'],)):raise ValueError('Project not found')
         tid=db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at) VALUES(?,?,?,\'todo\',?,NULL,\'[]\',?)',(args['project_id'],str(args['title'])[:300],str(args.get('description',''))[:1000],args.get('priority','medium'),db.now()))
+        vault_projects.sync_project(args['project_id'])
         return _audit(name,args,{'id':tid,'status':'todo'})
     if name=='complete_project_task':
         if args.get('status') not in ('todo','doing','blocked','done'):raise ValueError('Choose todo, doing, blocked, or done')
         task=db.rows('SELECT id FROM tasks WHERE id=?',(args['task_id'],))
         if not task:raise ValueError('Task not found')
         db.execute('UPDATE tasks SET status=? WHERE id=?',(args['status'],args['task_id']))
+        project_id=db.rows('SELECT project_id FROM tasks WHERE id=?',(args['task_id'],))[0]['project_id']
+        vault_projects.sync_project(project_id)
         return _audit(name,args,{'id':args['task_id'],'status':args['status']})
     if name=='search_memory':
         return _audit(name,args,memory.recall(str(args.get('query',''))[:500],tier=args.get('tier'),entity=args.get('entity'),days=args.get('days'),include_history=bool(args.get('include_history'))))

@@ -840,18 +840,6 @@ def digest_day(hours=24):
 
 
 def save_project_note(project_id, name, description, task_ids):
-    config.VAULT.mkdir(parents=True, exist_ok=True)
-    related_words = keywords(name + ' ' + description)
-    memory_matches = []
-    for item in db.rows("SELECT id,content FROM memories WHERE status='active' ORDER BY updated_at DESC LIMIT 100"):
-        overlap = related_words & keywords(item['content'])
-        if overlap:
-            memory_matches.append((len(overlap), item['id']))
-    links = ' '.join(f'[[Task {task_id}]]' for task_id in task_ids)
-    related = ' '.join(f'[[Memory {mid}]]' for _, mid in sorted(memory_matches, reverse=True)[:5])
-    body = f"# {name}\n\n{description}\n\n- Source: conversation\n- Created: {db.now()}\n\nTasks: {links}\n\nRelated memories: {related}\n"
-    (config.VAULT / f'Project {project_id}.md').write_text(body, encoding='utf-8')
-    for task_id in task_ids:
-        task = db.rows('SELECT title,description FROM tasks WHERE id=?', (task_id,))
-        if task:
-            (config.VAULT / f'Task {task_id}.md').write_text(f"# {task[0]['title']}\n\n{task[0]['description']}\n\nProject: [[Project {project_id}]]\n", encoding='utf-8')
+    """Mirror project state into the connected Obsidian vault's dedicated Sage Projects folder."""
+    from . import vault_projects
+    return vault_projects.sync_project(project_id)

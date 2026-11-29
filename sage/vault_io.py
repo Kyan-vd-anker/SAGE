@@ -1,18 +1,19 @@
-"""The only door to the engineering vault, and it opens one way.
+"""The only door to the engineering vault.
 
-Sage may read, list and search the engineering vault. It may never create, edit, delete, rename or move anything in it.
+Sage can read and index vault notes. Its dedicated writer can create notes, append to them, or update a named section. It has no delete,
+rename, or move operation. General file and shell tools remain unable to change the configured vault.
 This module enforces that in code, below the AI:
 
-  * `Vault` exposes read operations only (walk, stat, read_bytes, read_text, resolve). There is no write, delete, rename, mkdir or
-    open-for-writing method to call, and files are opened with mode 'rb' and nothing else. tests/test_kb.py asserts both facts, and that no
-    other module in the knowledge-base subsystem opens a vault path for writing.
+  * All vault paths are contained in the root. Writes accept visible Markdown/text files only; protected Obsidian/system folders and
+    symlink paths are refused. The only mutation methods are create, append, managed-section update and heading-section update. There is
+    deliberately no delete, rename or move method.
   * Every path is resolved with realpath and must stay inside the vault root, so '..' and symlinks cannot escape it. Symlinks that point
     outside the vault are skipped when listing.
   * `protects(path)` and `command_touches_vault(text)` let the file and shell tools refuse to change anything in the vault, even when the
     user's own account could (see system_control.py).
-  * `os_writable()` reports whether the operating system would let Sage's own user write to the vault. The recommended setup (the vault
-    owned by root, see scripts/setup-engineering-vault.sh) makes that False, so the OS refuses writes too. The dashboard shows a warning
-    when it is True. It is checked with os.access, which never creates or touches a file.
+  * `os_writable()` reports whether the operating system would let Sage's own user write to the connected vault. The dashboard warns
+    when it is False because project syncing and approved note updates need write permission. This is checked with os.access, which
+    never creates or touches a file.
 """
 import os
 
@@ -22,6 +23,8 @@ NOTE_SUFFIXES = frozenset({'.md', '.markdown', '.txt'})
 PDF_SUFFIX = '.pdf'
 MAX_NOTE_BYTES = 1_000_000
 MAX_PDF_BYTES = 25_000_000
+MAX_WRITE_BYTES = 1_000_000
+WRITE_PROTECTED_NAMES = frozenset({'.obsidian', '.trash', '.git', 'node_modules'})
 SETTING_KEY = 'kb_vault_path'
 
 
@@ -30,7 +33,7 @@ class VaultError(Exception):
 
 
 class ReadOnlyVaultError(PermissionError):
-    """Something tried to reach outside the vault or change it."""
+    """A write tried to leave the vault or target a protected path or operation."""
 
 
 def _real(path):
@@ -72,7 +75,7 @@ def check_location(path):
 
 
 class Vault:
-    """A read-only view of one vault folder."""
+    """A bounded view of one vault folder with a small, no-delete note writer."""
 
     def __init__(self, root):
         self.root = _real(root)
@@ -136,6 +139,136 @@ class Vault:
             raise VaultError('That file is not text.')
         return raw.decode('utf-8', errors='replace')
 
+    # ---- bounded note writing. No method in this module removes, renames or moves a vault file.
+    def _write_target(self, rel, create_dirs=False):
+        text = str(rel or '').replace('\\', '/')
+        if not text or text.startswith('/') or ':' in text or '\x00' in text:
+            raise ReadOnlyVaultError('Use a vault-relative note path.')
+        parts = text.split('/')
+        if any(part in ('', '.', '..') or part.startswith('.') or part.lower() in WRITE_PROTECTED_NAMES for part in parts):
+            raise ReadOnlyVaultError('Hidden, protected and parent-traversal paths cannot be changed.')
+        if os.path.splitext(parts[-1])[1].lower() not in NOTE_SUFFIXES:
+            raise ReadOnlyVaultError('Sage can only write Markdown or plain-text notes.')
+        if not self.exists():
+            raise VaultError('The engineering vault folder is not available.')
+        parent = self.root
+        for part in parts[:-1]:
+            parent = os.path.join(parent, part)
+            if os.path.lexists(parent) and os.path.islink(parent):
+                raise ReadOnlyVaultError('Sage will not write through a symbolic link.')
+            if not os.path.exists(parent):
+                if not create_dirs:
+                    raise VaultError('That folder does not exist in the engineering vault.')
+                os.mkdir(parent)
+            if not os.path.isdir(parent) or not inside(parent, self.root):
+                raise ReadOnlyVaultError('That path is outside the engineering vault or is not a folder.')
+        target = os.path.join(parent, parts[-1])
+        if os.path.lexists(target) and os.path.islink(target):
+            raise ReadOnlyVaultError('Sage will not write through a symbolic link.')
+        if os.path.exists(target) and not os.path.isfile(target):
+            raise VaultError('That path is not a regular note file.')
+        if not inside(target, self.root):
+            raise ReadOnlyVaultError('That path is outside the engineering vault.')
+        return target
+
+    @staticmethod
+    def _text_bytes(text):
+        raw = str(text or '').encode('utf-8')
+        if len(raw) > MAX_WRITE_BYTES:
+            raise VaultError(f'Note content is too large (maximum {MAX_WRITE_BYTES} bytes).')
+        return raw
+
+    def create_text(self, rel, text):
+        """Create one new note; fails rather than overwriting an existing file."""
+        target = self._write_target(rel, create_dirs=True)
+        raw = self._text_bytes(text)
+        with open(target, 'xb') as handle:
+            handle.write(raw)
+        return {'path': self.relative(target), 'created': True, 'updated': False}
+
+    def append_text(self, rel, text):
+        """Append to an existing note without replacing any existing content."""
+        target = self._write_target(rel)
+        raw = self._text_bytes(text)
+        if not os.path.isfile(target):
+            raise VaultError('That note does not exist; use the create action first.')
+        if os.path.getsize(target) + len(raw) > MAX_WRITE_BYTES:
+            raise VaultError(f'The note would exceed {MAX_WRITE_BYTES} bytes.')
+        with open(target, 'ab') as handle:
+            handle.write(raw)
+        return {'path': self.relative(target), 'created': False, 'updated': True}
+
+    def _replace_note(self, target, text):
+        raw = self._text_bytes(text)
+        if os.path.exists(target) and os.path.getsize(target) > MAX_WRITE_BYTES:
+            raise VaultError(f'That note is larger than the {MAX_WRITE_BYTES}-byte edit limit.')
+        if not os.path.isfile(target):
+            raise VaultError('That note does not exist.')
+        with open(target, 'r+b') as handle:
+            handle.seek(0)
+            handle.write(raw)
+            handle.truncate()
+
+    def update_section(self, rel, heading, content):
+        """Replace the body of one uniquely named Markdown heading, preserving all other note text."""
+        target = self._write_target(rel)
+        if not os.path.isfile(target):
+            raise VaultError('That note does not exist.')
+        if os.path.getsize(target) > MAX_WRITE_BYTES:
+            raise VaultError(f'That note is larger than the {MAX_WRITE_BYTES}-byte edit limit.')
+        text = self.read_text(rel, MAX_WRITE_BYTES)
+        title = ' '.join(str(heading or '').split())
+        if not title or len(title) > 160:
+            raise VaultError('Give the exact heading to update.')
+        import re
+        found = list(re.finditer(r'(?m)^(#{1,6})[ \t]+' + re.escape(title) + r'[ \t]*#*[ \t]*\r?$', text))
+        if len(found) != 1:
+            raise VaultError('The heading must match exactly one section in that note.')
+        match = found[0]
+        level = len(match.group(1))
+        next_heading = re.search(r'(?m)^#{1,' + str(level) + r'}[ \t]+', text[match.end():])
+        body_start = match.end()
+        body_end = body_start + next_heading.start() if next_heading else len(text)
+        newline = '\r\n' if '\r\n' in text else '\n'
+        body = str(content or '').strip().replace('\r\n', '\n').replace('\n', newline)
+        updated = text[:body_start] + newline + newline + body + newline + newline + text[body_end:].lstrip('\r\n')
+        if len(updated.encode('utf-8')) > MAX_WRITE_BYTES:
+            raise VaultError(f'The note would exceed {MAX_WRITE_BYTES} bytes.')
+        self._replace_note(target, updated)
+        return {'path': self.relative(target), 'created': False, 'updated': True, 'section': title}
+
+    def upsert_managed_section(self, rel, key, content):
+        """Create/update a marked section while preserving all user text outside the markers."""
+        import re
+        key = str(key or '')
+        if not re.fullmatch(r'[A-Z0-9_-]{1,48}', key):
+            raise VaultError('Invalid managed section key.')
+        target = self._write_target(rel, create_dirs=True)
+        start = f'<!-- SAGE:MANAGED:{key}:START -->'
+        end = f'<!-- SAGE:MANAGED:{key}:END -->'
+        if not os.path.exists(target):
+            section = start + '\n' + str(content or '').strip() + '\n' + end
+            return self.create_text(rel, section + '\n')
+        if os.path.getsize(target) > MAX_WRITE_BYTES:
+            raise VaultError(f'That note is larger than the {MAX_WRITE_BYTES}-byte edit limit.')
+        text = self.read_text(rel, MAX_WRITE_BYTES)
+        newline = '\r\n' if '\r\n' in text else '\n'
+        section = start + newline + str(content or '').strip().replace('\r\n', '\n').replace('\n', newline) + newline + end
+        starts, ends = text.count(start), text.count(end)
+        if starts != ends or starts > 1:
+            raise VaultError('The Sage-managed section markers are damaged or duplicated; no change was made.')
+        if starts == 1:
+            a, b = text.index(start), text.index(end) + len(end)
+            updated = text[:a] + section + text[b:]
+        else:
+            updated = text.rstrip() + newline + newline + section + newline
+        if updated == text:
+            return {'path': self.relative(target), 'created': False, 'updated': False, 'unchanged': True, 'managed_section': key}
+        if len(updated.encode('utf-8')) > MAX_WRITE_BYTES:
+            raise VaultError(f'The note would exceed {MAX_WRITE_BYTES} bytes.')
+        self._replace_note(target, updated)
+        return {'path': self.relative(target), 'created': False, 'updated': True, 'managed_section': key}
+
 
 def current():
     """The configured vault as a Vault, or None when no path is set."""
@@ -153,7 +286,7 @@ def protects(path):
 
 def command_touches_vault(text):
     """True when a shell command mentions the vault folder by path. Used to refuse commands that could change it; best effort, because
-    the real barrier is the operating system (vault owned by root)."""
+    the dedicated vault writer is the only application path allowed to change it."""
     root = configured_root()
     if not root:
         return False

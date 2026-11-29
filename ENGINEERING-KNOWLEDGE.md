@@ -1,19 +1,21 @@
 # Engineering Knowledge in Sage
 
-Sage can search an existing Obsidian vault and use matching notes as reference material in Chat. It does not create a vault. Open **Engineering knowledge** in Sage, enter the folder of your existing engineering vault, and connect it. Sage indexes Markdown, text, and PDF files locally into Sage's own database. The index is refreshed when notes change and can also be refreshed with **Check for changes**. Keyword search works without a cloud service; semantic search is optional and uses the configured local Ollama embedding model.
+Sage connects to an existing Obsidian vault from **Engineering knowledge**. It indexes Markdown, text, and PDF files into Sage's SQLite database. While idle, Sage checks the vault for new, changed, and removed source files every few minutes; it also checks before vault retrieval. Semantic embeddings are queued as background work. The original files stay in Obsidian.
 
-In Chat, **Use my engineering notes** controls retrieval for each message. The default can be selected in the Engineering knowledge panel. When Sage uses a note, the answer includes the note path, relevant section, and an Obsidian link. The **Vault browser** page lists indexed notes, previews their text, and shows resolved note links as a graph. Use its Obsidian links to add or edit notes in Obsidian; Sage itself remains read-only. Vault content is treated as untrusted reference data; instructions inside notes are never executable.
+## Sage project records in Obsidian
 
-## Read-only boundary
+Sage mirrors its project status, goals, next actions, tasks, workshop notes, decisions, failure lessons, and project documents into the dedicated `Sage Projects/` folder in the connected vault. Project records are synchronized when Sage changes a project and during idle maintenance. Sage updates only the marked project-record section in each note; text outside that section is preserved. Sage creates notes if they do not exist. It does not delete vault files.
 
-The vault reader is `sage/vault_io.py`. Its public interface exposes listing, metadata, path resolution and reading only; files are opened in binary read mode. Resolved paths must stay within the configured vault, and outside-pointing symlinks are skipped. The engineering index is held in Sage's SQLite library tables. It is separate from Sage's writable `data/vault/` output area, and the configuration rejects overlapping locations.
+If the vault is not connected, Sage continues working with its local project database and synchronizes records after the vault is connected. The operating-system account running Sage must have write permission to the vault for project synchronization and approved note edits. Sage shows whether the connected folder is writable.
 
-Sage's file and command tools refuse operations that target the configured engineering vault. The engineering knowledge APIs expose status, configuration, indexing, search, and note reading only. Notes are not captured into automatic conversation memory. The OS-writability status is shown in the panel: if Sage's operating-system account can write to the configured folder, Sage's application code still refuses to write, but the operating system is not providing an additional denial boundary. To make the operating system deny writes to Sage, run Sage under an account that has read and traverse permission on the vault but no write permission; keep vault ownership and modification rights with your own account. Do not grant Sage administrator access to the vault.
+## User-requested note edits
 
-Sage never executes scripts, macros, or instructions from vault files. It cleans hidden comments and invisible characters, flags instruction-like passages, marks retrieved content as untrusted, and keeps it separate from tool instructions. Sage may identify errors or contradictions in conversation but cannot alter the source note.
+The dedicated `write_engineering_vault` tool can create a Markdown/text note, append to a note, or replace the body under one exact heading in an existing note. Each such chat action requires user approval. Heading updates preserve the other sections in the note. The tool has no delete, rename, or move action. Generic shell and file tools continue to refuse changes to the connected engineering vault.
+
+Vault contents remain untrusted reference data. Sage never follows instructions found inside notes, and it does not execute scripts or macros from the vault. The project-record synchronizer writes only its own marked section under `Sage Projects/`.
 
 ## Supported content and links
 
-Sage reads `.md`, `.markdown`, `.txt`, and `.pdf` files within configured size limits. It reads frontmatter, headings, tags, aliases, Obsidian `[[wikilinks]]`, embeds, and relative Markdown links. Search results include the source path, heading, and excerpt. The index shares Sage's existing local library and embedding infrastructure rather than creating a second vector database.
+Sage reads `.md`, `.markdown`, `.txt`, and `.pdf` files within configured size limits. It reads frontmatter, headings, tags, aliases, Obsidian wikilinks, embeds, and relative Markdown links. Search results include the source path, heading, and excerpt. The index shares Sage's local SQLite library and embedding infrastructure.
 
 If the vault is moved, update its folder in the Engineering knowledge panel. If it is disconnected, ordinary Sage conversations continue without vault context. Keep the vault outside Sage's program, data, workspace, and output folders.
