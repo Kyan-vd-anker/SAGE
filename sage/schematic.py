@@ -376,6 +376,8 @@ def create_design(title='', project_id=None, prompt='', spec=None):
         (project_id, title, db.now(), db.now()),
     )
     version = _save_version(design_id, prompt, spec)
+    from . import vault_projects
+    vault_projects.archive_after_design_change(project_id)
     return {'design': _design(design_id), 'version': version}
 
 
@@ -398,6 +400,8 @@ def revise_design(design_id, prompt, version_id=None):
         raise ValueError('Choose a version belonging to this schematic.')
     spec = _generate_spec(prompt, json.loads(current[0]['spec_json']))
     version = _save_version(design_id, prompt, spec)
+    from . import vault_projects
+    vault_projects.archive_after_design_change(design.get('project_id'))
     return {'design': _design(design_id), 'version': version}
 
 

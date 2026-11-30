@@ -285,6 +285,7 @@
     });
   }
   new MutationObserver(addScadButtons).observe(chatLog,{childList:true,subtree:true});
+  window.openSageCadDesign=id=>{document.querySelector('#nav button[data-page="openscad"]')?.click();window.setTimeout(()=>loadOpenScad(Number(id)),80);};
   addScadButtons();
   new ResizeObserver(draw).observe(canvas);
 })();

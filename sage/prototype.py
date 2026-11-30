@@ -278,6 +278,8 @@ def create_design(title='', project_id=None, prompt=''):
         )
         design_id = cursor.lastrowid
         version_id = _insert_version(conn, design_id, prompt, '', package)
+    from . import vault_projects
+    vault_projects.archive_after_design_change(project_id)
     return {'design': _design(design_id), 'version': _version(version_id)}
 
 
@@ -299,6 +301,8 @@ def revise_design(design_id, prompt, version_id=None):
     package = _prepare_artifacts(_generate_package(prompt, previous))
     with db.transaction() as conn:
         new_version_id = _insert_version(conn, design['id'], prompt, '', package)
+    from . import vault_projects
+    vault_projects.archive_after_design_change(design.get('project_id'))
     return {'design': _design(design['id']), 'version': _version(new_version_id)}
 
 
@@ -314,6 +318,8 @@ def save_version(design_id, body):
     prompt = _text(body.get('prompt'), 'Version prompt', MAX_PROMPT_CHARS)
     with db.transaction() as conn:
         version_id = _insert_version(conn, design['id'], prompt, notes, package)
+    from . import vault_projects
+    vault_projects.archive_after_design_change(design.get('project_id'))
     return {'design': _design(design['id']), 'version': _version(version_id)}
 
 

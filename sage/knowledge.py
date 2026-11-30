@@ -425,6 +425,12 @@ def _scan(budget, check_yield, full):
         events.publish('vault.changed', 'Engineering vault indexed',
                        f'{indexed} file(s) added or updated; {removed} missing file(s) removed from Sage index; vault files remain untouched.', 'info',
                        {'indexed': indexed, 'removed_from_index': removed, 'paths': changed_files[:30]})
+        if changed_files:
+            try:
+                from . import autonomy
+                autonomy.queue_vault_change_reviews(changed_files)
+            except Exception as exc:
+                db.log_action('autonomy.vault_change_review', {'changed_count': len(changed_files)}, 'warning', str(exc)[:500])
     summary = {'ok': True, 'indexed': indexed, 'removed': removed, 'changed_files': changed_files[:30],
                'pending': len(todo) - indexed - len(errors), 'errors': errors[:10],
                'notice': notice, 'at': db.now(), 'seconds': round(time.time() - started, 1)}

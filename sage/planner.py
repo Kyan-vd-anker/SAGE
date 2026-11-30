@@ -8,7 +8,9 @@
 """
 import json
 import re
+import shutil
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from . import config, db, events
 
@@ -136,9 +138,35 @@ def estimate(task):
     return int(task.get('estimate_minutes') or 0) or _measured_minutes(task.get('kind') or 'doc') or DEFAULT_MINUTES.get(task.get('kind') or 'doc', 10)
 
 
+def _task_value_score(task, downstream=0):
+    """Deterministic value ordering: urgency, project importance, dependencies unlocked, and age."""
+    today = datetime.now(timezone.utc).date()
+    task_priority = {'urgent': 50, 'high': 40, 'medium': 20, 'low': 10}.get(str(task.get('priority') or 'medium').lower(), 20)
+    project_priority = {'urgent': 24, 'high': 18, 'medium': 10, 'low': 4}.get(str(task.get('project_priority') or 'medium').lower(), 10)
+    score = task_priority + project_priority + min(max(int(downstream), 0), 5) * 12
+    due = task.get('due_date') or task.get('project_due_date')
+    if due:
+        try:
+            days = (datetime.fromisoformat(str(due)[:10]).date() - today).days
+            score += 40 + min(30, abs(days)) if days < 0 else (24 if days <= 2 else 12 if days <= 7 else 0)
+        except ValueError:
+            pass
+    created = str(task.get('created_at') or '')
+    try:
+        age_days = max(0, (today - datetime.fromisoformat(created.replace('Z', '+00:00')).date()).days)
+        score += min(15, age_days // 3)
+    except (ValueError, TypeError):
+        pass
+    return score
+
+
+def _downstream_count(task_id, project_id):
+    return sum(int(task_id) in _deps(row) for row in db.rows('SELECT depends_on FROM tasks WHERE project_id=?', (project_id,)))
+
+
 def _task_rows(where="t.status!='done'"):
     return db.rows(
-        'SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot,p.priority AS project_priority,'
+        'SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot,p.priority AS project_priority,p.due_date AS project_due_date,'
         'COALESCE(pc.project_task_count,0) AS project_task_count '
         'FROM tasks t LEFT JOIN projects p ON p.id=t.project_id '
         'LEFT JOIN (SELECT project_id,COUNT(*) AS project_task_count FROM tasks GROUP BY project_id) pc ON pc.project_id=t.project_id '
@@ -203,6 +231,7 @@ def queue():
 
 def plan_view():
     items = queue()
+    recommendation = next_task()
     visible = [i for i in items if not i.get('scope_limited')]
     doing = [i for i in visible if i['status'] == 'doing']
     sage_queue = [i for i in visible if i['queued'] and i['status'] == 'todo']
@@ -215,6 +244,7 @@ def plan_view():
     done = _task_rows("t.status='done'")[::-1][:6]
     recent = [{'id': t['id'], 'title': t['title'], 'project': t['project_name'] or '', 'summary': t['result_summary'], 'finished_at': t['finished_at']} for t in sorted(done, key=lambda r: r['finished_at'] or '', reverse=True)]
     return {'autopilot': autopilot_enabled(), 'window': work_window(), 'in_window': in_window(),
+            'next_recommendation': ({'id': recommendation['id'], 'title': recommendation['title'], 'project': recommendation['project'], 'value_score': recommendation['value_score']} if recommendation else None),
             'running': doing, 'needs_you': [{**i, 'question': _question(i)} for i in needs_you], 'queue': sage_queue, 'waiting': waiting, 'blocked': blocked, 'paused': paused, 'mine': mine, 'recent_done': recent, 'scope_reviews': scope_reviews,
             'total_eta_minutes': sum(i['estimate_minutes'] for i in sage_queue) + sum(i['estimate_minutes'] for i in doing)}
 
@@ -229,11 +259,14 @@ def _question(item):
 
 
 def next_task():
-    """The first task Sage should work on: highest in the order, assigned to Sage, ready, not paused."""
-    for item in queue():
-        if item['runnable'] and item['status'] == 'todo' and item['ready']:
-            return item
-    return None
+    """Choose the most valuable ready task while preserving manual order for ties."""
+    candidates = [item for item in queue() if item['runnable'] and item['status'] == 'todo' and item['ready']]
+    if not candidates:
+        return None
+    for item in candidates:
+        item['value_score'] = _task_value_score(item, _downstream_count(item['id'], item['project_id']))
+    candidates.sort(key=lambda item: (-item['value_score'], item['sort_order'], item['id']))
+    return candidates[0]
 
 
 def _visible_order():
@@ -389,14 +422,17 @@ def queue_unblock_next():
     if db.rows("SELECT id FROM jobs WHERE kind='project_task' AND status IN ('queued','running') LIMIT 1"):
         return None
     candidates = db.rows(
-        "SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot "
+        "SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot,p.priority AS project_priority,p.due_date AS project_due_date "
         "FROM tasks t LEFT JOIN projects p ON p.id=t.project_id "
         "WHERE t.status='blocked' AND t.project_id IS NOT NULL AND t.assignee='sage' AND t.kind!='physical' AND t.paused=0 "
         "AND (SELECT COUNT(*) FROM tasks all_tasks WHERE all_tasks.project_id=t.project_id)<=? "
-        "AND (t.needs_input='' OR substr(t.needs_input,1,300)=t.blocked_reason) AND t.unblock_attempts<1 AND t.attempts<? "
+        "AND (t.needs_input='' OR substr(t.needs_input,1,300)=t.blocked_reason) AND t.unblock_attempts<2 AND t.attempts<? "
         "AND (p.status='active' OR p.status IS NULL) AND COALESCE(p.autopilot,1)=1 "
         "ORDER BY CASE t.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,t.finished_at,t.id LIMIT 20",
         (MAX_PROJECT_TASKS, MAX_ATTEMPTS))
+    for task in candidates:
+        task['value_score'] = _task_value_score(task, _downstream_count(task['id'], task['project_id']))
+    candidates.sort(key=lambda task: (-task['value_score'], task.get('sort_order', 0), task['id']))
     for task in candidates:
         blocker = str(task.get('blocked_reason') or task.get('result_summary') or '')
         if NEEDS_HUMAN.search(blocker):
@@ -405,12 +441,12 @@ def queue_unblock_next():
                          (f'%\"task_id\": {task["id"]}%',))
         if active:
             continue
-        db.execute("UPDATE tasks SET status='todo',unblock_attempts=unblock_attempts+1 WHERE id=? AND status='blocked' AND unblock_attempts<1",
+        db.execute("UPDATE tasks SET status='todo',unblock_attempts=unblock_attempts+1 WHERE id=? AND status='blocked' AND unblock_attempts<2",
                    (task['id'],))
-        if db.rows("SELECT id FROM tasks WHERE id=? AND status='todo' AND unblock_attempts=1", (task['id'],)):
+        if db.rows("SELECT id FROM tasks WHERE id=? AND status='todo' AND unblock_attempts<=2", (task['id'],)):
             jid = queue_task(task['id'], unblock=True)
             events.publish('task.unblock_retry', f"Rechecking blocked task: {task['title']}",
-                           'Sage is making one idle retry using the recorded blocker and previous result.', 'info',
+                           'Sage is making an idle retry using the recorded blocker and previous result.', 'info',
                            {'task_id': task['id'], 'project_id': task['project_id'], 'job_id': jid})
             return jid
     return None
@@ -505,10 +541,12 @@ PLAN_SYSTEM = ("You are Sage, a careful project planner for an engineering stude
                "Return ONE JSON object and nothing else.")
 PLAN_SCHEMA = '''{"name": "short project name",
  "summary": "2-3 sentence goal and approach",
+ "autonomy_rules": "only explicit permissions, priorities, and constraints stated by the user; otherwise empty",
  "milestones": [ {"name": "milestone name", "tasks": [
     {"title": "short imperative title", "description": "what exactly to produce or do",
      "kind": "doc|research|code|design|decision|physical",
      "assignee": "sage|user",
+     "priority": "low|medium|high",
      "estimate_minutes": 10,
      "depends_on": ["titles of earlier tasks this needs"],
      "acceptance": "how we know it is done (one sentence)"} ]} ],
@@ -519,7 +557,14 @@ def _tidy_kind(kind, title, description):
     kind = str(kind or '').lower()
     if kind not in KINDS:
         kind = 'doc'
-    if kind != 'code' and PHYSICAL.search(title):
+    text = f'{title} {description}'
+    if kind not in ('code', 'design') and re.search(r'(?i)\b(openscad|3d model|cad model|parametric model|model geometry)\b', text):
+        kind = 'design'
+    elif kind == 'doc' and re.search(r'(?i)\b(write|create|build|implement|develop|make)\b.{0,50}\b(code|software|script|program|firmware|parser|application|tool)\b', text):
+        kind = 'code'
+    elif kind == 'doc' and re.search(r'(?i)\b(research|investigate|compare sources|literature review)\b', text):
+        kind = 'research'
+    if kind not in ('code', 'design') and PHYSICAL.search(title):
         kind = 'physical'
     return kind
 
@@ -528,12 +573,12 @@ def plan_prompt(goal, project=None):
     existing = ''
     if project:
         tasks = db.rows('SELECT title,status FROM tasks WHERE project_id=? ORDER BY sort_order', (project['id'],))
-        existing = f"\nThis extends the existing project '{project['name']}' ({project['description'][:300]}). Existing tasks ({len(tasks)} of {MAX_PROJECT_TASKS}; do not repeat them): " + '; '.join(f"{t['title']} [{t['status']}]" for t in tasks[:24])
+        existing = f"\nThis extends the existing project '{project['name']}' ({project['description'][:300]}). Operating rules (follow these): {project.get('autonomy_rules') or 'No extra project rules recorded.'}. Existing tasks ({len(tasks)} of {MAX_PROJECT_TASKS}; do not repeat them): " + '; '.join(f"{t['title']} [{t['status']}]" for t in tasks[:24])
     from . import memory
     notes = '; '.join(m['content'] for m in memory.relevant(goal, limit=5, track=False))
     return (f"Goal: {goal}\n{existing}\nWhat Sage knows about the user: {notes or 'nothing relevant'}\n\n"
-            f"Rules: create 3-7 tasks for a typical project, never more than {MAX_PLAN_TASKS}. Each task must be a meaningful deliverable or decision, not a micro-step or checklist item. Combine small related steps. Plan only the next useful stage of work; do not invent speculative follow-up work. State one concrete project outcome and how it will be considered finished. If the goal is too vague to choose that outcome, return one or two concise questions and no tasks. For research projects, use at most two substantial evidence-gathering tasks and one synthesis task. Tasks Sage can do on a computer (writing, research, code, calculations, design notes) "
-            "get assignee sage; physical or personal actions get assignee user and kind physical. Estimate realistic time, and give each task one acceptance sentence. Use dependencies only when needed.\n"
+            f"Rules: create 3-7 tasks for a typical project, never more than {MAX_PLAN_TASKS}. Each task must be a meaningful deliverable or decision, not a micro-step or checklist item. Combine small related steps. Plan only the next useful stage of work; do not invent speculative follow-up work. State one concrete project outcome and how it will be considered finished. If the goal is too vague to choose that outcome, return one or two concise questions and no tasks. For research projects, use at most two substantial evidence-gathering tasks and one synthesis task. For actual CAD/OpenSCAD geometry, use kind design; for software, use code. Tasks Sage can do on a computer (writing, research, code, CAD models, calculations, design notes) "
+            "get assignee sage; physical or personal actions get assignee user and kind physical. Estimate realistic time; prioritize deadline risk, project importance, and work that unblocks other tasks. Use high priority only for urgent or critical work, and give each task one acceptance sentence. Use dependencies only when needed.\n"
             f"Schema:\n{PLAN_SCHEMA}")
 
 
@@ -562,8 +607,8 @@ def apply_plan(plan, project_id=None, goal=''):
         name = str(plan.get('name') or goal or 'New project').strip()[:160]
         existing = db.rows("SELECT id FROM projects WHERE lower(name)=lower(?) AND status NOT IN ('deleted','completed')", (name,))
         project_id = existing[0]['id'] if existing else db.execute(
-            "INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,'active','medium',NULL,'',?)",
-            (name, str(plan.get('summary', goal))[:2000], db.now()))
+            "INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at,autonomy_rules) VALUES(?,?,'active','medium',NULL,'',?,?)",
+            (name, str(plan.get('summary', goal))[:2000], db.now(), str(plan.get('autonomy_rules') or '')[:3000]))
     slots = remaining_task_slots(project_id)
     tasks_in = tasks_in[:min(MAX_PLAN_TASKS, slots)]
     if not tasks_in:
@@ -585,8 +630,8 @@ def apply_plan(plan, project_id=None, goal=''):
             minutes = 0
         tid = db.execute(
             "INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at,sort_order,assignee,kind,estimate_minutes,acceptance,milestone) "
-            "VALUES(?,?,?,'todo','medium',NULL,?,?,?,?,?,?,?,?)",
-            (project_id, title, str(t.get('description', ''))[:2000], json.dumps(deps), db.now(), top + 10 * index, assignee, kind, minutes, str(t.get('acceptance', ''))[:600], milestone))
+            "VALUES(?,?,?,'todo',?,NULL,?,?,?,?,?,?,?,?)",
+            (project_id, title, str(t.get('description', ''))[:2000], t.get('priority') if t.get('priority') in ('low', 'medium', 'high') else 'medium', json.dumps(deps), db.now(), top + 10 * index, assignee, kind, minutes, str(t.get('acceptance', ''))[:600], milestone))
         by_title[title.casefold()] = tid
         created.append(tid)
     if not created:
@@ -686,6 +731,7 @@ def _task_prompt(task, project):
     notes = db.rows('SELECT note,measurements,created_at FROM workshop_entries WHERE project_id=? ORDER BY id DESC LIMIT 5', (project['id'],))
     memories = '; '.join(m['content'] for m in memory.relevant(task['title'] + ' ' + project['name'], limit=5, track=False))
     lessons = db.rows('SELECT title,lesson FROM failure_lessons WHERE project_id=? ORDER BY id DESC LIMIT 3', (project['id'],))
+    state = db.rows('SELECT summary,open_loops,next_step FROM project_state WHERE project_id=?', (project['id'],))
     previous = ''
     if task.get('unblock_attempts') and task.get('result_summary'):
         path = config.WORKSPACE / 'projects' / str(project['id']) / 'tasks' / f"task_{task['id']}_result.md"
@@ -693,18 +739,23 @@ def _task_prompt(task, project):
             previous = path.read_text(encoding='utf-8', errors='replace')[:3500] if path.is_file() else ''
         except OSError:
             previous = ''
+    state_text = state[0] if state else {}
     return f'''Work on ONE project task and produce a concrete, useful digital deliverable.
+Break the work into 2-5 meaningful internal steps, complete each step, then check the result against the acceptance criteria. Make up to two targeted improvement passes before deciding it is blocked. Do not create micro-tasks for these internal steps.
 Return one JSON object with keys:
  status: "complete" or "blocked" (blocked only if it needs physical work, a decision, files or access you do not have)
  summary: 1-2 sentences saying what you produced
  deliverable: the work itself in readable Markdown (steps, code, calculations, findings)
  acceptance: list of {{"criterion": "...", "met": true/false}} for each acceptance criterion given
- follow_ups: 0-3 new tasks that are now needed: {{"title","description","kind","assignee"}}
+ follow_ups: array of zero or one genuinely necessary next deliverables that became clear while doing the work: [{{"title","description","kind","assignee","priority"}}]. Do not create a task for an internal step.
  needs_user: a question for the user, or ""
 Never claim physical work, external changes, measurements or tests happened.
 
 Project: {project['name']}
 Project goal: {project.get('description', '')[:800]}
+Project operating rules (follow these limits and permissions): {project.get('autonomy_rules') or 'No extra project rules recorded.'}
+Current project state: {state_text.get('summary', '')[:1200]}
+Project next step and open loops: {state_text.get('next_step', '')[:400]} {state_text.get('open_loops', '')[:900]}
 Milestone: {task.get('milestone', '')}
 Task: {task['title']}
 Task description: {task.get('description', '')}
@@ -754,6 +805,15 @@ def _finish(job, task, project, status, summary, deliverable, reason='', extra=N
     else:
         events.publish('task.blocked', f"Blocked: {task['title']}", reason[:240] or summary[:240], 'warning', {'task_id': task['id'], 'project_id': project['id']})
     _sync_project_record(project['id'])
+    if db.rows("SELECT id FROM projects WHERE id=? AND status='active'", (project['id'],)):
+        try:
+            from . import vault_projects
+            archived = vault_projects.archive_project(project['id'])
+            archive_issues = archived.get('errors') or ([archived['error']] if archived.get('error') else [])
+            if archive_issues:
+                db.log_action('vault.project_archive', {'project_id': project['id']}, 'warning', '; '.join(archive_issues)[:500])
+        except Exception as exc:
+            db.log_action('vault.project_archive', {'project_id': project['id']}, 'warning', str(exc)[:300])
 
 
 def _add_followups(task, project, items):
@@ -771,8 +831,8 @@ def _add_followups(task, project, items):
         kind = _tidy_kind(item.get('kind'), title, item.get('description', ''))
         assignee = 'user' if (kind == 'physical' or str(item.get('assignee', '')).lower() == 'user') else 'sage'
         slot += 1
-        tid = db.execute("INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at,sort_order,assignee,kind,milestone) VALUES(?,?,?,'todo','medium',NULL,?,?,?,?,?,?)",
-                         (project['id'], title, str(item.get('description', ''))[:1500], json.dumps([task['id']]), db.now(), slot, assignee, kind, task.get('milestone', '')))
+        tid = db.execute("INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at,sort_order,assignee,kind,milestone) VALUES(?,?,?,'todo',?,NULL,?,?,?,?,?,?)",
+                         (project['id'], title, str(item.get('description', ''))[:1500], item.get('priority') if item.get('priority') in ('low', 'medium', 'high') else 'medium', json.dumps([task['id']]), db.now(), slot, assignee, kind, task.get('milestone', '')))
         created.append(tid)
         existing.add(title.casefold())
     if created:
@@ -802,7 +862,13 @@ def run_task(job):
         jobs.set_status(job['id'], 'queued')
         return
     if task['kind'] == 'code':
-        pseudo = {'id': job['id'], 'title': task['title'], 'prompt': (task['description'] or task['title']) + ('\nAcceptance: ' + task['acceptance'] if task['acceptance'] else ''),
+        code_prompt = ('Project goal: ' + str(project.get('description') or '') +
+                       '\nProject operating rules: ' + str(project.get('autonomy_rules') or '') +
+                       '\nTask: ' + str(task['title']) +
+                       '\nTask details: ' + str(task.get('description') or '') +
+                       ('\nAcceptance: ' + task['acceptance'] if task['acceptance'] else '') +
+                       '\nEarlier project work:\n' + _dependency_context(task))
+        pseudo = {'id': job['id'], 'title': task['title'], 'prompt': code_prompt[:5000],
                   'result': json.dumps({'project_id': project['id']}), 'kind': 'code_project'}
         jobs.run_code_project(pseudo)
         row = db.rows('SELECT result FROM jobs WHERE id=?', (job['id'],))
@@ -811,11 +877,80 @@ def run_task(job):
             files = json.loads(row[0]['result']).get('files', [])
         except (ValueError, TypeError, IndexError):
             pass
-        _finish(job, task, project, 'complete', f"Created {len(files)} file(s) in the code workspace; they were not run.", 'Files: ' + ', '.join(files), extra={'files': files})
+        code_project_id = None
+        try:
+            code_project_id = json.loads(row[0]['result']).get('project_id')
+        except (ValueError, TypeError, IndexError):
+            pass
+        local_files = []
+        if code_project_id:
+            project_code_root = (config.WORKSPACE / 'projects' / str(project['id']) / 'Code').resolve()
+            project_root = (config.WORKSPACE / 'projects').resolve()
+            project_code_root.relative_to(project_root)
+            target_dir = (project_code_root / f"task_{task['id']}").resolve()
+            target_dir.relative_to(project_code_root)
+            target_dir.mkdir(parents=True, exist_ok=True)
+            for entry in db.rows('SELECT filename,relative_path FROM code_files WHERE project_id=? ORDER BY id', (code_project_id,)):
+                source = Path(entry['relative_path']).resolve()
+                generated_root = (config.WORKSPACE / 'engineering' / 'code').resolve()
+                source.relative_to(generated_root)
+                if source.is_file():
+                    destination = (target_dir / Path(entry['filename']).name).resolve()
+                    destination.relative_to(target_dir)
+                    shutil.copyfile(source, destination)
+                    local_files.append(str(destination))
+        delivered = local_files or files
+        _finish(job, task, project, 'complete', f"Created {len(files)} file(s) in the code workspace; they were not run.", 'Project files: ' + ', '.join(delivered), extra={'files': files, 'project_files': local_files})
         return
-    if task['kind'] == 'research':
+    if task['kind'] == 'design':
+        from . import openscad
+        previous_design_attempt = ''
+        prior_path = config.WORKSPACE / 'projects' / str(project['id']) / 'tasks' / f"task_{task['id']}_result.md"
+        try:
+            previous_design_attempt = prior_path.read_text(encoding='utf-8', errors='replace')[:2500] if task.get('unblock_attempts') and prior_path.is_file() else ''
+        except OSError:
+            pass
+        model_prompt = '\n\n'.join(part for part in (
+            'Project goal: ' + str(project.get('description') or ''),
+            'Project rules: ' + str(project.get('autonomy_rules') or ''),
+            'Task: ' + str(task['title']),
+            'Task details: ' + str(task.get('description') or ''),
+            'Acceptance criteria: ' + str(task.get('acceptance') or ''),
+            'Relevant previous work: ' + _dependency_context(task),
+            'Previous attempt and user feedback to correct: ' + previous_design_attempt,
+        ) if part.strip())[:4000]
+        result = openscad.create_design(title=task['title'], project_id=project['id'], prompt=model_prompt)
+        version = result['version']
+        if version.get('render_error'):
+            _finish(job, task, project, 'blocked', 'Sage drafted the OpenSCAD model, but it did not pass rendering.',
+                    '## Render error\n\n' + version['render_error'] + '\n\nThe draft is saved in Sage 3D Models for revision.',
+                    reason='OpenSCAD model needs a render repair', extra={'design_id': result['design']['id'], 'version_id': version['id']})
+            return
+        directory = (config.WORKSPACE / 'projects' / str(project['id']) / 'tasks').resolve()
+        root = (config.WORKSPACE / 'projects').resolve()
+        directory.relative_to(root)
+        directory.mkdir(parents=True, exist_ok=True)
+        model_file = (directory / f"task_{task['id']}_model.scad").resolve()
+        model_file.relative_to(root)
+        model_file.write_text(version['source'], encoding='utf-8')
+        dims = version.get('dimensions_mm') or 'available in the 3D model preview'
+        try:
+            mesh = openscad.mesh_path(version['id'])
+            if mesh:
+                _, size_mm = openscad._stl_bounds(mesh)
+                dims = ' × '.join(f'{value:.2f}' for value in size_mm)
+        except (OSError, ValueError, TypeError):
+            pass
+        deliverable = (f"Model: Sage 3D Models design #{result['design']['id']}, version {version['version']}\n"
+                       f"Source file: {model_file}\nPreview dimensions (mm): {dims}\n\n"
+                       'The generated geometry was rendered by OpenSCAD. Review the model visually and confirm fit-critical dimensions before fabrication.')
+        _finish(job, task, project, 'complete', f"Created and rendered an OpenSCAD model for '{task['title']}'.", deliverable,
+                extra={'design_id': result['design']['id'], 'version_id': version['id'], 'model_file': str(model_file)})
+        return
+    no_external_research = re.search(r'(?i)\b(no web|no internet|offline only|local sources only|do not browse|don.t use external sources)\b', str(project.get('autonomy_rules') or ''))
+    if task['kind'] == 'research' and not no_external_research:
         from . import research
-        found = research.search_with_config(task['title'] + '. ' + (task['description'] or ''))
+        found = research.search_with_config('Project rules: ' + str(project.get('autonomy_rules') or '') + '\n' + task['title'] + '. ' + (task['description'] or ''))
         sources = found.get('sources', [])
         text = found.get('summary', '')
         links = '\n'.join(
@@ -913,6 +1048,14 @@ def give_input(task_id, text='', mark_done=False, retry=False):
         raise ValueError('Task not found')
     task = rows[0]
     text = str(text or '').strip()[:4000]
+    if task.get('project_id') and re.search(r"(?i)\b(that'?s wrong|you(?:'re| are) wrong|correction:|actually|you missed|not what i asked|does not match|doesn't match|not the shape|not the model)\b", text):
+        try:
+            project = db.rows('SELECT name FROM projects WHERE id=?', (task['project_id'],))
+            if project:
+                from . import autonomy
+                autonomy.capture_project_correction(project[0]['name'] + ': ' + text)
+        except Exception as exc:
+            db.log_action('autonomy.capture_correction', {'task_id': task['id']}, 'warning', str(exc)[:300])
     if not text and not mark_done and not retry:
         raise ValueError('Write your answer first')
     stamp = datetime.now().strftime('%Y-%m-%d %H:%M')

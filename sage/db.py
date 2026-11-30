@@ -93,7 +93,7 @@ def init():
         ''')
         _add_columns(c,'memories',{'importance':'INTEGER NOT NULL DEFAULT 3','pinned':'INTEGER NOT NULL DEFAULT 0','status':"TEXT NOT NULL DEFAULT 'active'",'last_used_at':"TEXT NOT NULL DEFAULT ''",'use_count':'INTEGER NOT NULL DEFAULT 0'})
         _add_columns(c,'tasks',{'sort_order':'INTEGER NOT NULL DEFAULT 0','assignee':"TEXT NOT NULL DEFAULT 'sage'",'kind':"TEXT NOT NULL DEFAULT 'doc'",'estimate_minutes':'INTEGER NOT NULL DEFAULT 0','acceptance':"TEXT NOT NULL DEFAULT ''",'blocked_reason':"TEXT NOT NULL DEFAULT ''",'result_summary':"TEXT NOT NULL DEFAULT ''",'started_at':"TEXT NOT NULL DEFAULT ''",'finished_at':"TEXT NOT NULL DEFAULT ''",'attempts':'INTEGER NOT NULL DEFAULT 0','paused':'INTEGER NOT NULL DEFAULT 0','milestone':"TEXT NOT NULL DEFAULT ''",'needs_input':"TEXT NOT NULL DEFAULT ''",'user_input':"TEXT NOT NULL DEFAULT ''"})
-        _add_columns(c,'projects',{'autopilot':'INTEGER NOT NULL DEFAULT 1'})
+        _add_columns(c,'projects',{'autopilot':'INTEGER NOT NULL DEFAULT 1','autonomy_rules':"TEXT NOT NULL DEFAULT ''"})
         _add_columns(c,'tasks',{'unblock_attempts':'INTEGER NOT NULL DEFAULT 0'})
         c.execute("INSERT OR IGNORE INTO completed_projects(project_id,name,completed_at) SELECT id,name,created_at FROM projects WHERE status='completed'")
         _add_columns(c,'tool_approvals',{'computer_task_id':'INTEGER'})

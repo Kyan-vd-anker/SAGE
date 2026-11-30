@@ -838,9 +838,19 @@ class Handler(BaseHTTPRequestHandler):
                 if not name: return send_json(self,{"error":"Project name required"},400)
                 description=str(body.get('description','')).strip()
                 if len(description)<15: return send_json(self,{"error":"Describe the intended outcome and what counts as finished (at least 15 characters)."},400)
-                pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,?,?,?,?,?)',(name,description,'active',body.get('priority','medium'),body.get('due_date'),body.get('next_action',''),db.now()))
+                rules=str(body.get('autonomy_rules','')).strip()[:3000]
+                pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at,autonomy_rules) VALUES(?,?,?,?,?,?,?,?)',(name,description,'active',body.get('priority','medium'),body.get('due_date'),body.get('next_action',''),db.now(),rules))
                 vault_projects.sync_project(pid)
                 return send_json(self,{"id":pid})
+            rules_match=re.fullmatch(r'/api/projects/(\d+)/autonomy',path)
+            if rules_match:
+                pid=int(rules_match.group(1))
+                if not db.rows("SELECT id FROM projects WHERE id=? AND status NOT IN ('completed','deleted')",(pid,)):
+                    return send_json(self,{'error':'Active project not found.'},404)
+                rules=str(body.get('autonomy_rules','')).strip()[:3000]
+                db.execute('UPDATE projects SET autonomy_rules=? WHERE id=?',(rules,pid))
+                vault_projects.sync_project(pid)
+                return send_json(self,{'ok':True,'autonomy_rules':rules})
             delete_match=re.fullmatch(r'/api/projects/(\d+)/delete',path)
             if delete_match:
                 if body.get('confirmed') is not True:
@@ -852,10 +862,13 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/tasks':
                 title=str(body.get('title','')).strip()
                 if not title: return send_json(self,{"error":"Task title required"},400)
+                description=str(body.get('description',''))[:2000]
+                kind=planner._tidy_kind(body.get('kind'),title,description)
                 if body.get('project_id'):
                     try: planner.ensure_task_capacity(body['project_id'])
                     except ValueError as exc: return send_json(self,{'error':str(exc)},400)
-                tid=db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at) VALUES(?,?,?,\'todo\',?,?,?,?)',(body.get('project_id') or None,title,body.get('description',''),body.get('priority','medium'),body.get('due_date'),json.dumps(body.get('depends_on',[])),db.now()))
+                assignee='user' if kind=='physical' else ('user' if body.get('assignee')=='user' else 'sage')
+                tid=db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at,assignee,kind,acceptance) VALUES(?,?,?,\'todo\',?,?,?,?,?,?,?)',(body.get('project_id') or None,title,description,body.get('priority','medium'),body.get('due_date'),json.dumps(body.get('depends_on',[])),db.now(),assignee,kind,str(body.get('acceptance',''))[:600]))
                 vault_projects.sync_project(body.get('project_id'))
                 return send_json(self,{"id":tid})
             if path.startswith('/api/tasks/'):

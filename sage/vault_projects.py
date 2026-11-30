@@ -73,6 +73,7 @@ def _render(project):
         f'- **Due:** {_cell(project.get("due_date") or "Not set")}',
         f'- **Next action:** {_cell(project.get("next_action") or "Not set")}',
         '', '## Goal', '', (project.get('description') or 'No project description recorded.'), '',
+        '## Operating rules', '', (project.get('autonomy_rules') or 'No additional autonomy rules recorded.'), '',
         '## Tasks', '',
     ]
     for task in tasks:
@@ -86,8 +87,16 @@ def _render(project):
         lines.append(f'- Sage has paused automatic work: this project contains {len(tasks)} tasks. Review and split its scope before resuming.')
     lines.append('')
 
+    state = db.rows('SELECT summary,open_loops,next_step,updated_at FROM project_state WHERE project_id=?', (pid,))
+    if state:
+        try:
+            loops = json.loads(state[0]['open_loops'] or '[]')
+        except (ValueError, TypeError):
+            loops = []
+        lines.extend(_list('Current state of play', [state[0]['summary'], f"- **Next step:** {state[0]['next_step'] or 'Not set'}", *[f'- **Open loop:** {loop}' for loop in loops[:12]], f"- Updated: {state[0]['updated_at']}"]))
+
     folder = _folder(project)
-    lines.extend(['## Project files', '', f'- Code index: [[{folder}/Code/README]]', f'- Deliverables index: [[{folder}/Deliverables/README]]', f'- Source files index: [[{folder}/Source Files/README]]', ''])
+    lines.extend(['## Project files', '', f'- Code index: [[{folder}/Code/README]]', f'- Deliverables index: [[{folder}/Deliverables/README]]', f'- Source files index: [[{folder}/Source Files/README]]', f'- Design, prototype, CAD and electronics history: [[{folder}/Design Records]]', ''])
     for subfolder, label in (('Code', 'Code files'), ('Deliverables', 'Deliverables'), ('Source Files', 'Source files')):
         lines.extend(_list(label, _archive_links(project, subfolder), 'No files archived yet.'))
     workshop = db.rows('SELECT note,measurements,created_at FROM workshop_entries WHERE project_id=? ORDER BY id DESC LIMIT 15', (pid,))
@@ -135,6 +144,144 @@ def _archive_source(vault, folder, subfolder, name, source, roots):
         raise
 
 
+def _safe_slug(value, fallback):
+    return re.sub(r'[^A-Za-z0-9]+', '-', str(value or '')).strip('-')[:72] or fallback
+
+
+def _archive_bytes(vault, subfolder, name, content, copied, unchanged):
+    if content is None:
+        return None
+    result = vault.archive_file(f'{subfolder}/{Path(str(name)).name}', content)
+    (unchanged if result.get('unchanged') else copied).append(result['path'])
+    return result['path']
+
+
+def _archive_design_history(vault, project_id, copied, unchanged):
+    """Archive every linked prototype/CAD/electronics revision and build a linked Markdown catalog."""
+    records = []
+    project_rows = db.rows('SELECT id,name FROM projects WHERE id=?', (project_id,))
+    if not project_rows:
+        return
+    project = project_rows[0]
+    data = config.DATA.resolve()
+    mesh_root = (data / 'engineering' / 'openscad' / 'meshes').resolve()
+
+    def file_record(kind, title, version, date, detail, links):
+        link_text = ', '.join(f'[[{path}|{label}]]' for label, path in links if path)
+        records.append(f'### {title} — v{version}\n\n- **Type:** {kind}\n- **Saved:** {_cell(date)}\n- **Details:** {_cell(detail)}\n- **Files:** {link_text or "No files were available to archive."}')
+
+    # Uploaded/source engineering assets and each preserved revision.
+    for asset in db.rows('SELECT id,name,stored_name,sha256,metadata_json,created_at FROM engineering_assets WHERE project_id=? ORDER BY id', (project_id,)):
+        slug = _safe_slug(asset['name'], f"Asset-{asset['id']}")
+        directory = f'Source Files/Assets/{slug}-{asset["id"]}'
+        source = (data / 'engineering' / 'assets' / Path(asset['stored_name']).name).resolve()
+        links = []
+        saved = _archive_source(vault, _folder(project), directory,
+                                Path(asset['name']).name, source,
+                                (data / 'engineering' / 'assets',))
+        if saved:
+            path = saved['path']; (unchanged if saved.get('unchanged') else copied).append(path)
+            links.append((Path(path).name, path))
+        records.append(f'### {asset["name"]} — source file\n\n- **Type:** Imported project asset\n- **Saved:** {_cell(asset["created_at"])}\n- **SHA-256:** `{_cell(asset["sha256"])}`\n- **Details:** {_cell(asset.get("metadata_json", "{}"))}\n- **Files:** ' + (', '.join(f'[[{p}|{label}]]' for label, p in links) or 'No source file was available.'))
+        for revision in db.rows('SELECT version,name,stored_name,sha256,notes,created_at FROM design_versions WHERE project_id=? AND asset_id=? ORDER BY version', (project_id, asset['id'])):
+            rev_source = (data / 'engineering' / 'versions' / Path(revision['stored_name']).name).resolve()
+            result = _archive_source(vault, _folder(project), directory,
+                                     f'v{revision["version"]}-{Path(revision["name"]).name}', rev_source,
+                                     (data / 'engineering' / 'versions',))
+            paths = []
+            if result:
+                path = result['path']; (unchanged if result.get('unchanged') else copied).append(path)
+                paths.append((Path(path).name, path))
+            file_record('Design file revision', revision['name'], revision['version'], revision['created_at'],
+                        revision.get('notes') or 'No revision notes recorded.', paths)
+
+    for design in db.rows('SELECT id,title FROM prototype_designs WHERE project_id=? ORDER BY id', (project_id,)):
+        slug = _safe_slug(design['title'], f"Prototype-{design['id']}") + f'-{design["id"]}'
+        subdir = f'Source Files/Prototypes/{slug}'
+        for version in db.rows('SELECT * FROM prototype_versions WHERE design_id=? ORDER BY version', (design['id'],)):
+            links = []
+            try:
+                plan = json.loads(version.get('plan_json') or '{}')
+            except (TypeError, ValueError):
+                plan = {}
+            artifacts = [
+                (f'v{version["version"]}-plan.json', version['plan_json'].encode('utf-8')),
+                (f'v{version["version"]}-firmware.txt', version['firmware'].encode('utf-8')),
+                (f'v{version["version"]}-schematic-spec.json', version['schematic_json'].encode('utf-8')),
+                (f'v{version["version"]}-schematic.svg', (version.get('schematic_svg') or '').encode('utf-8')),
+                (f'v{version["version"]}-model.scad', version['openscad_source'].encode('utf-8')),
+            ]
+            for name, content in artifacts:
+                if content.strip():
+                    path = _archive_bytes(vault, f'{_folder(project)}/{subdir}', name, content, copied, unchanged)
+                    if path: links.append((name, path))
+            if version.get('mesh_name'):
+                mesh = (mesh_root / Path(version['mesh_name']).name).resolve()
+                result = _archive_source(vault, _folder(project), subdir,
+                                         f'v{version["version"]}-model.stl', mesh, (mesh_root,))
+                if result:
+                    (unchanged if result.get('unchanged') else copied).append(result['path'])
+                    links.append((f'v{version["version"]}-model.stl', result['path']))
+            parts = [str(plan.get('summary') or version.get('prompt') or 'No design summary recorded.')]
+            if plan.get('target'):
+                parts.append('target: ' + str(plan['target']))
+            components = [str(item.get('name') or item.get('ref') or '') for item in (plan.get('components') or [])[:12] if isinstance(item, dict)]
+            if components:
+                parts.append('candidate components: ' + ', '.join(components))
+            if plan.get('assumptions'):
+                parts.append('assumptions: ' + '; '.join(str(item) for item in plan['assumptions'][:5]))
+            if version.get('notes'):
+                parts.append('revision notes: ' + str(version['notes']))
+            parts.extend(['model render: ' + (version.get('render_error') or 'successful'),
+                          'schematic render: ' + (version.get('schematic_error') or 'successful')])
+            detail = '; '.join(parts)
+            file_record('Coordinated prototype package', design['title'], version['version'], version['created_at'], detail, links)
+
+    for design in db.rows('SELECT id,title FROM openscad_designs WHERE project_id=? ORDER BY id', (project_id,)):
+        slug = _safe_slug(design['title'], f"CAD-{design['id']}") + f'-{design["id"]}'
+        subdir = f'Source Files/3D Models/{slug}'
+        versions = db.rows('SELECT * FROM openscad_versions WHERE design_id=? ORDER BY version', (design['id'],))
+        for version in versions:
+            links = []
+            path = _archive_bytes(vault, f'{_folder(project)}/{subdir}',
+                                  f'v{version["version"]}.scad', version['source'].encode('utf-8'), copied, unchanged)
+            if path: links.append((f'v{version["version"]}.scad', path))
+            if version.get('mesh_name'):
+                mesh = (mesh_root / Path(version['mesh_name']).name).resolve()
+                result = _archive_source(vault, _folder(project), subdir,
+                                         f'v{version["version"]}.stl', mesh, (mesh_root,))
+                if result:
+                    (unchanged if result.get('unchanged') else copied).append(result['path'])
+                    links.append((f'v{version["version"]}.stl', result['path']))
+            drawing = db.rows('SELECT svg,dimensions_json,render_error FROM openscad_drawings WHERE version_id=?', (version['id'],))
+            if drawing and drawing[0].get('svg'):
+                path = _archive_bytes(vault, f'{_folder(project)}/Source Files/Drawings/{slug}',
+                                      f'3d-v{version["version"]}.svg', drawing[0]['svg'].encode('utf-8'), copied, unchanged)
+                if path: links.append((f'3D drawing v{version["version"]}', path))
+            detail = f'{version.get("prompt") or "No design prompt recorded."}; {version.get("notes") or "No revision notes."}; dimensions: {drawing[0].get("dimensions_json", "not recorded") if drawing else "not generated"}; model render: {version.get("render_error") or "successful"}; drawing: {drawing[0].get("render_error") or "available" if drawing else "not generated"}'
+            file_record('3D model', design['title'], version['version'], version['created_at'], detail, links)
+
+    for design in db.rows('SELECT id,title FROM schematic_designs WHERE project_id=? ORDER BY id', (project_id,)):
+        slug = _safe_slug(design['title'], f"Schematic-{design['id']}") + f'-{design["id"]}'
+        subdir = f'Source Files/Electronics/{slug}'
+        for version in db.rows('SELECT * FROM schematic_versions WHERE design_id=? ORDER BY version', (design['id'],)):
+            links = []
+            path = _archive_bytes(vault, f'{_folder(project)}/{subdir}',
+                                  f'v{version["version"]}.svg', version['svg'].encode('utf-8'), copied, unchanged)
+            if path: links.append((f'v{version["version"]}.svg', path))
+            path = _archive_bytes(vault, f'{_folder(project)}/{subdir}',
+                                  f'v{version["version"]}-spec.json', version['spec_json'].encode('utf-8'), copied, unchanged)
+            if path: links.append((f'v{version["version"]} specification', path))
+            file_record('Electronics schematic', design['title'], version['version'], version['created_at'],
+                        version.get('prompt') or 'No schematic prompt recorded.', links)
+
+    note = ['# Project design and prototype history', '',
+            'Each record keeps the saved revision, its original design details, and links to the archived source files. Sage adds new archive files without replacing existing files.',
+            '', *(records or ['No linked prototypes, 3D models, electronics schematics, or versioned design files have been saved yet.'])]
+    vault.upsert_managed_section(f'{_folder(project)}/Design Records.md',
+                                 'DESIGN_HISTORY', '\n'.join(note))
+
+
 def _inside(path, root):
     try:
         path = Path(path).resolve()
@@ -173,6 +320,10 @@ def archive_project(project_id):
         if artifact.exists():
             slug = re.sub(r'[^A-Za-z0-9]+', '-', task['title']).strip('-')[:70] or f'Task-{task["id"]}'
             save('Deliverables', f'Task {task["id"]} - {slug}.md', artifact)
+        model = workspace / 'projects' / str(project_id) / 'tasks' / f'task_{task["id"]}_model.scad'
+        if model.exists():
+            slug = re.sub(r'[^A-Za-z0-9]+', '-', task['title']).strip('-')[:70] or f'Task-{task["id"]}'
+            save('Code', f'Task {task["id"]} - {slug}.scad', model)
 
     code_root = (workspace / 'engineering' / 'code').resolve()
     for code in db.rows('SELECT id,name,directory FROM code_projects WHERE project_id=? ORDER BY id', (int(project_id),)):
@@ -225,6 +376,11 @@ def archive_project(project_id):
                 slug = re.sub(r'[^A-Za-z0-9]+', '-', calculation['operation']).strip('-')[:50] or 'Calculation'
                 save('Deliverables', f'Calculation {calculation["id"]} - {slug}{source.suffix}', source)
 
+    try:
+        _archive_design_history(vault, int(project_id), copied, unchanged)
+    except Exception as exc:
+        errors.append(f'Design history: {exc}'[:240])
+
     def links_for(subfolder):
         items = []
         for path in copied + unchanged:
@@ -246,6 +402,21 @@ def archive_project(project_id):
     if not synced.get('ok'):
         errors.append(synced.get('error', 'Could not update project record.'))
     return {'ok': not errors, 'folder': folder, 'copied': copied, 'unchanged': unchanged, 'errors': errors[:20]}
+
+
+def archive_after_design_change(project_id):
+    """Refresh a linked project's vault archive after saving a design revision."""
+    if not project_id:
+        return {'ok': True, 'skipped': True}
+    try:
+        result = archive_project(int(project_id))
+        if not result.get('ok'):
+            db.log_action('vault.project_archive', {'project_id': int(project_id)}, 'warning',
+                          '; '.join(result.get('errors') or [result.get('error', 'Project archive did not complete')])[:500])
+        return result
+    except Exception as exc:
+        db.log_action('vault.project_archive', {'project_id': int(project_id)}, 'warning', str(exc)[:500])
+        return {'ok': False, 'error': str(exc)}
 
 
 def sync_project(project_id):
