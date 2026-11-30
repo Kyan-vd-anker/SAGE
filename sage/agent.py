@@ -358,7 +358,7 @@ def _tool_result_reply(name,content):
 
 def project_context(project_id):
     if not project_id:return None
-    project=db.rows('SELECT id,name,description,status,priority,due_date,next_action FROM projects WHERE id=?',(project_id,))
+    project=db.rows("SELECT id,name,description,status,priority,due_date,next_action FROM projects WHERE id=? AND status!='deleted'",(project_id,))
     if not project:return None
     pid=project[0]['id']
     context={'project':project[0],

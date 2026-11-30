@@ -4,10 +4,10 @@ Sage can read and index vault notes. Its dedicated writer can create notes, appe
 rename, or move operation. General file and shell tools remain unable to change the configured vault.
 This module enforces that in code, below the AI:
 
-  * All vault paths are contained in the root. Writes accept visible Markdown/text files only; protected Obsidian/system folders and
-    symlink paths are refused. The only mutation methods are create, append, managed-section update and heading-section update. There is
+  * All vault paths are contained in the root. Approved note writes accept visible Markdown/text files; the project archiver can add a limited set of Sage workspace source files and assets. Protected Obsidian/system folders and
+    symlink paths are refused. Mutation methods are bounded note create/append/section updates plus exclusive project-artifact copies. There is
     deliberately no delete, rename or move method.
-  * Every path is resolved with realpath and must stay inside the vault root, so '..' and symlinks cannot escape it. Symlinks that point
+  * Every path is resolved with realpath and must stay inside the vault root, so parent traversal and symlinks cannot escape it. Symlinks that point
     outside the vault are skipped when listing.
   * `protects(path)` and `command_touches_vault(text)` let the file and shell tools refuse to change anything in the vault, even when the
     user's own account could (see system_control.py).
@@ -25,6 +25,7 @@ MAX_NOTE_BYTES = 1_000_000
 MAX_PDF_BYTES = 25_000_000
 MAX_WRITE_BYTES = 1_000_000
 WRITE_PROTECTED_NAMES = frozenset({'.obsidian', '.trash', '.git', 'node_modules'})
+ARCHIVE_SUFFIXES = frozenset({'.md', '.markdown', '.txt', '.py', '.js', '.html', '.css', '.json', '.csv', '.tsv', '.scad', '.svg', '.xml', '.yaml', '.yml', '.toml', '.ini', '.docx', '.pdf', '.png', '.jpg', '.jpeg', '.webp', '.stl', '.step', '.stp', '.dxf', '.kicad_pcb', '.kicad_sch'})
 SETTING_KEY = 'kb_vault_path'
 
 
@@ -185,6 +186,65 @@ class Vault:
         with open(target, 'xb') as handle:
             handle.write(raw)
         return {'path': self.relative(target), 'created': True, 'updated': False}
+
+    def archive_file(self, rel, content, max_bytes=25_000_000):
+        """Add a project artifact without overwriting or deleting an existing vault file."""
+        text = str(rel or '').replace('\\', '/')
+        parts = text.split('/')
+        if not text or text.startswith('/') or ':' in text or '\x00' in text or any(
+                part in ('', '.', '..') or part.startswith('.') or part.lower() in WRITE_PROTECTED_NAMES for part in parts):
+            raise ReadOnlyVaultError('Use a visible, vault-relative project artifact path.')
+        if os.path.splitext(parts[-1])[1].lower() not in ARCHIVE_SUFFIXES:
+            raise ReadOnlyVaultError('That project artifact type is not allowed in the vault.')
+        if not self.exists() or not self.os_writable():
+            raise VaultError('The engineering vault is not writable by Sage.')
+        raw = content.encode('utf-8') if isinstance(content, str) else bytes(content)
+        if len(raw) > int(max_bytes):
+            raise VaultError('That project artifact exceeds the archive size limit.')
+        target = self._write_target_archive(text, create_dirs=True)
+        original = target
+        version = 2
+        while os.path.lexists(target):
+            if os.path.islink(target) or not os.path.isfile(target):
+                raise ReadOnlyVaultError('Sage will not replace a non-file or symbolic link.')
+            try:
+                with open(target, 'rb') as handle:
+                    if handle.read(int(max_bytes) + 1) == raw:
+                        return {'path': self.relative(target), 'created': False, 'unchanged': True}
+            except OSError:
+                pass
+            stem, suffix = os.path.splitext(original)
+            target = f'{stem} ({version}){suffix}'
+            version += 1
+        with open(target, 'xb') as handle:
+            handle.write(raw)
+        return {'path': self.relative(target), 'created': True, 'unchanged': False}
+
+    def _write_target_archive(self, rel, create_dirs=False):
+        """Resolve an archive target with the same containment and symlink protections as note writes."""
+        text = str(rel or '').replace('\\', '/')
+        if not text or text.startswith('/') or ':' in text or '\x00' in text:
+            raise ReadOnlyVaultError('Use a vault-relative project artifact path.')
+        parts = text.split('/')
+        if any(part in ('', '.', '..') or part.startswith('.') or part.lower() in WRITE_PROTECTED_NAMES for part in parts):
+            raise ReadOnlyVaultError('Hidden, protected and parent-traversal paths cannot be changed.')
+        parent = self.root
+        for part in parts[:-1]:
+            parent = os.path.join(parent, part)
+            if os.path.lexists(parent) and os.path.islink(parent):
+                raise ReadOnlyVaultError('Sage will not write through a symbolic link.')
+            if not os.path.exists(parent):
+                if not create_dirs:
+                    raise VaultError('That folder does not exist in the engineering vault.')
+                os.mkdir(parent)
+            if not os.path.isdir(parent) or not inside(parent, self.root):
+                raise ReadOnlyVaultError('That path is outside the engineering vault or is not a folder.')
+        target = os.path.join(parent, parts[-1])
+        if os.path.lexists(target) and os.path.islink(target):
+            raise ReadOnlyVaultError('Sage will not write through a symbolic link.')
+        if not inside(target, self.root):
+            raise ReadOnlyVaultError('That path is outside the engineering vault.')
+        return target
 
     def append_text(self, rel, text):
         """Append to an existing note without replacing any existing content."""

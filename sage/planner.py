@@ -417,7 +417,7 @@ def housekeeping():
 
 def complete_project(project_id):
     rows = db.rows('SELECT * FROM projects WHERE id=?', (project_id,))
-    if not rows or rows[0]['status'] == 'completed':
+    if not rows or rows[0]['status'] in ('completed', 'deleted'):
         return
     from . import memory
     db.execute("UPDATE projects SET status='completed',next_action='' WHERE id=?", (project_id,))
@@ -429,6 +429,43 @@ def complete_project(project_id):
     from . import jobs
     jobs.queue_project_paper(project_id, phase='final')
     _sync_project_record(project_id)
+    try:
+        from . import vault_projects
+        result = vault_projects.archive_project(project_id)
+        if result.get('errors'):
+            db.log_action('vault.project_archive', {'project_id': int(project_id)}, 'warning', '; '.join(result['errors']))
+    except Exception as exc:
+        db.log_action('vault.project_archive', {'project_id': int(project_id)}, 'warning', str(exc))
+
+
+def delete_project(project_id):
+    """Remove a project from normal lists while preserving its database records and all source files."""
+    pid = int(project_id)
+    rows = db.rows('SELECT * FROM projects WHERE id=? AND status!=\'deleted\'', (pid,))
+    if not rows:
+        raise ValueError('Project not found or already removed.')
+    project = rows[0]
+    from . import vault_projects
+    archived = vault_projects.archive_project(pid)
+    archive_error = archived.get('error') or '; '.join(archived.get('errors', []))
+    if archive_error:
+        db.log_action('vault.project_archive', {'project_id': pid}, 'warning', archive_error)
+    task_ids = {int(row['id']) for row in db.rows('SELECT id FROM tasks WHERE project_id=?', (pid,))}
+    for job in db.rows("SELECT id,result FROM jobs WHERE status IN ('queued','running','paused')"):
+        try:
+            context = json.loads(job.get('result') or '{}')
+        except (ValueError, TypeError):
+            continue
+        if context.get('project_id') == pid or context.get('task_id') in task_ids:
+            db.execute("UPDATE jobs SET status='cancelled',checkpoint='Project removed by the user',updated_at=? WHERE id=?", (db.now(), job['id']))
+    db.execute("UPDATE projects SET status='deleted',next_action='' WHERE id=?", (pid,))
+    db.execute('UPDATE tasks SET paused=1 WHERE project_id=?', (pid,))
+    db.execute("UPDATE focus SET enabled=0,project_id=NULL,goal='',ends_at='',updated_at=? WHERE id=1 AND project_id=?", (db.now(), pid))
+    vault_projects.sync_project(pid)
+    events.publish('project.deleted', f"Project removed: {project['name']}",
+                   'Project records and source files are retained; archived project files remain in the vault when connected.',
+                   'info', {'project_id': pid, 'archive_folder': archived.get('folder', '')})
+    return {'deleted': project['name'], 'project_id': pid, 'archive': archived, 'files_preserved': True}
 
 
 # ------------------------------------------------------------------ planning (LLM)
@@ -494,7 +531,7 @@ def apply_plan(plan, project_id=None, goal=''):
         name = project[0]['name']
     else:
         name = str(plan.get('name') or goal or 'New project').strip()[:160]
-        existing = db.rows('SELECT id FROM projects WHERE lower(name)=lower(?)', (name,))
+        existing = db.rows("SELECT id FROM projects WHERE lower(name)=lower(?) AND status!='deleted'", (name,))
         project_id = existing[0]['id'] if existing else db.execute(
             "INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,'active','medium',NULL,'',?)",
             (name, str(plan.get('summary', goal))[:2000], db.now()))
@@ -640,6 +677,10 @@ Things Sage remembers about the user: {memories or 'nothing relevant'}'''
 
 def _finish(job, task, project, status, summary, deliverable, reason='', extra=None, acceptance=None, needs=''):
     from . import jobs, memory
+    current = db.rows('SELECT status FROM projects WHERE id=?', (project['id'],))
+    if not current or current[0]['status'] == 'deleted':
+        db.execute("UPDATE jobs SET status='cancelled',checkpoint='Project was removed before this task finished',updated_at=? WHERE id=?", (db.now(), job['id']))
+        return
     directory = (config.WORKSPACE / 'projects' / str(project['id']) / 'tasks').resolve()
     root = (config.WORKSPACE / 'projects').resolve()
     directory.relative_to(root)

@@ -69,7 +69,7 @@ def ensure_projects(force=False):
     if not force and _synced['key'] == key:
         return
     _synced['key'] = key
-    for project in db.rows('SELECT id,name FROM projects'):
+    for project in db.rows("SELECT id,name FROM projects WHERE status!='deleted'"):
         name = ' '.join(str(project['name'] or '').split())
         if not name:
             continue

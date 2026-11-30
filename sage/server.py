@@ -365,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
             q=parse_qs(urlparse(self.path).query).get('q',[''])[0].strip()[:200]
             if len(q)<2: return send_json(self,{'results':[]})
             like='%'+q+'%'; found=[]
-            searches=[('workshop_entry','SELECT id,note AS title,measurements AS body,created_at FROM workshop_entries WHERE note LIKE ? OR measurements LIKE ? ORDER BY id DESC LIMIT 30'),('failure','SELECT id,title,lesson AS body,created_at FROM failure_lessons WHERE title LIKE ? OR symptom LIKE ? OR cause LIKE ? OR fix LIKE ? OR lesson LIKE ? ORDER BY id DESC LIMIT 30'),('engineering_document','SELECT id,title,body,created_at FROM engineering_docs WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC LIMIT 20'),('memory','SELECT id,kind AS title,content AS body,updated_at AS created_at FROM memories WHERE content LIKE ? OR kind LIKE ? ORDER BY id DESC LIMIT 20'),('calculation','SELECT id,operation AS title,result_json AS body,created_at FROM engineering_calculations WHERE operation LIKE ? OR inputs_json LIKE ? OR result_json LIKE ? ORDER BY id DESC LIMIT 20'),('project','SELECT id,name AS title,description AS body,created_at FROM projects WHERE name LIKE ? OR description LIKE ? ORDER BY id DESC LIMIT 20')]
+            searches=[('workshop_entry','SELECT id,note AS title,measurements AS body,created_at FROM workshop_entries WHERE note LIKE ? OR measurements LIKE ? ORDER BY id DESC LIMIT 30'),('failure','SELECT id,title,lesson AS body,created_at FROM failure_lessons WHERE title LIKE ? OR symptom LIKE ? OR cause LIKE ? OR fix LIKE ? OR lesson LIKE ? ORDER BY id DESC LIMIT 30'),('engineering_document','SELECT id,title,body,created_at FROM engineering_docs WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC LIMIT 20'),('memory','SELECT id,kind AS title,content AS body,updated_at AS created_at FROM memories WHERE content LIKE ? OR kind LIKE ? ORDER BY id DESC LIMIT 20'),('calculation','SELECT id,operation AS title,result_json AS body,created_at FROM engineering_calculations WHERE operation LIKE ? OR inputs_json LIKE ? OR result_json LIKE ? ORDER BY id DESC LIMIT 20'),("project","SELECT id,name AS title,description AS body,created_at FROM projects WHERE status!='deleted' AND (name LIKE ? OR description LIKE ?) ORDER BY id DESC LIMIT 20")]
             for kind,sql in searches:
                 args=tuple([like]*sql.count('?'))
                 for item in db.rows(sql,args): item['type']=kind; found.append(item)
@@ -477,7 +477,7 @@ class Handler(BaseHTTPRequestHandler):
             status=params.get('status',['all'])[0].strip() or 'all'
             return send_json(self,memory.list_memories(status=status,query=query,limit=2000))
         if path=='/api/projects':
-            projects=db.rows("SELECT * FROM projects WHERE status!='completed' ORDER BY id DESC")
+            projects=db.rows("SELECT * FROM projects WHERE status NOT IN ('completed','deleted') ORDER BY id DESC")
             project_task_jobs=db.rows("SELECT id,status,result FROM jobs WHERE kind='project_task' ORDER BY id DESC")
             work_by_task={}
             for job in project_task_jobs:
@@ -490,11 +490,11 @@ class Handler(BaseHTTPRequestHandler):
                 for task in p['tasks']: task['ai_work']=work_by_task.get(task['id'])
             return send_json(self,projects)
         if path=='/api/completed-projects':
-            return send_json(self, db.rows('SELECT id,project_id,name,completed_at FROM completed_projects ORDER BY completed_at DESC,id DESC'))
+            return send_json(self, db.rows("SELECT cp.id,cp.project_id,cp.name,cp.completed_at FROM completed_projects cp JOIN projects p ON p.id=cp.project_id WHERE p.status='completed' ORDER BY cp.completed_at DESC,cp.id DESC"))
         m=re.fullmatch(r'/api/completed-projects/(\d+)',path)
         if m:
             pid=int(m.group(1))
-            archived=db.rows('SELECT id,project_id,name,completed_at FROM completed_projects WHERE project_id=?',(pid,))
+            archived=db.rows("SELECT cp.id,cp.project_id,cp.name,cp.completed_at FROM completed_projects cp JOIN projects p ON p.id=cp.project_id WHERE cp.project_id=? AND p.status='completed'",(pid,))
             if not archived:return send_json(self,{'error':'Completed project not found'},404)
             detail=archived[0]
             detail['project']=db.rows('SELECT * FROM projects WHERE id=?',(pid,))[0]
@@ -837,6 +837,14 @@ class Handler(BaseHTTPRequestHandler):
                 pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,?,?,?,?,?)',(name,body.get('description',''),'active',body.get('priority','medium'),body.get('due_date'),body.get('next_action',''),db.now()))
                 vault_projects.sync_project(pid)
                 return send_json(self,{"id":pid})
+            delete_match=re.fullmatch(r'/api/projects/(\d+)/delete',path)
+            if delete_match:
+                if body.get('confirmed') is not True:
+                    return send_json(self,{'error':'Confirm project removal first.'},400)
+                try:
+                    return send_json(self,planner.delete_project(int(delete_match.group(1))))
+                except ValueError as exc:
+                    return send_json(self,{'error':str(exc)},404)
             if path=='/api/tasks':
                 title=str(body.get('title','')).strip()
                 if not title: return send_json(self,{"error":"Task title required"},400)

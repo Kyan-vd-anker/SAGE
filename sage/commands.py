@@ -57,7 +57,7 @@ def handle(text):
     match = _STATE_OF_PLAY.match(raw)
     if match:
         name = match.group('name').strip().lower()
-        for project in db.rows('SELECT id,name FROM projects ORDER BY id'):
+        for project in db.rows("SELECT id,name FROM projects WHERE status!='deleted' ORDER BY id"):
             if name in project['name'].lower() or project['name'].lower() in name:
                 return userprofile.state_text(project['id']) or f"I have not written a state of play for {project['name']} yet. I will after we talk about it."
         return f'I do not have a project called "{match.group("name")}".'
