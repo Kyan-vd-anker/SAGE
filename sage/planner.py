@@ -17,6 +17,10 @@ DEFAULT_MINUTES = {'doc': 10, 'research': 8, 'code': 15, 'design': 12, 'decision
 PHYSICAL = re.compile(r'\b(solder|3d[- ]?print|print the|assemble|wire up|wiring|buy|order|purchase|install|mount|drill|cut|glue|flash the|plug|connect the|bench[- ]test|test on|calibrate|deploy|go to|call|meet|collect|pick up|ship|paint|sand|screw|bolt|weld|label|unbox)\b', re.I)
 NEEDS_HUMAN = re.compile(r'\b(needs? you|your input|user input|physical|hardware|device|solder|3d[- ]?print|purchase|buy|install|connect|measurement|access|permission|credentials|password|login|not mounted|missing file|missing information|decision|choose|clarif|waiting for you|manual|external service)\b', re.I)
 MAX_ATTEMPTS = 3
+MAX_PROJECT_TASKS = 24
+MAX_PLAN_TASKS = 8
+MAX_CAPTURE_TASKS = 4
+MAX_TASK_FOLLOWUPS = 1
 
 
 # ------------------------------------------------------------------ settings
@@ -43,6 +47,24 @@ def _sync_project_record(project_id):
         vault_projects.sync_project(project_id)
     except Exception:
         pass
+
+
+def remaining_task_slots(project_id):
+    """Return the remaining task slots for a live project, enforcing a hard project-wide ceiling."""
+    pid = int(project_id)
+    project = db.rows('SELECT status FROM projects WHERE id=?', (pid,))
+    if not project or project[0]['status'] in ('completed', 'deleted'):
+        raise ValueError('Choose an active project before adding tasks.')
+    count = db.rows('SELECT COUNT(*) AS n FROM tasks WHERE project_id=?', (pid,))[0]['n']
+    return max(0, MAX_PROJECT_TASKS - int(count))
+
+
+def ensure_task_capacity(project_id, requested=1):
+    """Reject direct task additions when the project has reached its hard limit."""
+    slots = remaining_task_slots(project_id)
+    if slots < int(requested):
+        raise ValueError(f'This project is limited to {MAX_PROJECT_TASKS} tasks. Delete obsolete tasks or start a separate project for new scope.')
+    return slots
 
 
 def autopilot_enabled():
@@ -116,8 +138,11 @@ def estimate(task):
 
 def _task_rows(where="t.status!='done'"):
     return db.rows(
-        'SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot,p.priority AS project_priority '
-        f'FROM tasks t LEFT JOIN projects p ON p.id=t.project_id WHERE {where} ORDER BY t.sort_order,t.id')
+        'SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot,p.priority AS project_priority,'
+        'COALESCE(pc.project_task_count,0) AS project_task_count '
+        'FROM tasks t LEFT JOIN projects p ON p.id=t.project_id '
+        'LEFT JOIN (SELECT project_id,COUNT(*) AS project_task_count FROM tasks GROUP BY project_id) pc ON pc.project_id=t.project_id '
+        f'WHERE {where} ORDER BY t.sort_order,t.id')
 
 
 def queue():
@@ -132,6 +157,8 @@ def queue():
         deps = _deps(t)
         pending = [d for d in deps if all_status.get(d) != 'done']
         reasons = []
+        if t.get('project_task_count', 0) > MAX_PROJECT_TASKS:
+            reasons.append(f"project has {t['project_task_count']} tasks; Sage pauses autopilot above {MAX_PROJECT_TASKS} until scope is reviewed")
         if t['status'] == 'blocked':
             reasons.append(t['blocked_reason'] or 'blocked')
         if t['paused']:
@@ -148,7 +175,8 @@ def queue():
                 'status': t['status'], 'priority': t['priority'], 'kind': t['kind'], 'assignee': t['assignee'], 'paused': bool(t['paused']),
                 'estimate_minutes': estimate(t), 'blocked_reason': t['blocked_reason'], 'milestone': t['milestone'], 'acceptance': t['acceptance'], 'needs_input': t['needs_input'],
                 'depends_on': deps, 'waiting_on': pending, 'waiting_titles': [all_titles.get(d, f'#{d}') for d in pending], 'sort_order': t['sort_order'], 'attempts': t['attempts'],
-                'ready': not pending and not reasons and t['status'] == 'todo', 'runnable': runnable, 'why_not': reasons}
+                'ready': not pending and not reasons and t['status'] == 'todo', 'runnable': runnable,
+                'scope_limited': t.get('project_task_count', 0) > MAX_PROJECT_TASKS, 'why_not': reasons}
         items.append(item)
     # a task is 'queued' when Sage can eventually do it: every dependency it still waits on is itself queued (or done)
     eventual, changed = set(), True
@@ -175,17 +203,19 @@ def queue():
 
 def plan_view():
     items = queue()
-    doing = [i for i in items if i['status'] == 'doing']
-    sage_queue = [i for i in items if i['queued'] and i['status'] == 'todo']
-    mine = [i for i in items if i['assignee'] != 'sage']
-    blocked = [i for i in items if i['status'] == 'blocked' and i['assignee'] == 'sage']
-    waiting = [i for i in items if i['status'] == 'todo' and i['assignee'] == 'sage' and not i['queued'] and i not in blocked and not i['paused']]
-    paused = [i for i in items if i['paused'] and i['assignee'] == 'sage']
-    needs_you = [i for i in items if i['status'] != 'done' and (i['assignee'] != 'sage' or i['status'] == 'blocked')]
+    visible = [i for i in items if not i.get('scope_limited')]
+    doing = [i for i in visible if i['status'] == 'doing']
+    sage_queue = [i for i in visible if i['queued'] and i['status'] == 'todo']
+    mine = [i for i in visible if i['assignee'] != 'sage']
+    blocked = [i for i in visible if i['status'] == 'blocked' and i['assignee'] == 'sage']
+    waiting = [i for i in items if i['status'] == 'todo' and i['assignee'] == 'sage' and not i['queued'] and i not in blocked and not i['paused'] and not i.get('scope_limited')]
+    paused = [i for i in visible if i['paused'] and i['assignee'] == 'sage']
+    scope_reviews = db.rows("SELECT p.id,p.name,COUNT(t.id) AS task_count FROM projects p JOIN tasks t ON t.project_id=p.id WHERE p.status='active' GROUP BY p.id HAVING COUNT(t.id)>? ORDER BY COUNT(t.id) DESC", (MAX_PROJECT_TASKS,))
+    needs_you = [i for i in visible if i['status'] != 'done' and (i['assignee'] != 'sage' or i['status'] == 'blocked')]
     done = _task_rows("t.status='done'")[::-1][:6]
     recent = [{'id': t['id'], 'title': t['title'], 'project': t['project_name'] or '', 'summary': t['result_summary'], 'finished_at': t['finished_at']} for t in sorted(done, key=lambda r: r['finished_at'] or '', reverse=True)]
     return {'autopilot': autopilot_enabled(), 'window': work_window(), 'in_window': in_window(),
-            'running': doing, 'needs_you': [{**i, 'question': _question(i)} for i in needs_you], 'queue': sage_queue, 'waiting': waiting, 'blocked': blocked, 'paused': paused, 'mine': mine, 'recent_done': recent,
+            'running': doing, 'needs_you': [{**i, 'question': _question(i)} for i in needs_you], 'queue': sage_queue, 'waiting': waiting, 'blocked': blocked, 'paused': paused, 'mine': mine, 'recent_done': recent, 'scope_reviews': scope_reviews,
             'total_eta_minutes': sum(i['estimate_minutes'] for i in sage_queue) + sum(i['estimate_minutes'] for i in doing)}
 
 
@@ -344,7 +374,7 @@ def queue_task(task_id, force=False, unblock=False):
     if existing:
         return existing[0]['id']
     task = db.rows('SELECT * FROM tasks WHERE id=?', (int(task_id),))[0]
-    context = json.dumps({'project_id': task['project_id'], 'task_id': task['id'], 'unblock_attempt': bool(unblock)}, ensure_ascii=False)
+    context = json.dumps({'project_id': task['project_id'], 'task_id': task['id'], 'unblock_attempt': bool(unblock), 'manual_override': bool(force)}, ensure_ascii=False)
     jid = jobs.create(f"Project task: {task['title']}", task['description'] or task['title'], 'project_task', context)
     db.execute("UPDATE tasks SET status='doing',started_at=? WHERE id=? AND status IN ('todo','doing')", (db.now(), task['id']))
     events.publish('task.started', f"Working on: {task['title']}", task.get('milestone') or '', 'info', {'task_id': task['id'], 'job_id': jid})
@@ -362,10 +392,11 @@ def queue_unblock_next():
         "SELECT t.*,p.name AS project_name,p.status AS project_status,p.autopilot AS project_autopilot "
         "FROM tasks t LEFT JOIN projects p ON p.id=t.project_id "
         "WHERE t.status='blocked' AND t.project_id IS NOT NULL AND t.assignee='sage' AND t.kind!='physical' AND t.paused=0 "
+        "AND (SELECT COUNT(*) FROM tasks all_tasks WHERE all_tasks.project_id=t.project_id)<=? "
         "AND (t.needs_input='' OR substr(t.needs_input,1,300)=t.blocked_reason) AND t.unblock_attempts<1 AND t.attempts<? "
         "AND (p.status='active' OR p.status IS NULL) AND COALESCE(p.autopilot,1)=1 "
         "ORDER BY CASE t.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,t.finished_at,t.id LIMIT 20",
-        (MAX_ATTEMPTS,))
+        (MAX_PROJECT_TASKS, MAX_ATTEMPTS))
     for task in candidates:
         blocker = str(task.get('blocked_reason') or task.get('result_summary') or '')
         if NEEDS_HUMAN.search(blocker):
@@ -497,13 +528,12 @@ def plan_prompt(goal, project=None):
     existing = ''
     if project:
         tasks = db.rows('SELECT title,status FROM tasks WHERE project_id=? ORDER BY sort_order', (project['id'],))
-        existing = f"\nThis extends the existing project '{project['name']}' ({project['description'][:300]}). Existing tasks (do not repeat them): " + '; '.join(f"{t['title']} [{t['status']}]" for t in tasks[:25])
+        existing = f"\nThis extends the existing project '{project['name']}' ({project['description'][:300]}). Existing tasks ({len(tasks)} of {MAX_PROJECT_TASKS}; do not repeat them): " + '; '.join(f"{t['title']} [{t['status']}]" for t in tasks[:24])
     from . import memory
     notes = '; '.join(m['content'] for m in memory.relevant(goal, limit=5, track=False))
     return (f"Goal: {goal}\n{existing}\nWhat Sage knows about the user: {notes or 'nothing relevant'}\n\n"
-            "Rules: 5-10 tasks in the order they should be done. For projects that need evidence, include at least two concrete research or data-collection tasks that gather substantial information, compare sources, record measurements, or analyze files before the writing task. End with a synthesis/documentation task when appropriate. Tasks Sage can do on a computer (writing, research, code, calculations, design notes) "
-            "get assignee sage; physical or personal actions (buying, soldering, printing, calling, testing on the bench) get assignee user and kind physical. "
-            "Estimate minutes for Sage tasks realistically (5-30). Give every task one acceptance sentence. Use depends_on only when needed.\n"
+            f"Rules: create 3-7 tasks for a typical project, never more than {MAX_PLAN_TASKS}. Each task must be a meaningful deliverable or decision, not a micro-step or checklist item. Combine small related steps. Plan only the next useful stage of work; do not invent speculative follow-up work. State one concrete project outcome and how it will be considered finished. If the goal is too vague to choose that outcome, return one or two concise questions and no tasks. For research projects, use at most two substantial evidence-gathering tasks and one synthesis task. Tasks Sage can do on a computer (writing, research, code, calculations, design notes) "
+            "get assignee sage; physical or personal actions get assignee user and kind physical. Estimate realistic time, and give each task one acceptance sentence. Use dependencies only when needed.\n"
             f"Schema:\n{PLAN_SCHEMA}")
 
 
@@ -523,7 +553,6 @@ def apply_plan(plan, project_id=None, goal=''):
         tasks_in = [('', t) for t in plan['tasks'] if isinstance(t, dict) and str(t.get('title', '')).strip()]
     if not tasks_in:
         raise ValueError('The plan contained no tasks')
-    tasks_in = tasks_in[:14]
     if project_id:
         project = db.rows('SELECT * FROM projects WHERE id=?', (project_id,))
         if not project:
@@ -531,15 +560,18 @@ def apply_plan(plan, project_id=None, goal=''):
         name = project[0]['name']
     else:
         name = str(plan.get('name') or goal or 'New project').strip()[:160]
-        existing = db.rows("SELECT id FROM projects WHERE lower(name)=lower(?) AND status!='deleted'", (name,))
+        existing = db.rows("SELECT id FROM projects WHERE lower(name)=lower(?) AND status NOT IN ('deleted','completed')", (name,))
         project_id = existing[0]['id'] if existing else db.execute(
             "INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,'active','medium',NULL,'',?)",
             (name, str(plan.get('summary', goal))[:2000], db.now()))
+    slots = remaining_task_slots(project_id)
+    tasks_in = tasks_in[:min(MAX_PLAN_TASKS, slots)]
+    if not tasks_in:
+        raise ValueError(f'This project has reached its {MAX_PROJECT_TASKS}-task limit. Delete obsolete tasks or split the remaining work into a separate project.')
     ensure_order()
     top = db.rows('SELECT COALESCE(MAX(sort_order),0) AS m FROM tasks')[0]['m']
     by_title = {r['title'].strip().casefold(): r['id'] for r in db.rows('SELECT id,title FROM tasks WHERE project_id=?', (project_id,))}
-    any_deps = any(t.get('depends_on') for _, t in tasks_in)
-    created, previous_sage = [], None
+    created = []
     for index, (milestone, t) in enumerate(tasks_in, 1):
         title = ' '.join(str(t['title']).split())[:240]
         if title.casefold() in by_title:
@@ -547,8 +579,6 @@ def apply_plan(plan, project_id=None, goal=''):
         kind = _tidy_kind(t.get('kind'), title, t.get('description', ''))
         assignee = 'user' if (kind == 'physical' or str(t.get('assignee', '')).lower() == 'user') else 'sage'
         deps = [by_title[d.strip().casefold()] for d in (t.get('depends_on') or []) if isinstance(d, str) and d.strip().casefold() in by_title]
-        if not any_deps and previous_sage:
-            deps = [previous_sage]
         try:
             minutes = max(0, min(int(t.get('estimate_minutes') or 0), 240))
         except (TypeError, ValueError):
@@ -559,8 +589,6 @@ def apply_plan(plan, project_id=None, goal=''):
             (project_id, title, str(t.get('description', ''))[:2000], json.dumps(deps), db.now(), top + 10 * index, assignee, kind, minutes, str(t.get('acceptance', ''))[:600], milestone))
         by_title[title.casefold()] = tid
         created.append(tid)
-        if assignee == 'sage':
-            previous_sage = tid
     if not created:
         raise ValueError('Every task in the plan already exists')
     first = db.rows("SELECT title FROM tasks WHERE project_id=? AND status='todo' ORDER BY sort_order LIMIT 1", (project_id,))
@@ -591,6 +619,8 @@ def queue_plan(goal, project_id=None):
         raise ValueError('Describe the goal in a few words')
     if project_id and not db.rows('SELECT id FROM projects WHERE id=?', (project_id,)):
         raise ValueError('Project not found')
+    if project_id:
+        ensure_task_capacity(project_id)
     jid = jobs.create('Plan: ' + goal[:90], goal, 'project_plan', json.dumps({'project_id': project_id}))
     events.publish('plan.queued', 'Drafting a plan', goal[:140], 'info', {'job_id': jid})
     return jid
@@ -613,6 +643,20 @@ def run_plan_job(job):
                           {'role': 'user', 'content': prompt + '\n\nYour previous answer was not valid JSON. Answer again with only the JSON object.'}],
                          timeout=config.PROJECT_WORK_TIMEOUT, max_tokens=1800, background=True)
         plan = jobs.decode_json(retry)
+    planned_tasks = []
+    for milestone in plan.get('milestones') or []:
+        if isinstance(milestone, dict) and isinstance(milestone.get('tasks'), list):
+            planned_tasks.extend(milestone['tasks'])
+    if not planned_tasks and isinstance(plan.get('tasks'), list):
+        planned_tasks = plan['tasks']
+    if not planned_tasks:
+        questions = [str(question).strip()[:240] for question in (plan.get('questions') or []) if str(question).strip()][:2]
+        if questions:
+            summary = 'Before I make a small project plan, please define: ' + ' '.join(questions)
+            db.execute('UPDATE jobs SET status=?,result=?,checkpoint=?,updated_at=? WHERE id=?',
+                       ('completed', summary, 'Waiting for a clearer project goal', db.now(), job['id']))
+            events.publish('plan.needs_definition', 'Project needs a clearer goal', summary, 'warning', {'job_id': job['id'], 'project_id': project_id})
+            return
     summary = apply_plan(plan, project_id, job['prompt'])
     db.execute('UPDATE jobs SET status=?,result=?,checkpoint=?,updated_at=? WHERE id=?', ('completed', summary, 'Plan saved to projects', db.now(), job['id']))
 
@@ -714,9 +758,11 @@ def _finish(job, task, project, status, summary, deliverable, reason='', extra=N
 
 def _add_followups(task, project, items):
     created = []
+    if remaining_task_slots(project['id']) <= 0:
+        return created
     existing = {r['title'].strip().casefold() for r in db.rows('SELECT title FROM tasks WHERE project_id=?', (project['id'],))}
     slot = task['sort_order']
-    for item in (items or [])[:3]:
+    for item in (items or [])[:MAX_TASK_FOLLOWUPS]:
         if not isinstance(item, dict) or not str(item.get('title', '')).strip():
             continue
         title = ' '.join(str(item['title']).split())[:240]
@@ -886,7 +932,7 @@ def give_input(task_id, text='', mark_done=False, retry=False):
 
 def delete_task(task_id):
     """Remove a task for good (and take it out of other tasks' dependencies)."""
-    rows = db.rows('SELECT id,title FROM tasks WHERE id=?', (int(task_id),))
+    rows = db.rows('SELECT id,title,project_id FROM tasks WHERE id=?', (int(task_id),))
     if not rows:
         raise ValueError('Task not found')
     tid = int(task_id)
@@ -894,6 +940,11 @@ def delete_task(task_id):
         deps = [d for d in _deps(other) if d != tid]
         db.execute('UPDATE tasks SET depends_on=? WHERE id=?', (json.dumps(deps), other['id']))
     db.execute('DELETE FROM tasks WHERE id=?', (tid,))
+    project_id = rows[0]['project_id']
+    if project_id:
+        next_action = db.rows("SELECT title FROM tasks WHERE project_id=? AND status='todo' ORDER BY sort_order,id LIMIT 1", (project_id,))
+        db.execute('UPDATE projects SET next_action=? WHERE id=?', (next_action[0]['title'] if next_action else '', project_id))
+        _sync_project_record(project_id)
     events.publish('plan.changed', 'Task removed', rows[0]['title'], 'info', {'task_id': tid})
     return {'deleted': rows[0]['title']}
 
@@ -921,9 +972,8 @@ def create_task(title, description='', assignee='user', project_id=None, kind=No
     if assignee not in ('sage', 'user'):
         raise ValueError('Assignee must be sage or user')
     if project_id:
-        if not db.rows('SELECT id FROM projects WHERE id=?', (int(project_id),)):
-            raise ValueError('Project not found')
         project_id = int(project_id)
+        ensure_task_capacity(project_id)
     else:
         general = db.rows("SELECT id FROM projects WHERE name='General' LIMIT 1")
         project_id = general[0]['id'] if general else db.execute(

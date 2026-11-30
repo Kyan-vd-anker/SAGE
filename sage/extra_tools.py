@@ -27,7 +27,7 @@ BUILTINS = [
     _tool('list_schedules', 'List Sage\'s recurring schedules (morning brief, backups, your own).'),
     _tool('manage_schedule', 'Turn a schedule on or off, run it now, or delete one that the user created.',
           {'id': {'type': 'integer'}, 'action': {'type': 'string', 'enum': ['enable', 'disable', 'run', 'delete']}}, ['id', 'action']),
-    _tool('plan_project', 'Draft a structured plan for a goal (milestones, ordered tasks, estimates, acceptance criteria, who does each task). Runs in the background and notifies when ready. Optionally extend an existing project.',
+    _tool('plan_project', 'Draft a concise plan of up to eight major deliverables for a clearly defined outcome. Avoid micro-tasks; Sage enforces a 24-task maximum per project. Runs in the background and notifies when ready. Optionally extend an existing project within the task limit.',
           {'goal': {'type': 'string'}, 'project_id': {'type': 'integer'}}, ['goal']),
     _tool('show_plan', 'Show Sage\'s work queue: what it is doing now, what is next in order with time estimates, what is waiting for the user, and what is blocked.'),
     _tool('move_task', 'Change the order Sage works in. `task` is a task id or words from its title; `position` is a number (1 = first) or "first" / "last".',

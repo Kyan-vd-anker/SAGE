@@ -19,6 +19,48 @@ def _list(title, values, empty='Nothing recorded yet.'):
     return lines
 
 
+def _task_note_path(project, task):
+    return f'{_folder(project)}/Tasks/Task {int(task["id"])}.md'
+
+
+def _task_note(project, task):
+    title = str(task.get('title') or f'Task {task["id"]}')
+    lines = [
+        '---', f'sage_project_id: {int(project["id"])}', f'sage_task_id: {int(task["id"])}', 'type: sage-project-task', '---', '',
+        f'# {title}', '', f'- **Project:** [[{_folder(project)}/Project|{project["name"]}]]',
+        f'- **Status:** {_cell(task.get("status") or "todo")}',
+        f'- **Assigned to:** {_cell(task.get("assignee") or "unassigned")}',
+    ]
+    if task.get('kind'):
+        lines.append(f'- **Kind:** {_cell(task["kind"])}')
+    lines.extend(['', '## Task description', '', task.get('description') or 'No additional description.', ''])
+    if task.get('acceptance'):
+        lines.extend(['## Completion criteria', '', task['acceptance'], ''])
+    if task.get('blocked_reason'):
+        lines.extend(['## Blocked', '', task['blocked_reason'], ''])
+    if task.get('result_summary'):
+        lines.extend(['## Result', '', task['result_summary'], ''])
+    return '\n'.join(lines).strip()
+
+
+def _archive_links(project, subfolder):
+    """Read child index links so Project.md can link directly to every archived file."""
+    vault = vault_io.current()
+    if vault is None or not vault.readable():
+        return []
+    try:
+        content = vault.read_text(f'{_folder(project)}/{subfolder}/README.md')
+    except (OSError, vault_io.VaultError, vault_io.ReadOnlyVaultError):
+        return []
+    links = []
+    for line in content.splitlines():
+        match = re.match(r'^\s*-\s*\[([^]]+)\]\(<([^>]+)>\)\s*$', line)
+        if match:
+            label, target = match.groups()
+            links.append(f'- [{label}](<{subfolder}/{target}>)')
+    return links
+
+
 def _render(project):
     pid = int(project['id'])
     tasks = db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY sort_order,id', (pid,))
@@ -36,27 +78,18 @@ def _render(project):
     for task in tasks:
         state = str(task.get('status') or 'todo')
         check = 'x' if state == 'done' else ' '
-        line = f'- [{check}] **{_cell(task.get("title"))}** — {state}'
-        if task.get('kind'):
-            line += f' · {task["kind"]}'
-        if task.get('assignee'):
-            line += f' · assigned to {task["assignee"]}'
-        if task.get('description'):
-            line += f'\n  - { _cell(task["description"]) }'
-        if task.get('blocked_reason'):
-            line += f' · blocked: {_cell(task["blocked_reason"])}'
-        if task.get('result_summary'):
-            line += f'\n  - {_cell(task["result_summary"])}'
-        if task.get('acceptance'):
-            line += f'\n  - Done when: {_cell(task["acceptance"])}'
-        lines.append(line)
+        task_link = _task_note_path(project, task).removesuffix('.md')
+        lines.append(f'- [{check}] [[{task_link}|{_cell(task.get("title"))}]] — {state}')
     if not tasks:
         lines.append('No tasks recorded yet.')
+    if len(tasks) > 24:
+        lines.append(f'- Sage has paused automatic work: this project contains {len(tasks)} tasks. Review and split its scope before resuming.')
     lines.append('')
 
     folder = _folder(project)
-    lines.extend(['## Project files', '', f'- Code: [[{folder}/Code/README]]', f'- Deliverables: [[{folder}/Deliverables/README]]', f'- Source files: [[{folder}/Source Files/README]]', ''])
-
+    lines.extend(['## Project files', '', f'- Code index: [[{folder}/Code/README]]', f'- Deliverables index: [[{folder}/Deliverables/README]]', f'- Source files index: [[{folder}/Source Files/README]]', ''])
+    for subfolder, label in (('Code', 'Code files'), ('Deliverables', 'Deliverables'), ('Source Files', 'Source files')):
+        lines.extend(_list(label, _archive_links(project, subfolder), 'No files archived yet.'))
     workshop = db.rows('SELECT note,measurements,created_at FROM workshop_entries WHERE project_id=? ORDER BY id DESC LIMIT 15', (pid,))
     lines.extend(_list('Recent workshop log', [f'- {r["created_at"]}: {_cell(r["note"])}' + (f' — {_cell(r["measurements"])}' if r['measurements'] else '') for r in workshop]))
 
@@ -218,11 +251,21 @@ def sync_project(project_id):
     if not project:
         return {'ok': False, 'error': 'Project not found.'}
     try:
-        result = vault.upsert_managed_section(_path(project[0]), 'PROJECT_RECORD', _render(project[0]))
+        project = project[0]
+        tasks = db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY sort_order,id', (int(project_id),))
+        for task in tasks:
+            vault.upsert_managed_section(_task_note_path(project, task), 'PROJECT_TASK', _task_note(project, task))
         for child in ('Code', 'Deliverables', 'Source Files'):
-            vault.upsert_managed_section(f'{_folder(project[0])}/{child}/README.md', 'ARCHIVED_FILES',
-                                         f'# {child}\n\nFiles are copied here when project work is archived.\n')
-        return {'ok': True, **result}
+            child_path = f'{_folder(project)}/{child}/README.md'
+            try:
+                vault.stat(child_path)
+            except FileNotFoundError:
+                try:
+                    vault.create_text(child_path, f'# {child}\n\nFiles are copied here when project work is archived.\n')
+                except FileExistsError:
+                    pass
+        result = vault.upsert_managed_section(_path(project), 'PROJECT_RECORD', _render(project))
+        return {'ok': True, **result, 'task_notes': len(tasks)}
     except Exception as exc:
         return {'ok': False, 'error': str(exc)}
 

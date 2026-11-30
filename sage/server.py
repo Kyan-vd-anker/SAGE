@@ -486,7 +486,8 @@ class Handler(BaseHTTPRequestHandler):
                 if details.get('task_id') and details['task_id'] not in work_by_task:
                     details['job_id']=job['id']; details['job_status']=job['status']; work_by_task[details['task_id']]=details
             for p in projects:
-                p['tasks']=db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY id',(p['id'],))
+                p['task_count']=db.rows('SELECT COUNT(*) AS n FROM tasks WHERE project_id=?',(p['id'],))[0]['n']
+                p['tasks']=db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY id LIMIT 30',(p['id'],))
                 for task in p['tasks']: task['ai_work']=work_by_task.get(task['id'])
             return send_json(self,projects)
         if path=='/api/completed-projects':
@@ -498,7 +499,8 @@ class Handler(BaseHTTPRequestHandler):
             if not archived:return send_json(self,{'error':'Completed project not found'},404)
             detail=archived[0]
             detail['project']=db.rows('SELECT * FROM projects WHERE id=?',(pid,))[0]
-            detail['tasks']=db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY sort_order,id',(pid,))
+            detail['task_count']=db.rows('SELECT COUNT(*) AS n FROM tasks WHERE project_id=?',(pid,))[0]['n']
+            detail['tasks']=db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY sort_order,id LIMIT 100',(pid,))
             detail['documents']=db.rows("SELECT id,kind,title,file_path,created_at FROM engineering_docs WHERE project_id=? ORDER BY id DESC",(pid,))
             return send_json(self,detail)
         if path.startswith('/api/projects/') and path.endswith('/parts-status'):
@@ -834,7 +836,9 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/projects':
                 name=str(body.get('name','')).strip()
                 if not name: return send_json(self,{"error":"Project name required"},400)
-                pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,?,?,?,?,?)',(name,body.get('description',''),'active',body.get('priority','medium'),body.get('due_date'),body.get('next_action',''),db.now()))
+                description=str(body.get('description','')).strip()
+                if len(description)<15: return send_json(self,{"error":"Describe the intended outcome and what counts as finished (at least 15 characters)."},400)
+                pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,?,?,?,?,?)',(name,description,'active',body.get('priority','medium'),body.get('due_date'),body.get('next_action',''),db.now()))
                 vault_projects.sync_project(pid)
                 return send_json(self,{"id":pid})
             delete_match=re.fullmatch(r'/api/projects/(\d+)/delete',path)
@@ -848,6 +852,9 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/api/tasks':
                 title=str(body.get('title','')).strip()
                 if not title: return send_json(self,{"error":"Task title required"},400)
+                if body.get('project_id'):
+                    try: planner.ensure_task_capacity(body['project_id'])
+                    except ValueError as exc: return send_json(self,{'error':str(exc)},400)
                 tid=db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at) VALUES(?,?,?,\'todo\',?,?,?,?)',(body.get('project_id') or None,title,body.get('description',''),body.get('priority','medium'),body.get('due_date'),json.dumps(body.get('depends_on',[])),db.now()))
                 vault_projects.sync_project(body.get('project_id'))
                 return send_json(self,{"id":tid})

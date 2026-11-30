@@ -24,8 +24,8 @@ BUILTINS = [
     ("draft_email_reply", "Create an Outlook reply draft to a message returned by search_emails or inbox_brief. Saves in Drafts and never sends. Use only when the user asks for a draft/reply; do not invent personal commitments or facts.", {"type":"object","properties":{"message_id":{"type":"string"},"reply_text":{"type":"string"}},"required":["message_id","reply_text"]}),
     ("search_user_files", "Search names and readable text in Sage's configured local document folders. Returns matching paths and short snippets only; it does not open or change files. Never search credential-like files.", {"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer","minimum":1,"maximum":50}},"required":["query"]}),
     ("list_projects", "List Sage projects with their tasks and current status.", {"type":"object","properties":{}}),
-    ("create_project", "Create a project with a goal, next action, and optional first tasks.", {"type":"object","properties":{"name":{"type":"string"},"description":{"type":"string"},"next_action":{"type":"string"},"tasks":{"type":"array","items":{"type":"string"}}},"required":["name"]}),
-    ("add_project_task", "Add a task to an existing Sage project.", {"type":"object","properties":{"project_id":{"type":"integer"},"title":{"type":"string"},"description":{"type":"string"},"priority":{"type":"string","enum":["low","medium","high"]}},"required":["project_id","title"]}),
+    ("create_project", "Create a clearly scoped project with one concrete outcome, a description of what counts as finished, and at most eight major tasks. The description is required. Do not split tasks into micro-steps.", {"type":"object","properties":{"name":{"type":"string"},"description":{"type":"string","description":"The intended outcome, how it will be considered finished, and important constraints."},"next_action":{"type":"string"},"tasks":{"type":"array","maxItems":8,"items":{"type":"string"}}},"required":["name","description"]}),
+    ("add_project_task", "Add one meaningful deliverable or decision to an active project. Projects are capped at 24 total tasks; combine micro-steps.", {"type":"object","properties":{"project_id":{"type":"integer"},"title":{"type":"string"},"description":{"type":"string"},"priority":{"type":"string","enum":["low","medium","high"]}},"required":["project_id","title"]}),
     ("complete_project_task", "Update an existing task to todo, doing, blocked, or done. If the user explicitly resolves a blocked task's blocker or recorded project evidence confirms it is now actionable, set its status to todo. Never unblock based on assumptions.", {"type":"object","properties":{"task_id":{"type":"integer"},"status":{"type":"string","enum":["todo","doing","blocked","done"]}},"required":["task_id","status"]}),
     ("search_memory", "Deep recall of everything Sage remembers. Use it for questions about the past or about what Sage knows: 'what did we decide about X', 'what do you know about X', 'when did I tell you ...', 'what did I use before'. Returns saved memories (newest wins; set include_history to also get older versions that were replaced), matching past conversation, recorded decisions and what Sage knows about the people, projects and things mentioned. Filter by tier, entity name or the last N days when the question is narrow.", {"type":"object","properties":{"query":{"type":"string"},"tier":{"type":"string","enum":["core","working","episodic","semantic","procedural"]},"entity":{"type":"string"},"days":{"type":"integer","minimum":1,"maximum":3650},"include_history":{"type":"boolean"}},"required":["query"]}),
     ("save_memory", "Save a durable user preference, fact, project detail, or learned knowledge to Sage memory and the Obsidian vault.", {"type":"object","properties":{"content":{"type":"string"},"kind":{"type":"string","enum":["preference","fact","project","knowledge"]}},"required":["content"]}),
@@ -468,20 +468,24 @@ def execute(name,args,approved=False,cancel=None):
         result=outlook.create_event(args['title'],args['start'],args['end'],args.get('location',''),args.get('notes',''))
         return _audit(name,args,result)
     if name=='list_projects':
-        projects=db.rows('SELECT * FROM projects ORDER BY id DESC')
+        projects=db.rows("SELECT * FROM projects WHERE status!='deleted' ORDER BY id DESC")
         for p in projects:p['tasks']=db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY id',(p['id'],))
         return _audit(name,args,projects)
     if name=='create_project':
+        from . import planner
         title=str(args.get('name','')).strip()
         if not title:raise ValueError('Project name is required')
-        pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,\'active\',\'medium\',NULL,?,?)',(title,str(args.get('description','')),str(args.get('next_action','')),db.now()))
+        description=str(args.get('description','')).strip()
+        if len(description)<15:raise ValueError('Describe the intended outcome and how you will know it is finished.')
+        pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at) VALUES(?,?,\'active\',\'medium\',NULL,?,?)',(title,description,str(args.get('next_action','')),db.now()))
         tasks=[]
-        for task in args.get('tasks',[])[:30]:
+        for task in args.get('tasks',[])[:planner.MAX_PLAN_TASKS]:
             if str(task).strip(): tasks.append(db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at) VALUES(?,?,\'\',\'todo\',\'medium\',NULL,\'[]\',?)',(pid,str(task).strip()[:300],db.now())))
         vault_projects.sync_project(pid)
         return _audit(name,args,{'id':pid,'name':title,'task_ids':tasks})
     if name=='add_project_task':
-        if not db.rows('SELECT id FROM projects WHERE id=?',(args['project_id'],)):raise ValueError('Project not found')
+        from . import planner
+        planner.ensure_task_capacity(args['project_id'])
         tid=db.execute('INSERT INTO tasks(project_id,title,description,status,priority,due_date,depends_on,created_at) VALUES(?,?,?,\'todo\',?,NULL,\'[]\',?)',(args['project_id'],str(args['title'])[:300],str(args.get('description',''))[:1000],args.get('priority','medium'),db.now()))
         vault_projects.sync_project(args['project_id'])
         return _audit(name,args,{'id':tid,'status':'todo'})
