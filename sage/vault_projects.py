@@ -27,7 +27,7 @@ def _task_note(project, task):
     title = str(task.get('title') or f'Task {task["id"]}')
     lines = [
         '---', f'sage_project_id: {int(project["id"])}', f'sage_task_id: {int(task["id"])}', 'type: sage-project-task', '---', '',
-        f'# {title}', '', f'- **Project:** [[{_folder(project)}/Project|{project["name"]}]]',
+        f'# {title}', '', f'- **Project:** [[{_path(project).removesuffix(".md")}|{project["name"]}]]',
         f'- **Status:** {_cell(task.get("status") or "todo")}',
         f'- **Assigned to:** {_cell(task.get("assignee") or "unassigned")}',
     ]
@@ -44,7 +44,7 @@ def _task_note(project, task):
 
 
 def _archive_links(project, subfolder):
-    """Read child index links so Project.md can link directly to every archived file."""
+    """Read child index links so the project note can link directly to every archived file."""
     vault = vault_io.current()
     if vault is None or not vault.readable():
         return []
@@ -105,6 +105,12 @@ def _render(project):
 
 
 def _path(project):
+    name = str(project.get('name') or 'Project').strip()
+    filename = re.sub(r'[\\/:*?"<>|\[\]]+', '-', name).rstrip(' .') or f'Project {int(project["id"])}'
+    return f'{_folder(project)}/{filename}.md'
+
+
+def _legacy_path(project):
     return f'{_folder(project)}/Project.md'
 
 
@@ -265,6 +271,16 @@ def sync_project(project_id):
                 except FileExistsError:
                     pass
         result = vault.upsert_managed_section(_path(project), 'PROJECT_RECORD', _render(project))
+        legacy_path = _legacy_path(project)
+        if legacy_path.casefold() != _path(project).casefold():
+            try:
+                legacy = vault.read_text(legacy_path)
+                if '<!-- SAGE:MANAGED:PROJECT_RECORD:START -->' in legacy:
+                    new_note = Path(_path(project)).stem
+                    link = f'# Project note renamed\n\nOpen the project note: [[{_folder(project)}/{new_note}]].'
+                    vault.upsert_managed_section(legacy_path, 'PROJECT_RECORD', link)
+            except (OSError, vault_io.VaultError, vault_io.ReadOnlyVaultError):
+                pass
         return {'ok': True, **result, 'task_notes': len(tasks)}
     except Exception as exc:
         return {'ok': False, 'error': str(exc)}
