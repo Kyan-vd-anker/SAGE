@@ -473,9 +473,10 @@ def sync_all():
                 synced += 1
                 created += bool(result.get('created'))
                 unchanged += bool(result.get('unchanged'))
-                if project.get('status') == 'completed':
-                    archived = archive_project(project['id'])
-                    errors.extend(f'{project["name"]}: {error}'[:240] for error in archived.get('errors', []))
+                archived = archive_project(project['id'])
+                errors.extend(f'{project["name"]}: {error}'[:240] for error in archived.get('errors', []))
+                if not archived.get('ok') and archived.get('error'):
+                    errors.append(f'{project["name"]}: {archived["error"]}'[:240])
             else:
                 errors.append(f'{project["name"]}: {result.get("error", "write failed")}'[:240])
         except Exception as exc:
