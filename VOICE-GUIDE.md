@@ -40,6 +40,13 @@ Answers from the deep and reasoning models can take several seconds before the f
 
 Limits: the speaker decides whether to keep listening from the first thing it says, so after an acknowledgement it does not keep the microphone open for a follow-up question in that reply; ask again, or press the button to approve a held request as before. It applies to the speaker only, not to the phone or dashboard chat. It is **off by default**: set `SAGE_SPECULATIVE_ACK=1` to turn it on.
 
+## Always listening, English and your voice only
+You can talk to the speaker without the wake word. It sends any speech it hears and Sage decides whether to answer:
+- **Language first.** Before anything is turned into text, Sage checks the language. Dutch (or anything it is not sure is English) is dropped on the spot: not transcribed, not stored, and the voice log records only that something was dropped. `SAGE_VOICE_LANG_MIN` (default `0.5`) is how sure it must be that it is English.
+- **Then your voice.** Say "Sage, learn my voice" and read five sentences, one at a time (or run `python -m sage.voiceprint enroll` on the Sage PC first). After that only a voice matching yours is answered. Set `SAGE_VOICEPRINT_MODEL` to an ONNX speaker-embedding model first; `SAGE_VOICEPRINT_MIN` (default `0.55`) is the match needed, kept lenient on purpose. With no model or no enrolled voice, the voice check is simply skipped.
+- Saying the wake word always works and skips both checks. Speech picked up while Sage is speaking is ignored.
+- `SAGE_VOICE_ALWAYS_ON=0` goes back to wake word only. Voice replies are English only.
+
 ## Security
 1. **Only configured voice devices can talk to Sage.** Their addresses must be in `SAGE_ALLOWED_CLIENT_IPS`. With `SAGE_VOICE_SECRET` set,
    every request must also be signed (HMAC-SHA256 over time, method, path and body, see `voice_util.sign`), so a captured
@@ -197,7 +204,7 @@ Every request carries `X-Sage-Time` (unix seconds) and `X-Sage-Sig` = hex HMAC-S
 From the Sage PC (no signature needed on this PC):
 ```
 curl http://localhost:8002/api/voice/status
-curl -X POST -d "{\"text\":\"Goedemorgen Kyan\",\"lang\":\"nl\"}" http://localhost:8002/api/voice/say
+curl -X POST -d "{\"text\":\"Good morning Kyan\"}" http://localhost:8002/api/voice/say
 ```
 Tests: `python -m unittest tests.test_voice` (helpers, intents, signing, trust limits).
 

@@ -56,6 +56,7 @@ static SemaphoreHandle_t audio_stream_mutex;
 static SemaphoreHandle_t post_request_mutex;
 static QueueHandle_t ring_report_queue;
 static volatile bool speaker_active;
+static volatile bool capture_by_vad;     /* the current capture started from speech, not the wake word: the server checks language and voice first */
 static volatile bool audio_request_active;
 static volatile int64_t followup_until_ms;
 static volatile int64_t suppress_wake_until_ms;
@@ -296,6 +297,9 @@ static esp_http_client_handle_t new_client(const char *path, const char *method,
     if (add_auth_headers(client, method, path, body, body_size) != ESP_OK) {
         esp_http_client_cleanup(client);
         return NULL;
+    }
+    if (strstr(path, "/api/voice/ask")) {
+        esp_http_client_set_header(client, "X-Sage-Trigger", capture_by_vad ? "vad" : "wake");
     }
     return client;
 }
@@ -887,10 +891,10 @@ static void audio_task(void *arg)
                      result->wake_word_index, result->data_volume, result->ret_value);
         }
         int64_t now = esp_timer_get_time() / 1000;
-        bool followup = now < followup_until_ms;
+        /* Speech alone starts a capture too (no wake word needed): the server drops anything that is not English or not your voice. */
         if (now >= suppress_wake_until_ms &&
-            (result->wakeup_state == WAKENET_DETECTED ||
-             (followup && result->vad_state == VAD_SPEECH))) {
+            (result->wakeup_state == WAKENET_DETECTED || result->vad_state == VAD_SPEECH)) {
+            capture_by_vad = result->wakeup_state != WAKENET_DETECTED;
             followup_until_ms = 0;
             audio_request_active = true;
             board_light_set_state(BOARD_LIGHT_LISTENING);

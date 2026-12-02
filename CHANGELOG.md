@@ -4,6 +4,7 @@ All notable changes to SAGE are documented here. Version numbers follow `MAJOR.M
 
 ## Unreleased
 
+- The speaker can listen without the wake word: it sends any speech, and Sage answers only English that matches your enrolled voice ("Sage, learn my voice"). Dutch is dropped before it is transcribed and nothing from it is kept. Wake-word requests are unchanged. `SAGE_VOICE_ALWAYS_ON=0` turns it off; needs reflashed firmware and an ONNX voiceprint model (`SAGE_VOICEPRINT_MODEL`). Voice replies are now English only.
 - Added proactive offers: Sage can offer help based on what you are working on (many commits with no test run, repeated print failures, a part mentioned in a note with no 3D model). Offers are rare (2 a day, quiet hours, no repeats, pauses after declines), arrive on Telegram with Accept and Decline buttons and on the Planner page, and Sage acts only after you accept. Modules can add rules with `api.offer_rule`. `SAGE_OFFERS=0` turns it off.
 - Fixed the dashboard pages not switching: a missing quote in the project list template in `app.js` (from v5.2.0) was a syntax error that stopped the whole script. `tests/test_static_syntax.py` now runs `node --check` on every dashboard script.
 
