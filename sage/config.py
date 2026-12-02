@@ -143,6 +143,8 @@ VOICE_LANGS = [item.strip() for item in os.getenv("SAGE_VOICE_LANGS", "nl,en").s
 VOICE_DEFAULT_LANG = os.getenv("SAGE_VOICE_DEFAULT_LANG", "en")
 VOICE_ALWAYS_ON = os.getenv("SAGE_VOICE_ALWAYS_ON", "1").lower() in ("1", "true", "yes", "on")   # the speaker sends speech without a wake word; Sage answers only English (and, once enrolled, your voice)
 VOICE_LANG_MIN = float(os.getenv("SAGE_VOICE_LANG_MIN", "0.5"))                       # how sure Whisper must be that it is English before a request without a wake word is answered
+VOICEPRINT_MODEL = os.getenv("SAGE_VOICEPRINT_MODEL", "").strip()                # path to an ONNX speaker-embedding model; empty = no voice check
+VOICEPRINT_MIN = float(os.getenv("SAGE_VOICEPRINT_MIN", "0.55"))                      # cosine similarity needed to count as your voice (lenient on purpose)
 VOICE_STT_MODEL = os.getenv("SAGE_STT_MODEL", "small")
 VOICE_STT_DEVICE = os.getenv("SAGE_STT_DEVICE", "cpu")
 VOICE_PIPER_CMD = os.getenv("SAGE_PIPER_CMD", "piper")
