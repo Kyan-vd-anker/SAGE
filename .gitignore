@@ -43,3 +43,6 @@ firmware/esp32-c3/sdkconfig.old
 firmware/esp32-c3/dependencies.lock
 # ESP-IDF build output
 firmware/esp32-wearable/build/
+.claude
+.agents
+graphify-out

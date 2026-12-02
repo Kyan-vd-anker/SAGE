@@ -1112,6 +1112,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(204)
 
     def _ask(self, body, ip, origin='speaker'):
+        if self.headers.get('X-Sage-Format', '').lower() == 's16le;rate=8000;channels=1':
+            # HFP CVSD supplies 8 kHz mono PCM; faster-whisper expects 16 kHz.
+            body = vu.to_16k_mono(body, 8000, channels=1)
         pcm = vu.parse_audio(body)
         if vu.seconds(pcm) < 0.3 or vu.rms(pcm) < 25:
             return self._send(204)

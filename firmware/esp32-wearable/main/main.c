@@ -8,6 +8,7 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_sntp.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
@@ -16,6 +17,8 @@
 #include "nvs_flash.h"
 #include "sdkconfig.h"
 #include "bt_audio.h"
+#include "wearable_voice.h"
+#include "mbedtls/base64.h"
 
 #define WIFI_CONNECTED BIT0
 #define I2C_PORT I2C_NUM_0
@@ -27,11 +30,20 @@ static const char *TAG = "sage-wearable";
 static EventGroupHandle_t wifi_events;
 static httpd_handle_t setup_server;
 static bool setup_mode;
-static bool listening;
+static volatile bool listening;
+static bool sntp_started;
+static bool auto_connect_airpods;
+static bool ptt_toggle_mode;
+static uint8_t voice_capture_seconds = 8;
+static uint8_t oled_contrast = 127;
 static char wifi_ssid[33];
 static char wifi_password[65];
 static char sage_host[64];
 static char sage_secret[129];
+static char wearable_name[33] = "Sage Wearable";
+
+extern const uint8_t wearable_html_start[] asm("_binary_wearable_html_start");
+extern const uint8_t wearable_html_end[] asm("_binary_wearable_html_end");
 
 static void start_setup_server(void);
 
@@ -64,6 +76,16 @@ static esp_err_t load_settings(void)
     if (err == ESP_OK) err = nvs_read_string(handle, "wifi_password", wifi_password, sizeof(wifi_password));
     if (err == ESP_OK) err = nvs_read_string(handle, "sage_host", sage_host, sizeof(sage_host));
     if (err == ESP_OK) err = nvs_read_string(handle, "sage_secret", sage_secret, sizeof(sage_secret));
+    if (err == ESP_OK) {
+        uint8_t value;
+        if (nvs_get_u8(handle, "auto_connect", &value) == ESP_OK) auto_connect_airpods = value != 0;
+        if (nvs_get_u8(handle, "ptt_toggle", &value) == ESP_OK) ptt_toggle_mode = value != 0;
+        if (nvs_get_u8(handle, "voice_secs", &value) == ESP_OK && value >= 3 && value <= 8) voice_capture_seconds = value;
+        if (nvs_get_u8(handle, "contrast", &value) == ESP_OK) oled_contrast = value;
+        if (nvs_read_string(handle, "device_name", wearable_name, sizeof(wearable_name)) != ESP_OK) {
+            strlcpy(wearable_name, "Sage Wearable", sizeof(wearable_name));
+        }
+    }
     nvs_close(handle);
     return err;
 }
@@ -77,6 +99,11 @@ static esp_err_t save_settings(void)
     if (err == ESP_OK) err = nvs_set_str(handle, "wifi_password", wifi_password);
     if (err == ESP_OK) err = nvs_set_str(handle, "sage_host", sage_host);
     if (err == ESP_OK) err = nvs_set_str(handle, "sage_secret", sage_secret);
+    if (err == ESP_OK) err = nvs_set_u8(handle, "auto_connect", auto_connect_airpods ? 1 : 0);
+    if (err == ESP_OK) err = nvs_set_u8(handle, "ptt_toggle", ptt_toggle_mode ? 1 : 0);
+    if (err == ESP_OK) err = nvs_set_u8(handle, "voice_secs", voice_capture_seconds);
+    if (err == ESP_OK) err = nvs_set_u8(handle, "contrast", oled_contrast);
+    if (err == ESP_OK) err = nvs_set_str(handle, "device_name", wearable_name);
     if (err == ESP_OK) err = nvs_commit(handle);
     nvs_close(handle);
     return err;
@@ -204,6 +231,12 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
         const ip_event_got_ip_t *event = (const ip_event_got_ip_t *)data;
         oled_status("Wi-Fi connected");
         ESP_LOGI(TAG, "Web UI available at http://" IPSTR "/", IP2STR(&event->ip_info.ip));
+        if (!sntp_started) {
+            esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
+            esp_sntp_setservername(0, "pool.ntp.org");
+            esp_sntp_init();
+            sntp_started = true;
+        }
     }
 }
 
@@ -228,47 +261,81 @@ static void start_station(void)
     ESP_ERROR_CHECK(esp_wifi_connect());
 }
 
+static bool setup_authorized(httpd_req_t *request)
+{
+    char header[192], decoded[96], credentials[80];
+    size_t decoded_size = 0;
+    size_t header_size = httpd_req_get_hdr_value_len(request, "Authorization");
+    if (!header_size || header_size >= sizeof(header) ||
+        httpd_req_get_hdr_value_str(request, "Authorization", header, sizeof(header)) != ESP_OK ||
+        strncmp(header, "Basic ", 6) != 0) return false;
+    if (mbedtls_base64_decode((unsigned char *)decoded, sizeof(decoded) - 1, &decoded_size,
+                              (const unsigned char *)header + 6, strlen(header + 6)) != 0 ||
+        decoded_size >= sizeof(decoded)) return false;
+    decoded[decoded_size] = '\0';
+    int expected_size = snprintf(credentials, sizeof(credentials), "sage:%s", CONFIG_SAGE_WEARABLE_AP_PASSWORD);
+    if (expected_size < 0 || (size_t)expected_size >= sizeof(credentials) ||
+        decoded_size != (size_t)expected_size) return false;
+    unsigned char difference = 0;
+    for (size_t i = 0; i < decoded_size; ++i) difference |= (unsigned char)decoded[i] ^ (unsigned char)credentials[i];
+    return difference == 0;
+}
+
+static bool require_access(httpd_req_t *request)
+{
+    if (setup_authorized(request)) return true;
+    httpd_resp_set_status(request, "401 Unauthorized");
+    httpd_resp_set_type(request, "text/plain; charset=utf-8");
+    httpd_resp_set_hdr(request, "WWW-Authenticate", "Basic realm=\"Sage wearable\", charset=\"UTF-8\"");
+    httpd_resp_sendstr(request, "Wearable access passphrase required.");
+    return false;
+}
+
+static bool request_body(httpd_req_t *request, char *body, size_t body_size)
+{
+    if (request->content_len >= body_size) return false;
+    size_t received = 0;
+    while (received < request->content_len) {
+        int length = httpd_req_recv(request, body + received, request->content_len - received);
+        if (length <= 0) return false;
+        received += (size_t)length;
+    }
+    body[received] = '\0';
+    return true;
+}
+
+static bool url_decode(const char *encoded, char *decoded, size_t decoded_size);
+
+static esp_err_t form_value(const char *body, const char *key, char *out, size_t out_size)
+{
+    char encoded[256];
+    if (httpd_query_key_value(body, key, encoded, sizeof(encoded)) != ESP_OK) return ESP_ERR_NOT_FOUND;
+    return url_decode(encoded, out, out_size) ? ESP_OK : ESP_ERR_INVALID_SIZE;
+}
+
+static void json_escape(char *out, size_t out_size, const char *value)
+{
+    size_t used = 0;
+    if (!out_size) return;
+    for (const unsigned char *cursor = (const unsigned char *)(value ? value : ""); *cursor && used + 7 < out_size; ++cursor) {
+        if (*cursor == '"' || *cursor == '\\') out[used++] = '\\';
+        if (*cursor < 0x20) out[used++] = ' ';
+        else out[used++] = (char)*cursor;
+    }
+    out[used] = '\0';
+}
+
 static esp_err_t setup_get(httpd_req_t *request)
 {
-    const char *page =
-        "<!doctype html><meta name='viewport' content='width=device-width'>"
-        "<title>Sage wearable setup</title><h1>Sage wearable</h1>"
-        "<form method='post'><label>Wi-Fi SSID <input name='ssid' required></label><br>"
-        "<label>Wi-Fi password <input name='password' type='password'></label><br>"
-        "<label>Sage host <input name='host' placeholder='192.168.1.20' required></label><br>"
-        "<label>Voice secret <input name='secret' type='password' required></label><br>"
-        "<button>Save and reboot</button></form>"
-        "<hr><h2>AirPods</h2><p id='bt'>Checking Bluetooth...</p>"
-        "<button type='button' onclick='scanBluetooth()'>Scan Bluetooth devices</button>"
-        "<ul id='devices'></ul>"
-        "<script>"
-        "async function bluetoothStatus(){"
-        "const response=await fetch('/bluetooth/status');"
-        "document.getElementById('bt').textContent=await response.text();"
-        "const devices=await (await fetch('/bluetooth/devices')).json();"
-        "document.getElementById('devices').innerHTML=devices.devices.map(d=>"
-        "`<li>${d.name} (${d.address}, ${d.rssi} dBm) "
-        "<button type='button' onclick=\"connectBluetooth('${d.address}')\">Connect</button></li>`)"
-        ".join('')||'<li>No devices found</li>';"
-        "}"
-        "async function connectBluetooth(address){"
-        "const body=new URLSearchParams({address});"
-        "const response=await fetch('/bluetooth/connect',{method:'POST',"
-        "headers:{'Content-Type':'application/x-www-form-urlencoded'},body});"
-        "document.getElementById('bt').textContent=await response.text();"
-        "}"
-        "async function scanBluetooth(){"
-        "document.getElementById('bt').textContent='Starting Bluetooth scan...';"
-        "await fetch('/bluetooth/scan',{method:'POST'}); bluetoothStatus();"
-        "}"
-        "bluetoothStatus();setInterval(bluetoothStatus,2000);"
-        "</script>";
     httpd_resp_set_type(request, "text/html; charset=utf-8");
-    return httpd_resp_send(request, page, HTTPD_RESP_USE_STRLEN);
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    return httpd_resp_send(request, (const char *)wearable_html_start,
+                           wearable_html_end - wearable_html_start);
 }
 
 static esp_err_t bluetooth_devices_get(httpd_req_t *request)
 {
+    if (!require_access(request)) return ESP_OK;
     /* Heap, not stack: the httpd task's stack is only a few KB, and a 4 KB local here overran it
      * and corrupted httpd's session table (crash in httpd_sess_clear_ctx, PC 0x0000001a). */
     const size_t size = 6144;
@@ -286,14 +353,162 @@ static esp_err_t bluetooth_devices_get(httpd_req_t *request)
 
 static esp_err_t bluetooth_status_get(httpd_req_t *request)
 {
-    char status[96];
-    bt_audio_get_status(status, sizeof(status));
-    httpd_resp_set_type(request, "text/plain; charset=utf-8");
+    if (!require_access(request)) return ESP_OK;
+    char status[400];
+    bt_audio_get_status_json(status, sizeof(status));
+    httpd_resp_set_type(request, "application/json");
     return httpd_resp_send(request, status, HTTPD_RESP_USE_STRLEN);
+}
+
+static void wifi_ip_text(char *out, size_t out_size)
+{
+    strlcpy(out, setup_mode ? "192.168.4.1" : "waiting", out_size);
+    if (wifi_events && (xEventGroupGetBits(wifi_events) & WIFI_CONNECTED)) {
+        esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+        esp_netif_ip_info_t info;
+        if (netif && esp_netif_get_ip_info(netif, &info) == ESP_OK) {
+            snprintf(out, out_size, IPSTR, IP2STR(&info.ip));
+        }
+    }
+}
+
+static esp_err_t api_status_get(httpd_req_t *request)
+{
+    if (!require_access(request)) return ESP_OK;
+    char bluetooth[500], voice[64], ip[24], name[100];
+    bt_audio_get_status_json(bluetooth, sizeof(bluetooth));
+    wearable_voice_status(voice, sizeof(voice));
+    wifi_ip_text(ip, sizeof(ip));
+    json_escape(name, sizeof(name), wearable_name);
+    char response[900];
+    snprintf(response, sizeof(response),
+             "{\"wifi_connected\":%s,\"ip\":\"%s\",\"sage_configured\":%s,\"voice\":\"%s\",\"bluetooth\":%s,\"button_mode\":\"%s\",\"device_name\":\"%s\",\"auto_connect\":%s}",
+             (setup_mode || (wifi_events && (xEventGroupGetBits(wifi_events) & WIFI_CONNECTED))) ? "true" : "false",
+             ip, (sage_host[0] && sage_secret[0]) ? "true" : "false", voice,
+             bluetooth, ptt_toggle_mode ? "toggle" : "hold", name,
+             auto_connect_airpods ? "true" : "false");
+    httpd_resp_set_type(request, "application/json");
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    return httpd_resp_send(request, response, HTTPD_RESP_USE_STRLEN);
+}
+
+static esp_err_t settings_get(httpd_req_t *request)
+{
+    if (!require_access(request)) return ESP_OK;
+    char ssid[100], host[180], name[100], response[500];
+    json_escape(ssid, sizeof(ssid), wifi_ssid);
+    json_escape(host, sizeof(host), sage_host);
+    json_escape(name, sizeof(name), wearable_name);
+    snprintf(response, sizeof(response),
+             "{\"ssid\":\"%s\",\"host\":\"%s\",\"device_name\":\"%s\",\"button_mode\":\"%s\",\"capture_seconds\":%u,\"contrast\":%u,\"auto_connect\":%s,\"secret_configured\":%s}",
+             ssid, host, name, ptt_toggle_mode ? "toggle" : "hold", voice_capture_seconds,
+             oled_contrast, auto_connect_airpods ? "true" : "false", sage_secret[0] ? "true" : "false");
+    httpd_resp_set_type(request, "application/json");
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    return httpd_resp_send(request, response, HTTPD_RESP_USE_STRLEN);
+}
+
+static esp_err_t settings_post(httpd_req_t *request)
+{
+    if (!require_access(request)) return ESP_OK;
+    char body[768] = {0};
+    if (!request_body(request, body, sizeof(body))) {
+        httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Settings request is too large or incomplete");
+        return ESP_OK;
+    }
+    bool wifi_changed = false;
+    char value[160];
+    esp_err_t err;
+    err = form_value(body, "ssid", value, sizeof(value));
+    if (err == ESP_OK && value[0] && strcmp(value, wifi_ssid) != 0) {
+        strlcpy(wifi_ssid, value, sizeof(wifi_ssid)); wifi_changed = true;
+    } else if (err != ESP_OK && err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "password", value, sizeof(value));
+    if (err == ESP_OK && value[0] && strcmp(value, wifi_password) != 0) {
+        strlcpy(wifi_password, value, sizeof(wifi_password)); wifi_changed = true;
+    } else if (err != ESP_OK && err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "host", value, sizeof(value));
+    if (err == ESP_OK && value[0]) {
+        if (strstr(value, "://") || strchr(value, '/') || strchr(value, ':') || strpbrk(value, " \t\r\n")) goto invalid;
+        strlcpy(sage_host, value, sizeof(sage_host));
+    } else if (err != ESP_OK && err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "secret", value, sizeof(value));
+    if (err == ESP_OK && value[0]) strlcpy(sage_secret, value, sizeof(sage_secret));
+    else if (err != ESP_OK && err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "device_name", value, sizeof(value));
+    if (err == ESP_OK && value[0]) strlcpy(wearable_name, value, sizeof(wearable_name));
+    else if (err != ESP_OK && err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "button_mode", value, sizeof(value));
+    if (err == ESP_OK) ptt_toggle_mode = strcmp(value, "toggle") == 0;
+    else if (err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "auto_connect", value, sizeof(value));
+    if (err == ESP_OK) auto_connect_airpods = strcmp(value, "1") == 0 || strcmp(value, "true") == 0;
+    else if (err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "capture_seconds", value, sizeof(value));
+    if (err == ESP_OK) {
+        char *end = NULL; long parsed = strtol(value, &end, 10);
+        if (!end || *end || parsed < 3 || parsed > 8) goto invalid;
+        voice_capture_seconds = (uint8_t)parsed;
+    } else if (err != ESP_ERR_NOT_FOUND) goto invalid;
+    err = form_value(body, "contrast", value, sizeof(value));
+    if (err == ESP_OK) {
+        char *end = NULL; long parsed = strtol(value, &end, 10);
+        if (!end || *end || parsed < 16 || parsed > 255) goto invalid;
+        oled_contrast = (uint8_t)parsed;
+    } else if (err != ESP_ERR_NOT_FOUND) goto invalid;
+    if (save_settings() != ESP_OK) {
+        httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "Could not save wearable settings");
+        return ESP_OK;
+    }
+    bt_audio_set_auto_connect(auto_connect_airpods);
+    bt_audio_set_name(wearable_name);
+    wearable_voice_configure(sage_host, sage_secret);
+    wearable_voice_set_max_seconds(voice_capture_seconds);
+    oled_command(0x81); oled_command(oled_contrast);
+    if (wifi_changed) {
+        httpd_resp_sendstr(request, "Settings saved. Restarting to connect to the new Wi-Fi network…");
+        vTaskDelay(pdMS_TO_TICKS(700));
+        esp_restart();
+        return ESP_OK;
+    }
+    httpd_resp_set_type(request, "text/plain; charset=utf-8");
+    return httpd_resp_sendstr(request, "Settings saved to the wearable.");
+invalid:
+    httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Check the Wi-Fi, host, passphrase, and setting values");
+    return ESP_OK;
+}
+
+static esp_err_t ptt_post(httpd_req_t *request)
+{
+    if (!require_access(request)) return ESP_OK;
+    char body[48] = {0}, value[8] = {0};
+    if (!request_body(request, body, sizeof(body)) || form_value(body, "active", value, sizeof(value)) != ESP_OK) {
+        httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Expected active=1 or active=0");
+        return ESP_OK;
+    }
+    bool active = strcmp(value, "1") == 0 || strcmp(value, "true") == 0;
+    if (active && (!sage_host[0] || !sage_secret[0] || !wifi_events ||
+                   !(xEventGroupGetBits(wifi_events) & WIFI_CONNECTED))) {
+        httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Connect Wi-Fi and configure Sage before speaking");
+        return ESP_OK;
+    }
+    listening = active;
+    bt_audio_set_push_to_talk(active);
+    return httpd_resp_sendstr(request, active ? "Listening started" : "Recording sent to Sage");
+}
+
+static esp_err_t reboot_post(httpd_req_t *request)
+{
+    if (!require_access(request)) return ESP_OK;
+    httpd_resp_sendstr(request, "Restarting wearable");
+    vTaskDelay(pdMS_TO_TICKS(300));
+    esp_restart();
+    return ESP_OK;
 }
 
 static esp_err_t bluetooth_scan_post(httpd_req_t *request)
 {
+    if (!require_access(request)) return ESP_OK;
     bt_audio_scan();
     return httpd_resp_sendstr(request, "Bluetooth scan started");
 }
@@ -330,6 +545,7 @@ static bool url_decode(const char *encoded, char *decoded, size_t decoded_size)
 
 static esp_err_t bluetooth_connect_post(httpd_req_t *request)
 {
+    if (!require_access(request)) return ESP_OK;
     char body[64] = {0};
     if (request->content_len == 0 || request->content_len >= sizeof(body)) {
         httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Missing Bluetooth address");
@@ -359,75 +575,21 @@ static esp_err_t bluetooth_connect_post(httpd_req_t *request)
     return httpd_resp_sendstr(request, "Connecting Bluetooth profiles");
 }
 
+static esp_err_t bluetooth_disconnect_post(httpd_req_t *request)
+{
+    if (!require_access(request)) return ESP_OK;
+    bt_audio_disconnect_device();
+    return httpd_resp_sendstr(request, "Disconnecting headset");
+}
+
 static esp_err_t setup_post(httpd_req_t *request)
 {
-    char body[512] = {0};
-    if (request->content_len >= sizeof(body)) {
-        httpd_resp_send_err(request, HTTPD_413_CONTENT_TOO_LARGE, "Setup values are too long");
-        return ESP_OK;
-    }
-
-    size_t received = 0;
-    while (received < request->content_len) {
-        int length = httpd_req_recv(request, body + received,
-                                    request->content_len - received);
-        if (length <= 0) {
-            ESP_LOGW(TAG, "Could not read setup request body: %d", length);
-            httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Could not read setup values");
-            return ESP_OK;
-        }
-        received += (size_t)length;
-    }
-    body[received] = '\0';
-
-    char new_wifi_ssid[sizeof(wifi_ssid)] = {0};
-    char new_wifi_password[sizeof(wifi_password)] = {0};
-    char new_sage_host[sizeof(sage_host)] = {0};
-    char new_sage_secret[sizeof(sage_secret)] = {0};
-    esp_err_t err = httpd_query_key_value(body, "ssid", new_wifi_ssid,
-                                           sizeof(new_wifi_ssid));
-    if (err == ESP_OK) {
-        err = httpd_query_key_value(body, "password", new_wifi_password,
-                                    sizeof(new_wifi_password));
-        if (err == ESP_ERR_NOT_FOUND) {
-            err = ESP_OK;
-        }
-    }
-    if (err == ESP_OK) {
-        err = httpd_query_key_value(body, "host", new_sage_host,
-                                    sizeof(new_sage_host));
-    }
-    if (err == ESP_OK) {
-        err = httpd_query_key_value(body, "secret", new_sage_secret,
-                                    sizeof(new_sage_secret));
-    }
-    if (err != ESP_OK || !new_wifi_ssid[0] || !new_sage_host[0] || !new_sage_secret[0]) {
-        ESP_LOGW(TAG, "Invalid setup values: missing or oversized field (error %s)",
-                 esp_err_to_name(err));
-        httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Invalid setup values");
-        return ESP_OK;
-    }
-
-    strlcpy(wifi_ssid, new_wifi_ssid, sizeof(wifi_ssid));
-    strlcpy(wifi_password, new_wifi_password, sizeof(wifi_password));
-    strlcpy(sage_host, new_sage_host, sizeof(sage_host));
-    strlcpy(sage_secret, new_sage_secret, sizeof(sage_secret));
-    err = save_settings();
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Could not save setup values: %s", esp_err_to_name(err));
-        httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                            "Could not save setup values");
-        return ESP_OK;
-    }
-
-    httpd_resp_sendstr(request, "Saved. Rebooting; reconnect to your normal Wi-Fi.");
-    vTaskDelay(pdMS_TO_TICKS(500));
-    esp_restart();
-    return ESP_OK;
+    return settings_post(request);
 }
 
 static void start_setup_ap(void)
 {
+    setup_mode = true;
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(esp_netif_create_default_wifi_ap() ? ESP_OK : ESP_FAIL);
@@ -450,6 +612,7 @@ static void start_setup_server(void)
 {
     httpd_config_t server_config = HTTPD_DEFAULT_CONFIG();
     server_config.stack_size = 8192;          /* setup_post alone keeps ~800 bytes of buffers on the stack */
+    server_config.max_uri_handlers = 16;
     server_config.lru_purge_enable = true;    /* the page polls every 2 s; drop the oldest idle connection instead of failing */
     ESP_ERROR_CHECK(httpd_start(&setup_server, &server_config));
     httpd_uri_t get = {.uri = "/", .method = HTTP_GET, .handler = setup_get};
@@ -466,12 +629,36 @@ static void start_setup_server(void)
     httpd_uri_t bluetooth_connect = {
         .uri = "/bluetooth/connect", .method = HTTP_POST, .handler = bluetooth_connect_post
     };
+    httpd_uri_t bluetooth_disconnect = {
+        .uri = "/bluetooth/disconnect", .method = HTTP_POST, .handler = bluetooth_disconnect_post
+    };
+    httpd_uri_t settings_get_uri = {
+        .uri = "/api/settings", .method = HTTP_GET, .handler = settings_get
+    };
+    httpd_uri_t settings_post_uri = {
+        .uri = "/api/settings", .method = HTTP_POST, .handler = settings_post
+    };
+    httpd_uri_t api_status = {
+        .uri = "/api/status", .method = HTTP_GET, .handler = api_status_get
+    };
+    httpd_uri_t ptt = {
+        .uri = "/api/ptt", .method = HTTP_POST, .handler = ptt_post
+    };
+    httpd_uri_t reboot = {
+        .uri = "/api/reboot", .method = HTTP_POST, .handler = reboot_post
+    };
     ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &get));
     ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &post));
     ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &bluetooth_status));
     ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &bluetooth_scan));
     ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &bluetooth_devices));
     ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &bluetooth_connect));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &bluetooth_disconnect));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &settings_get_uri));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &settings_post_uri));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &api_status));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &ptt));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(setup_server, &reboot));
 }
 
 static void button_task(void *arg)
@@ -489,10 +676,16 @@ static void button_task(void *arg)
         bool pressed = gpio_get_level(CONFIG_SAGE_WEARABLE_BUTTON_GPIO) == 0;
         if (pressed != previous) {
             previous = pressed;
-            listening = pressed;
-            bt_audio_set_push_to_talk(pressed);
-            oled_status(pressed ? "Listening" : "Ready");
-            ESP_LOGI(TAG, "Push-to-talk %s", pressed ? "started" : "stopped");
+            if (ptt_toggle_mode) {
+                if (pressed) listening = !listening;
+            } else {
+                listening = pressed;
+            }
+            if (pressed || !ptt_toggle_mode) {
+                bt_audio_set_push_to_talk(listening);
+                oled_status(listening ? "Listening" : "Ready");
+                ESP_LOGI(TAG, "Push-to-talk %s", listening ? "started" : "stopped");
+            }
         }
         vTaskDelay(pdMS_TO_TICKS(30));
     }
@@ -508,7 +701,13 @@ void app_main(void)
     ESP_ERROR_CHECK(err);
     ESP_ERROR_CHECK(load_settings());
     oled_init();
+    oled_command(0x81); oled_command(oled_contrast);
+    wearable_voice_init();
+    wearable_voice_configure(sage_host, sage_secret);
+    wearable_voice_set_max_seconds(voice_capture_seconds);
     bt_audio_start();
+    bt_audio_set_name(wearable_name);
+    bt_audio_set_auto_connect(auto_connect_airpods);
     xTaskCreate(button_task, "button", 3072, NULL, 5, NULL);
     if (wifi_ssid[0] && sage_host[0] && sage_secret[0]) {
         start_station();

@@ -13,6 +13,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "wearable_voice.h"
 
 /* Set to 0 to test voice/mic alone: the headset then sees the ESP32 purely as a call device.
  * AVRCP play/pause (the push-to-talk button on the headset) normally rides on the A2DP link,
@@ -33,6 +34,7 @@ static bool a2dp_connected;
 static bool hfp_connected;
 static bool hfp_connecting;
 static bool scanning;
+static bool auto_connect_discovered;
 static char airpods_name[ESP_BT_GAP_MAX_BDNAME_LEN + 1];
 typedef struct {
     esp_bd_addr_t address;
@@ -73,6 +75,7 @@ static void set_push_to_talk(bool active)
     }
     xSemaphoreGive(state_lock);
     ESP_LOGI(TAG, "push-to-talk %s", active ? "started" : "stopped");
+    wearable_voice_set_listening(active);
     if (connect_hfp) {
         /* SLC connection is asynchronous. The HFP callback opens SCO only after
          * ESP_HF_CONNECTION_STATE_SLC_CONNECTED arrives. */
@@ -110,6 +113,34 @@ void bt_audio_get_status(char *status, size_t status_size)
     xSemaphoreGive(state_lock);
 }
 
+void bt_audio_get_status_json(char *status, size_t status_size)
+{
+    if (!status || !status_size) return;
+    char name[sizeof(airpods_name)];
+    char address[18];
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    snprintf(name, sizeof(name), "%s", airpods_name[0] ? airpods_name : "not connected");
+    snprintf(address, sizeof(address), "%02x:%02x:%02x:%02x:%02x:%02x",
+             airpods_address[0], airpods_address[1], airpods_address[2],
+             airpods_address[3], airpods_address[4], airpods_address[5]);
+    int written = snprintf(status, status_size,
+        "{\"scanning\":%s,\"a2dp\":%s,\"hfp\":%s,\"ptt\":%s,\"address\":\"%s\",\"device\":\"",
+        scanning ? "true" : "false", a2dp_connected ? "true" : "false",
+        hfp_connected ? "true" : "false", push_to_talk ? "true" : "false", address);
+    if (written < 0 || (size_t)written >= status_size) {
+        xSemaphoreGive(state_lock);
+        return;
+    }
+    size_t used = (size_t)written;
+    for (const char *cursor = name; *cursor && used + 8 < status_size; ++cursor) {
+        if (*cursor == '"' || *cursor == '\\') status[used++] = '\\';
+        status[used++] = ((unsigned char)*cursor < 0x20) ? ' ' : *cursor;
+    }
+    snprintf(status + used, status_size - used, "\",\"auto_connect\":%s}",
+             auto_connect_discovered ? "true" : "false");
+    xSemaphoreGive(state_lock);
+}
+
 void bt_audio_scan(void)
 {
     xSemaphoreTake(state_lock, portMAX_DELAY);
@@ -117,11 +148,11 @@ void bt_audio_scan(void)
         xSemaphoreGive(state_lock);
         return;
     }
-    airpods_found = false;
-    a2dp_connected = false;
-    hfp_connected = false;
+    if (!a2dp_connected && !hfp_connected) {
+        airpods_found = false;
+        airpods_name[0] = '\0';
+    }
     scanning = true;
-    airpods_name[0] = '\0';
     device_count = 0;
     xSemaphoreGive(state_lock);
     esp_err_t err = esp_bt_gap_start_discovery(ESP_BT_INQ_MODE_GENERAL_INQUIRY, 10, 0);
@@ -131,6 +162,20 @@ void bt_audio_scan(void)
         xSemaphoreGive(state_lock);
         ESP_LOGE(TAG, "could not start Bluetooth discovery: %s", esp_err_to_name(err));
     }
+}
+
+void bt_audio_set_auto_connect(bool enabled)
+{
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    auto_connect_discovered = enabled;
+    xSemaphoreGive(state_lock);
+}
+
+void bt_audio_set_name(const char *name)
+{
+    if (!name || !name[0]) return;
+    esp_err_t err = esp_bt_gap_set_device_name(name);
+    if (err != ESP_OK) ESP_LOGW(TAG, "Could not set wearable Bluetooth name: %s", esp_err_to_name(err));
 }
 
 static void format_address(const esp_bd_addr_t address, char *output, size_t output_size)
@@ -257,15 +302,13 @@ static void a2dp_callback(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param)
 static void hfp_incoming_data(const uint8_t *buffer, uint32_t length)
 {
     if (bt_audio_is_push_to_talk()) {
-        ESP_LOGD(TAG, "received %lu HFP microphone bytes", (unsigned long)length);
+        wearable_voice_input(buffer, length);
     }
-    (void)buffer;
 }
 
 static uint32_t hfp_outgoing_data(uint8_t *buffer, uint32_t length)
 {
-    memset(buffer, 0, length);
-    return length;
+    return wearable_voice_output(buffer, length);
 }
 
 static void hfp_callback(esp_hf_cb_event_t event, esp_hf_cb_param_t *param)
@@ -367,20 +410,46 @@ static void gap_callback(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *par
                param->disc_st_chg.state == ESP_BT_GAP_DISCOVERY_STOPPED) {
         xSemaphoreTake(state_lock, portMAX_DELAY);
         scanning = false;
-        bool connect_airpods = airpods_found;
+        bool connect_airpods = airpods_found && auto_connect_discovered && !a2dp_connected && !hfp_connected;
+        esp_bd_addr_t connect_address;
+        memcpy(connect_address, airpods_address, sizeof(connect_address));
         xSemaphoreGive(state_lock);
         if (connect_airpods) {
             ESP_LOGI(TAG, "discovery complete; connecting AirPods profiles");
 #if SAGE_BT_A2DP
-            esp_a2d_source_connect(airpods_address);
+            esp_a2d_source_connect(connect_address);
 #endif
-            esp_err_t err = connect_hfp_once(airpods_address);
+            esp_err_t err = connect_hfp_once(connect_address);
             if (err != ESP_OK) {
                 ESP_LOGE(TAG, "could not connect HFP after discovery: %s", esp_err_to_name(err));
             }
         } else {
             ESP_LOGI(TAG, "Bluetooth discovery complete; no AirPods found");
         }
+    }
+}
+
+void bt_audio_disconnect_device(void)
+{
+    esp_bd_addr_t address;
+    bool disconnect_a2dp, disconnect_hfp;
+    xSemaphoreTake(state_lock, portMAX_DELAY);
+    memcpy(address, airpods_address, sizeof(address));
+    disconnect_a2dp = a2dp_connected;
+    disconnect_hfp = hfp_connected || hfp_connecting;
+    push_to_talk = false;
+    airpods_found = false;
+    airpods_name[0] = '\0';
+    hfp_connecting = false;
+    xSemaphoreGive(state_lock);
+    wearable_voice_set_listening(false);
+    if (disconnect_a2dp) {
+        esp_err_t err = esp_a2d_source_disconnect(address);
+        if (err != ESP_OK) ESP_LOGW(TAG, "A2DP disconnect: %s", esp_err_to_name(err));
+    }
+    if (disconnect_hfp) {
+        esp_err_t err = esp_hf_ag_slc_disconnect(address);
+        if (err != ESP_OK) ESP_LOGW(TAG, "HFP disconnect: %s", esp_err_to_name(err));
     }
 }
 

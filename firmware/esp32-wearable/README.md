@@ -1,37 +1,24 @@
-# Sage ESP32-WROOM wearable
+# Sage ESP32 wearable
 
-This is the first-stage firmware for the ESP32-WROOM-32 belt wearable. It
-leaves the existing C3 beacon unchanged.
+This firmware targets the ESP32-WROOM-32 belt wearable with an SH1106 OLED, a push-to-talk button, Wi-Fi, and AirPods as the Bluetooth headset. It uses Bluetooth Classic for the AirPods and Wi-Fi for the phone control page and Sage voice service.
 
-## Current stage
+## Features
 
-Implemented:
+- A responsive phone control page hosted by the wearable.
+- Wi-Fi and Sage voice gateway configuration saved in NVS.
+- A passphrase-protected settings and Bluetooth API. The access passphrase is the setup access-point password.
+- AirPods discovery, explicit connect/disconnect, and optional auto-connect.
+- Live Wi-Fi, Sage, microphone, HFP, and A2DP status.
+- Push-to-talk from the physical button or the phone page; select hold-to-talk or tap-to-toggle for the button.
+- AirPods microphone capture over HFP CVSD (8 kHz mono), signed upload to Sage, and Sage reply playback through the AirPods HFP link.
+- Adjustable capture limit (3–8 seconds), OLED contrast, device name, and headset preference.
+- The Sage voice secret is stored in NVS and is never sent back to the phone page.
 
-- Wi-Fi setup access point: `Sage-Wearable-Setup`
-- Browser setup at `http://192.168.4.1/`
-- Saved Wi-Fi SSID/password, Sage host, and voice secret
-- SH1106 OLED initialization and status text rendering
-- GPIO0 active-low push-to-talk button
-- I2C OLED initialization at address `0x3c`
-- Status logging for setup, Wi-Fi, and button state
-
-Not implemented yet:
-
-- Bluetooth Classic discovery and profile connection for AirPods Pro 2.
-- Microphone capture and PCM upload to `/api/voice/ask`.
-- PCM response playback through AirPods.
-
-Bluetooth now scans for a device whose name contains `AirPods`, connects the
-A2DP source and HFP Audio Gateway profiles, and maps AVRCP play/pause events
-to push-to-talk. The current callback plumbing sends silence and logs HFP
-microphone frames; it does not yet upload microphone PCM to Sage or stream
-Sage responses because those paths require an audio queue and the signed HTTP
-request/response implementation. Pair the AirPods with the wearable during
-testing and use the serial log to verify profile connections first.
+The voice endpoint accepts the wearable's signed 8 kHz PCM and resamples it to the 16 kHz format Sage uses internally. The AirPods must support the standard Bluetooth headset (HFP) profile. This firmware is for spoken exchanges; it does not stream music over A2DP.
 
 ## Build and flash
 
-Use an ESP-IDF 5.5.x PowerShell or Command Prompt:
+Use ESP-IDF 5.5.x in PowerShell or Command Prompt:
 
 ```powershell
 cd "C:\Github Sage\SAGE\firmware\esp32-wearable"
@@ -41,52 +28,25 @@ idf.py build
 idf.py -p COMx flash monitor
 ```
 
-In `menuconfig`, verify:
+In **Sage wearable** menuconfig, set a private setup access-point password before flashing. The same password protects phone controls. Also verify the push-to-talk GPIO (default GPIO0), OLED pins (SDA 21, SCL 22), address (0x3c), and the AP password. Do not expose the wearable's plain-HTTP control page to the public internet.
 
-- Push-to-talk GPIO: `0` for the normal BOOT button
-- OLED SDA: `21`
-- OLED SCL: `22`
-- OLED address: `0x3c`
-- Setup AP password
-- HFP Audio Gateway enabled, HFP Client disabled, and Wide Band Speech
-  disabled (CVSD narrowband compatibility mode)
+## First setup from your phone
 
-The wearable uses the HFP Audio Gateway role to connect to a headset. CVSD-only
-mode avoids codec negotiation with codecs the ESP-IDF 5.5 Bluetooth stack does
-not recognize. After flashing, confirm the log reaches `HFP state 3` (service
-level connection) and then reports an HFP audio connection. `Unknown Codec UUID`
-messages alone do not prove the connection failed.
+1. Flash and power the wearable.
+2. Join Wi-Fi **Sage-Wearable-Setup** using the setup password you configured.
+3. Open **http://192.168.4.1** on the phone.
+4. Enter the setup password as the wearable access passphrase, then open **Settings**.
+5. Add the 2.4 GHz Wi-Fi name/password, Sage computer's LAN IP or local DNS name, and the same voice secret configured as Sage's `SAGE_VOICE_SECRET`. Save.
+6. After the wearable restarts, join the same Wi-Fi network as the wearable and open the device address displayed in **Live status**. The access passphrase is still the setup access-point password.
+7. Open **Connections**, place AirPods in pairing mode, press **Scan nearby**, and select **Connect**. Wait until Live status says the headset voice connection is connected.
+8. Open **Talk** or use the physical button. Speak while listening is active, then stop; Sage's spoken response is played through the AirPods.
 
-If GPIO0 is held while resetting, the ESP32 enters download mode. Release
-BOOT after reset and flash again.
+Keep the phone page and wearable on a trusted local network. The page uses HTTP because the ESP32 hosts it directly; the control APIs require the setup passphrase, but HTTP does not encrypt data in transit. Do not port-forward it or use an untrusted Wi-Fi network.
 
-## First setup
+## Troubleshooting
 
-1. Flash the firmware.
-2. Connect to Wi-Fi network `Sage-Wearable-Setup`.
-3. Open `http://192.168.4.1/`.
-4. Enter the home Wi-Fi credentials, Sage host address, and the same
-   `SAGE_VOICE_SECRET` used by the existing speaker.
-5. Use **Scan and connect AirPods** on the same page. Put the AirPods Pro 2
-   in their case, open the lid, and hold the case button until the status
-   light flashes white. Keep the case near the wearable during discovery.
-6. Save and let the device reboot.
-
-The setup page shows Bluetooth status, lists all discovered Classic Bluetooth
-devices with their address and signal strength, and starts discovery only when
-you click **Scan Bluetooth devices**. This avoids scanning while Wi-Fi is
-initializing.
-
-If the serial log reports repeated Wi-Fi `SA Query` failures, the access point
-is disconnecting the wearable during WPA3/PMF handling. Use a WPA2-Personal
-2.4 GHz network or disable WPA3 transition mode for the wearable network.
-Select **Connect** next to the AirPods entry to start the A2DP and HFP
-connections. The wearable also automatically connects to a nearby device
-whose Bluetooth name contains `AirPods` after a scan.
-
-After setup, the same web UI is available on the wearable's normal Wi-Fi
-address. Find that address in the serial monitor from the line
-`Web UI available at http://.../`, or in your router's connected-device list,
-then open that address in a browser. The wearable and browser must be on the
-same Wi-Fi network. The page uses HTTP and is not protected by a login, so do
-not expose it outside your trusted local network.
+- **AirPods do not appear:** put the AirPods case close to the wearable, open it, hold the case button until the light flashes white, and scan again. Some AirPods generations or previously paired devices may refuse a generic Bluetooth host connection.
+- **Headset shows connected but Sage gets no speech:** check that the HFP voice status is connected, Sage's voice gateway is running on port 8002, the device IP is allowed by `SAGE_ALLOWED_CLIENT_IPS`, the voice secret matches, and the wearable has network time. The wearable needs internet or a working local NTP server to sign requests with a current timestamp.
+- **Sage replies are silent:** keep the AirPods HFP connection active and check the serial log for HTTP errors. Restart the wearable and reconnect the headset.
+- **Wi-Fi drops during setup:** use a 2.4 GHz WPA2-Personal network. The ESP32-WROOM cannot join a 5 GHz-only network.
+- **Button enters download mode:** GPIO0 is also the ESP32-WROOM BOOT pin. Release it before resetting or powering the board.
