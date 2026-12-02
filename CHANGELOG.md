@@ -4,6 +4,8 @@ All notable changes to SAGE are documented here. Version numbers follow `MAJOR.M
 
 ## Unreleased
 
+- `VERSION` is now the single source of truth for the release number. `tests/test_version.py` fails if `VERSION`, the top `CHANGELOG.md` release or the latest `vX.Y.Z` git tag disagree, or if a source file repeats the number. Only `scripts/publish-release.ps1` writes any of them.
+
 ## 4.1.0 - 2026-11-17
 
 - Add multi-lane llama.cpp routing for fast, coding, and reasoning models
