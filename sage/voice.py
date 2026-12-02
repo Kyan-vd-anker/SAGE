@@ -691,6 +691,7 @@ class _LiveReply:
         self.blocked = False     # tools, code or reasoning notes appeared: only the finished answer can be spoken
         self.capped = False      # the spoken length limit was reached
         self.done = False
+        self.ack = False         # the speaker was given an acknowledgement first, so the whole real reply is still to come
         self.result = None       # what converse() returned
 
     def feed(self, event):
@@ -735,7 +736,8 @@ class _LiveReply:
 
     def remaining(self):
         """Yield the sentences after the first one as they are finished, then whatever is left over."""
-        index = 1
+        index = 0 if self.ack else 1
+        spoken = 0
         while True:
             with self.cond:
                 while index >= len(self.sentences) and not self.done:
@@ -744,9 +746,14 @@ class _LiveReply:
                     break
                 sentence = self.sentences[index]
                 index += 1
+            spoken += 1
             yield sentence
         tail = self.tail()
-        if tail: yield tail
+        if tail:
+            spoken += 1
+            yield tail
+        if self.ack and not spoken and self.result and self.result[0]:
+            yield str(self.result[0])      # tools, held approvals and refusals never stream: speak the finished reply
 
 
 def converse_live(text, lang, who, origin='speaker'):
@@ -768,8 +775,14 @@ def converse_live(text, lang, who, origin='speaker'):
                 live.cond.notify_all()
 
     threading.Thread(target=work, name='sage-voice-reply', daemon=True).start()
+    from . import ack as _ack
+    line = _ack.pick(text, lang) if not vu.match_intent(text) else None   # status questions and slash commands answer at once
+    deadline = time.monotonic() + _ack.ACK_DELAY
     with live.cond:
         while not live.done and not live.sentences:
+            if line and time.monotonic() >= deadline:
+                live.ack = True        # nothing yet: say a short line now and let the real reply follow
+                return line, vu.guess_lang(line, lang), 'ok', False, live
             live.cond.wait(0.1)
         if live.done:
             return (*live.result, None)

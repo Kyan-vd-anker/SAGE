@@ -144,6 +144,7 @@ VOICE_PIPER_CMD = os.getenv("SAGE_PIPER_CMD", "piper")
 VOICE_PIPER_VOICES = {"nl": os.getenv("SAGE_PIPER_VOICE_NL", ""), "en": os.getenv("SAGE_PIPER_VOICE_EN", "")}
 VOICE_MAX_CHARS = int(os.getenv("SAGE_VOICE_MAX_CHARS", "700"))
 VOICE_BRIEF_MAX_CHARS = int(os.getenv("SAGE_VOICE_BRIEF_MAX_CHARS", "1600"))
+SPECULATIVE_ACK = _flag("SAGE_SPECULATIVE_ACK", True)    # speaker only: say "one moment" when the slow lane has not started answering after about a second
 VOICE_ALARM_BRIEF = os.getenv("SAGE_VOICE_ALARM_BRIEF", "1").lower() in _ON
 BLE_PRESENCE_ENABLED = os.getenv("SAGE_BLE_PRESENCE", "0").lower() in _ON
 BLE_NODE_ROOMS = {}

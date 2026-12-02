@@ -34,6 +34,12 @@ The 08:30 scheduled brief does not take over the wall screen; it is only spoken.
 of the brief, and the brief is waiting when you dismiss it. (If the wall display is off or restarting at that moment it misses the brief.)
 The speaker's light ring is off from 23:00 until 08:00 local time; audio and alarms continue to work.
 
+## "One moment" acknowledgement
+
+Answers from the deep and reasoning models can take several seconds before the first word on a CPU. If nothing is ready after about a second, the speaker says one short canned line ("Let me look into that.", or "Let me think that through." for trade-off and maths questions; Dutch when you spoke Dutch) and the real answer follows as soon as it exists. Quick answers, one- and two-word replies, status questions and slash commands get no acknowledgement. It is a fixed line, not a model-written draft, so it can never contradict the answer and needs no extra model loaded.
+
+Limits: the speaker decides whether to keep listening from the first thing it says, so after an acknowledgement it does not keep the microphone open for a follow-up question in that reply; ask again, or press the button to approve a held request as before. It applies to the speaker only, not to the phone or dashboard chat. Set `SAGE_SPECULATIVE_ACK=0` to turn it off.
+
 ## Security
 1. **Only configured voice devices can talk to Sage.** Their addresses must be in `SAGE_ALLOWED_CLIENT_IPS`. With `SAGE_VOICE_SECRET` set,
    every request must also be signed (HMAC-SHA256 over time, method, path and body, see `voice_util.sign`), so a captured
