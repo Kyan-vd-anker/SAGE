@@ -4,6 +4,8 @@ All notable changes to SAGE are documented here. Version numbers follow `MAJOR.M
 
 ## Unreleased
 
+- Fixed the dashboard pages not switching: a missing quote in the project list template in `app.js` (from v5.2.0) was a syntax error that stopped the whole script. `tests/test_static_syntax.py` now runs `node --check` on every dashboard script.
+
 - Dashboard restyle (refined dark): graphite surfaces, text-only navigation, light primary buttons, readable chat line length, a floating composer, and a soft glow behind the state ring. Colour is kept for Sage's state (ring, status dots, focus), and night mode still recolours everything through the same variables. CSS only: no markup or behaviour changes.
 
 - Speaker: a short "One moment" line (`sage/ack.py`) is spoken when the deep or reasoning lane has produced nothing after about a second, then the real reply follows; quick replies, status questions and slash commands get none. The line is canned (English or Dutch) so it never contradicts the answer. Off by default; applies to the speaker only; `SAGE_SPECULATIVE_ACK=1` turns it on. After an acknowledgement the speaker does not keep listening for a follow-up to that reply.
