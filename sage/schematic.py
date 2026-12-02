@@ -269,7 +269,7 @@ def _render_svg(spec):
         points = [start, *[tuple(point) for point in wire['via']], end]
         for first, last in zip(points, points[1:]):
             if tuple(first) == tuple(last):
-                raise ValueError('A schematic wire cannot have zero length.')
+                continue      # two ends on the same spot (models do this): nothing to draw, and not worth losing the drawing
             diagram.add(elements.Line().at(first).to(last))
     for junction in spec['junctions']:
         diagram.add(elements.Dot().at(tuple(junction)))

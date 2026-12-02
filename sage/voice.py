@@ -363,6 +363,11 @@ _WORDS = {
 URGENT = ('alarm', 'timer', 'presence', 'ack')  # acknowledgements and safety-critical alerts play during sleep
 
 
+def asks_question(text):
+    """True when the spoken text ends in a question, so the speaker should open its microphone for the answer."""
+    return str(text or '').rstrip().rstrip('"\'\u201d\u2019)\u00bb] ').endswith('?')
+
+
 def announce(text, kind='say', lang=None, listen=False, ttl=900, max_chars=None):
     """Queue something for the speaker to say the next time it polls. `text` may be Markdown; it is cleaned for speech.
     In sleep mode only alarms and timers are spoken; the rest waits (up to 10 hours) until you say good morning."""
@@ -373,7 +378,7 @@ def announce(text, kind='say', lang=None, listen=False, ttl=900, max_chars=None)
         return 0
     with _ann_cond:
         _ann_seq += 1
-        item = {'id': _ann_seq, 'kind': kind, 'text': spoken, 'lang': lang, 'listen': bool(listen),
+        item = {'id': _ann_seq, 'kind': kind, 'text': spoken, 'lang': lang, 'listen': bool(listen) or asks_question(spoken),
                 'expires': time.time() + max(ttl, 10 * 3600 if _asleep and kind not in URGENT else 0)}
         if kind == 'ack':
             _ann.insert(0, item)
@@ -383,14 +388,29 @@ def announce(text, kind='say', lang=None, listen=False, ttl=900, max_chars=None)
         return _ann_seq
 
 
-def next_announcement(wait):
+def listen_after(sentence, kind='listen'):
+    """A streamed reply fixes X-Sage-Listen before its last sentence exists. If that last sentence turns out to be a question,
+    queue a silent follow-up the speaker picks up after the audio ends; it plays a moment of silence and opens the microphone."""
+    global _ann_seq
+    if not asks_question(sentence):
+        return 0
+    with _ann_cond:
+        _ann_seq += 1
+        _ann.append({'id': _ann_seq, 'kind': kind, 'text': '', 'lang': config.VOICE_DEFAULT_LANG, 'listen': True, 'silent': True, 'expires': time.time() + 60})
+        _ann_cond.notify_all()
+        return _ann_seq
+
+
+def next_announcement(wait, silent=False):
+    """The next thing to say. Silent listen-again items are only handed out when the speaker asks for them (silent=True), right after
+    a reply finished playing; a long poll that was already waiting must not get one early, or the mic window would start mid-reply."""
     deadline = time.monotonic() + max(0.0, wait)
     with _ann_cond:
         while True:
             now = time.time()
             _ann[:] = [a for a in _ann if a['expires'] > now]
             for index, item in enumerate(_ann):
-                if not _asleep or item['kind'] in URGENT:
+                if bool(item.get('silent')) == silent and (not _asleep or item['kind'] in URGENT):
                     return _ann.pop(index)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -672,7 +692,7 @@ def converse(text, lang, who, origin='speaker', emit=None):
     reply_lang = vu.guess_lang(answer, lang)
     spoken = vu.speech_text(answer, lang=reply_lang, max_chars=config.VOICE_MAX_CHARS) or ('Done.' if reply_lang == 'en' else 'Klaar.')
     audit('ask', outcome, who, heard=text, reply=spoken, detail=('refused for voice: ' + ', '.join(held)) if held else '')
-    return spoken, reply_lang, outcome, (spoken.rstrip().endswith('?') or outcome == 'held')
+    return spoken, reply_lang, outcome, (asks_question(spoken) or outcome == 'held')
 
 # ------------------------------------------------------------------ speaking while the model is still writing
 
@@ -789,7 +809,7 @@ def converse_live(text, lang, who, origin='speaker'):
         if live.done:
             return (*live.result, None)
         first = live.sentences[0]
-    return first, vu.guess_lang(first, lang), 'ok', first.rstrip().endswith('?'), live
+    return first, vu.guess_lang(first, lang), 'ok', asks_question(first), live
 
 # ------------------------------------------------------------------ security: lockout and signed requests
 
@@ -979,8 +999,12 @@ class Handler(BaseHTTPRequestHandler):
                 for sentence in sentences[1:]:
                     push(tts(sentence, lang))
                 if live is not None:
+                    last = sentences[-1]
                     for sentence in live.remaining():
                         push(tts(sentence, lang))
+                        last = sentence
+                    if headers.get('X-Sage-Listen') != '1':
+                        listen_after(last)
             except (BrokenPipeError, ConnectionError, OSError):
                 return
             except Exception as exc:
@@ -1098,10 +1122,22 @@ class Handler(BaseHTTPRequestHandler):
             wait = max(0.0, min(float((query.get('wait') or ['25'])[0]), 30.0))
         except ValueError:
             wait = 25.0
-        item = next_announcement(wait)
+        silent = (query.get('listen') or [''])[0] == '1'
+        item = next_announcement(0 if silent else wait, silent)
         _last_poll = time.time()
         if not item:
             return self._send(204)
+        if item.get('silent'):
+            pcm = bytes(6400)          # 0.2 s of silence: the speaker plays it, then opens the microphone
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', str(len(pcm)))
+            self.send_header('X-Sage-Format', 's16le;rate=16000;channels=1')
+            for key, value in {**self._asleep_header(), 'X-Sage-Kind': item['kind'], 'X-Sage-Id': str(item['id']), 'X-Sage-Lang': item['lang'], 'X-Sage-Listen': '1'}.items():
+                self.send_header(key, value)
+            self.end_headers()
+            self.wfile.write(pcm)
+            return
         headers = {'X-Sage-Kind': item['kind'], 'X-Sage-Id': str(item['id']), 'X-Sage-Lang': item['lang'],
                    'X-Sage-Listen': '1' if item['listen'] else '0', 'X-Sage-Reply': quote(item['text'][:100])}
         audit('announce', item['kind'], self.client_address[0], reply=item['text'])

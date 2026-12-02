@@ -191,9 +191,9 @@ def _prepare_artifacts(package):
     try:
         schematic_svg = schematic._render_svg(schematic_spec)
         schematic_error = ''
-    except RuntimeError as exc:
+    except Exception as exc:      # any drawing failure is kept as a message; it must not cost the plan, firmware and enclosure
         schematic_svg = ''
-        schematic_error = str(exc)
+        schematic_error = str(exc)[:500] or exc.__class__.__name__
     openscad_source = openscad._validate_source(package.get('openscad_source'))
     mesh_name, render_error = openscad._render(openscad_source)
     return {

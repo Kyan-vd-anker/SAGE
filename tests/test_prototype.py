@@ -51,6 +51,12 @@ class PrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'quantity must be an integer'):
             prototype._validate_plan(invalid)
 
+    def test_a_wire_drawing_crash_keeps_the_rest_of_the_package(self):
+        with patch('sage.schematic._render_svg', side_effect=ValueError('bad wire')),                 patch('sage.openscad._render', return_value=('', '')):
+            artifacts = prototype._prepare_artifacts(self.package('Plan'))
+        self.assertEqual((artifacts['schematic_svg'], artifacts['schematic_error']), ('', 'bad wire'))
+        self.assertTrue(artifacts['firmware'])
+
     def test_create_and_revise_save_immutable_package_versions(self):
         with patch('sage.prototype._generate_package', side_effect=[self.package('Original plan'), self.package('Updated plan')]), \
                 patch('sage.schematic._render_svg', return_value='<svg xmlns="http://www.w3.org/2000/svg"></svg>'), \

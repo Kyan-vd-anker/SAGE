@@ -144,6 +144,12 @@ class SchematicTests(unittest.TestCase):
         self.assertEqual(result['components'][0]['id'], 'R1')
         self.assertIn(long_prompt, model.call_args.args[0][1]['content'])
 
+    def test_a_wire_with_both_ends_on_the_same_spot_is_skipped_not_fatal(self):
+        if not HAS_SCHEMDRAW:
+            self.skipTest('schemdraw is not installed')
+        self.spec['wires'].append({'from': {'component': 'R1', 'anchor': 'start'}, 'to': {'component': 'R1', 'anchor': 'start'}, 'via': []})
+        self.assertIn('<svg', schematic._render_svg(schematic._validate_spec(self.spec)))
+
     def test_generic_ic_pin_anchors_connect_to_motor_and_render(self):
         spec = {
             'components': [

@@ -743,6 +743,10 @@ static void send_utterance(size_t byte_count)
     if (status != 200) {
         followup_until_ms = 0;
     }
+    if (status == 200 && !listen) {
+        /* A streamed reply cannot say up front that it ended in a question; the server queues a silent listen-again for that case. */
+        perform_request("/api/voice/poll?listen=1", "GET", NULL, 0, false, true, &listen);
+    }
     if (status == 200 && listen) {
         ESP_LOGI(TAG, "Follow-up listening enabled for %d seconds", FOLLOWUP_LISTEN_MS / 1000);
         followup_until_ms = esp_timer_get_time() / 1000 + FOLLOWUP_LISTEN_MS;
@@ -904,7 +908,11 @@ static void poll_task(void *arg)
             vTaskDelay(pdMS_TO_TICKS(100));
             continue;
         }
-        int status = perform_request("/api/voice/poll?wait=25", "GET", NULL, 0, false, true, NULL);
+        bool listen = false;
+        int status = perform_request("/api/voice/poll?wait=25", "GET", NULL, 0, false, true, &listen);
+        if (status == 200 && listen) {
+            followup_until_ms = esp_timer_get_time() / 1000 + FOLLOWUP_LISTEN_MS;
+        }
         if (status < 0) {
             vTaskDelay(pdMS_TO_TICKS(3000));
         } else if (status >= 400) {
