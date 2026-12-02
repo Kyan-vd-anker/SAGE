@@ -112,3 +112,49 @@ body:has(#page-chat.active) main{width:calc(100% - 248px);padding-right:350px}
 
 .kbVaultToolbar{margin:12px 0;align-items:center}.kbVaultToolbar input{flex:1;min-width:160px}.kbVaultBrowser{display:grid;grid-template-columns:minmax(240px,32%) minmax(0,1fr);gap:12px;align-items:start}.kbVaultTree{max-height:72vh;overflow:auto}.kbVaultTree details{margin:5px 0}.kbVaultTree summary{cursor:pointer;padding:7px;color:var(--text)}.kbVaultNoteButton{display:block;width:100%;padding:7px 9px;text-align:left;border:0;border-radius:7px;background:transparent;color:var(--text);cursor:pointer}.kbVaultNoteButton:hover{background:var(--surface-raised)}.kbVaultNoteButton small{display:block;color:var(--muted);font-size:9px;overflow-wrap:anywhere}.kbVaultMain{display:grid;gap:12px;min-width:0}.kbVaultGraph{height:480px;overflow:hidden}.kbVaultGraph svg{width:100%;height:calc(100% - 24px)}.kbGraphLink{stroke:var(--border);stroke-width:1.2;opacity:.75}.kbGraphNode{cursor:pointer}.kbGraphNode circle{fill:var(--listening);stroke:var(--surface);stroke-width:2}.kbGraphNode:hover circle,.kbGraphNode:focus circle{fill:var(--idle);stroke:var(--text)}.kbGraphNode text{fill:var(--muted);font-size:9px;pointer-events:none}.kbVaultPreviewHead{justify-content:space-between;align-items:start}.kbVaultText{max-height:55vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-raised);padding:12px;border-radius:8px;color:var(--text)}.kbVaultRelated{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:800px){.kbVaultBrowser{grid-template-columns:1fr}.kbVaultTree{max-height:38vh}.kbVaultGraph{height:360px}.kbVaultToolbar{flex-wrap:wrap}}
+
+/* Refined dark. Graphite surfaces and text-only navigation: colour is kept for Sage's state (ring, status dots, focus), so it always means something.
+   Everything goes through the variables above, so night mode (html[data-sleep]) still recolours it. */
+:root{--bg:#0F1115;--sidebar:#0B0D10;--surface:#151922;--surface-raised:#1B2029;--input-bg:#0C0E12;--border:#272D38;--text:#E9ECF0;--muted:#98A2AF;--button-text:#0F1115;--bubble-user:#1B2029;--radius:12px;--font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+html{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+body{font-family:var(--font);font-size:14px;line-height:1.5;letter-spacing:0;-webkit-font-smoothing:antialiased;accent-color:var(--listening)}
+::selection{background:color-mix(in srgb,var(--listening) 30%,transparent)}
+.brand small,.drawerHead,.ringLabel{text-transform:lowercase}.brand small::first-letter,.drawerHead::first-letter,.ringLabel::first-letter{text-transform:uppercase}
+.meta,.localBadge,.sidefoot small,.bubble .who,.attachment,.brand small,.ringLabel{font-family:var(--font)}
+.sidebar{background:var(--sidebar);border-right-color:color-mix(in srgb,var(--border) 60%,transparent)}
+.brand b{font-weight:650;letter-spacing:-.02em}.brand small{font-size:11px;letter-spacing:0;color:var(--muted)}
+.mark{background:var(--surface);border-color:var(--border);border-radius:12px}
+.navGroup{border-radius:10px}.navGroup[open]{background:none}
+.navGroup summary{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}
+#nav button{font-size:0}#nav button span{font-size:13px}
+#nav button:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
+#nav button.active{background:color-mix(in srgb,var(--text) 9%,transparent);box-shadow:none;font-weight:600}
+.sidefoot{font-size:12px}.sidefoot small{font-size:11px}
+.dot.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--speaking) 22%,transparent)}
+main>header{border-bottom:0;margin-bottom:10px}
+h1{font-size:22px;font-weight:650;letter-spacing:-.03em}
+.localBadge{font-size:11px;letter-spacing:0;border-color:var(--border);background:transparent}
+.ringPanel{position:relative;height:224px}
+.ringPanel::before{content:"";position:absolute;left:50%;top:50%;width:380px;height:380px;transform:translate(-50%,-54%);background:radial-gradient(closest-side,color-mix(in srgb,var(--ring-state) 15%,transparent),transparent);pointer-events:none}
+.ringPanel[data-state=sleep]::before{display:none}
+.sageRing{position:relative;width:180px;height:180px}
+.ringLabel{position:relative;margin-top:2px;font-size:12px;font-weight:600;letter-spacing:.02em}
+.chatLog{height:calc(100vh - 410px)}
+.bubble{max-width:min(78%,72ch);line-height:1.65}
+.bubble.user{background:var(--bubble-user);border-color:transparent;border-radius:16px 16px 4px 16px}
+.bubble.assistant{max-width:min(100%,74ch);padding-left:4px}
+.bubble .who{font-size:12px;font-weight:600}
+.composer{border-radius:18px;border-color:var(--border);box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.composer:focus-within{border-color:color-mix(in srgb,var(--listening) 55%,var(--border))}
+.card,.formCard,.contextItem{background:var(--surface);border-color:var(--border);box-shadow:none;border-radius:12px}
+input,textarea,select{background:var(--input-bg);padding:10px 12px}
+input:focus,textarea:focus,select:focus{border-color:color-mix(in srgb,var(--listening) 60%,var(--border))}
+.primary{background:var(--text);border-color:var(--text);color:var(--button-text)}
+.primary:hover{filter:none;background:color-mix(in srgb,var(--text) 86%,var(--bg))}
+.softBtn,.iconBtn{background:transparent}
+.softBtn:hover,.iconBtn:hover{background:var(--surface-raised)}
+.pill,.badge{font-size:11px}
+.toast{box-shadow:0 12px 36px rgba(0,0,0,.4)}
+#agentDrawer{background:var(--sidebar)}
+.drawerHead{font-size:13px;font-weight:600;letter-spacing:0;color:var(--text)}
+.drawerSection{border-bottom-color:color-mix(in srgb,var(--border) 70%,transparent)}
