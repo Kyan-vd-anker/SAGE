@@ -38,7 +38,7 @@ The speaker's light ring is off from 23:00 until 08:00 local time; audio and ala
 
 Answers from the deep and reasoning models can take several seconds before the first word on a CPU. If nothing is ready after about a second, the speaker says one short canned line ("Let me look into that.", or "Let me think that through." for trade-off and maths questions; Dutch when you spoke Dutch) and the real answer follows as soon as it exists. Quick answers, one- and two-word replies, status questions and slash commands get no acknowledgement. It is a fixed line, not a model-written draft, so it can never contradict the answer and needs no extra model loaded.
 
-Limits: the speaker decides whether to keep listening from the first thing it says, so after an acknowledgement it does not keep the microphone open for a follow-up question in that reply; ask again, or press the button to approve a held request as before. It applies to the speaker only, not to the phone or dashboard chat. Set `SAGE_SPECULATIVE_ACK=0` to turn it off.
+Limits: the speaker decides whether to keep listening from the first thing it says, so after an acknowledgement it does not keep the microphone open for a follow-up question in that reply; ask again, or press the button to approve a held request as before. It applies to the speaker only, not to the phone or dashboard chat. It is **off by default**: set `SAGE_SPECULATIVE_ACK=1` to turn it on.
 
 ## Security
 1. **Only configured voice devices can talk to Sage.** Their addresses must be in `SAGE_ALLOWED_CLIENT_IPS`. With `SAGE_VOICE_SECRET` set,

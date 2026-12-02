@@ -16,7 +16,17 @@ def slow_converse(delay, stream=True, answer='Here is the answer. And more.', ou
     return fake
 
 
+class DefaultTests(unittest.TestCase):
+    def test_off_by_default(self):
+        self.assertFalse(config.SPECULATIVE_ACK)
+
+
 class PickTests(unittest.TestCase):
+    def setUp(self):
+        p = patch.object(config, 'SPECULATIVE_ACK', True)   # these test the wording, so switch the feature on
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_wording_follows_lane_and_language(self):
         deep = ack.pick('walk me through the wiring for the wearable', 'en')
         self.assertIn(deep, ack._LINES['deep']['en'])

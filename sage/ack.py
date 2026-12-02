@@ -5,7 +5,7 @@ word. If nothing is ready after ACK_DELAY seconds, converse_live() speaks one of
 and the real answer follows as soon as it exists. The line is canned (no model call): loading the fast model next to the
 deep one would slow the real answer down, and a drafted answer that the deep lane then contradicts would be worse than silence.
 
-SAGE_SPECULATIVE_ACK=0 turns it off; it applies to the speaker only (the streaming voice path), never to dashboard chat or the phone."""
+SAGE_SPECULATIVE_ACK=1 turns it on (it is off by default); it applies to the speaker only (the streaming voice path), never to dashboard chat or the phone."""
 from . import config, llm
 
 ACK_DELAY = 0.9          # seconds to wait for a first sentence before acknowledging
