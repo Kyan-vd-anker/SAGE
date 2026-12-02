@@ -256,7 +256,34 @@ def gate(trigger, pcm):
     except Exception as exc:
         _log('gate', exc)
         return 'ok'            # not sure: answer
-    return 'ok' if lang == 'en' and prob >= config.VOICE_LANG_MIN else 'language'
+    if not (lang == 'en' and prob >= config.VOICE_LANG_MIN):
+        return 'language'
+    from . import voiceprint
+    if voiceprint.enrolling():
+        return 'ok'            # learning the voice: take every English sentence
+    return 'ok' if voiceprint.matches(pcm) else 'voice'
+
+
+_LEARN = re.compile(r'\blearn\s+my\s+voice\b', re.I)
+
+
+def _enrolment_step(text, pcm):
+    """Handle \"learn my voice\" and the sentences that follow it. Returns what to say, or None when this is a normal request."""
+    from . import voiceprint
+    if not voiceprint.enrolling():
+        if not _LEARN.search(text or ''):
+            return None
+        voiceprint.start_enrollment()
+        return f'Okay. Say {voiceprint.SAMPLES} sentences, one at a time, in your normal voice.'
+    try:
+        left = voiceprint.add_sample(pcm)
+    except Exception as exc:
+        _log('enrol', exc)
+        voiceprint.cancel_enrollment()
+        return 'I could not learn your voice. Check that a voice model is set up.'
+    if left == 0:
+        return 'Got it. I will answer your voice from now on.'
+    return f'Sample {voiceprint.SAMPLES - left} of {voiceprint.SAMPLES}. Say another sentence.'
 
 
 def _best_allowed_language(info):
@@ -1204,6 +1231,13 @@ class Handler(BaseHTTPRequestHandler):
             if vu.looks_like_noise(text):
                 audit('ask', 'noise', ip, heard=text)
                 return self._send(204)
+            step = _enrolment_step(text, pcm)
+            if step is not None:
+                from . import voiceprint
+                headers = {'X-Sage-Heard': quote(text[:100]), 'X-Sage-Reply': quote(step[:100]), 'X-Sage-Lang': 'en',
+                           'X-Sage-Listen': '1' if voiceprint.enrolling() else '0'}
+                audit('ask', 'enrol', ip, reply=step)
+                return self._stream_speech(step, 'en', headers, ring=(origin == 'speaker'))
             heard_ms = int((time.time() - started) * 1000)
             live = None
             if origin == 'speaker' and config.VOICE_STREAM_REPLIES:

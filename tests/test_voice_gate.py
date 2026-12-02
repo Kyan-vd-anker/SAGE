@@ -1,7 +1,10 @@
 import unittest
 from unittest.mock import patch
 
-from sage import config, voice
+import tempfile
+from pathlib import Path
+
+from sage import config, db, voice, voiceprint
 
 PCM = bytes(32000)
 
@@ -40,6 +43,52 @@ class GateTests(unittest.TestCase):
         with patch.object(voice.db, 'execute') as write:
             voice.audit('ask', 'dropped_language', '10.0.0.5')
         self.assertEqual(write.call_args.args[1][4], '')       # the `heard` column
+
+
+class VoiceCheckAndEnrolmentTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        p = patch.multiple(config, DATA=root, DB_PATH=root / 'test.db')
+        p.start()
+        self.addCleanup(p.stop)
+        db.init()
+
+    def test_vad_request_from_another_voice_is_dropped_and_my_voice_passes(self):
+        with patch.object(voiceprint, 'embed', return_value=[1.0, 0.0]):
+            voiceprint.enroll([PCM])
+        with patch.object(voice, 'detect_language', return_value=('en', 0.9)):
+            with patch.object(voiceprint, 'embed', return_value=[0.0, 1.0]):
+                self.assertEqual(voice.gate('vad', PCM), 'voice')
+            with patch.object(voiceprint, 'embed', return_value=[1.0, 0.0]):
+                self.assertEqual(voice.gate('vad', PCM), 'ok')
+                self.assertEqual(voice.gate('wake', PCM), 'ok')
+
+    def test_enrolment_collects_five_samples_then_enrols(self):
+        with patch.object(voiceprint, 'embed', return_value=[1.0, 0.0]):
+            self.assertIn('5 sentences', voice._enrolment_step('Sage, learn my voice', PCM))
+            self.assertTrue(voiceprint.enrolling())
+            for n in range(1, 5):
+                self.assertIn(f'Sample {n} of 5', voice._enrolment_step('this is a sentence', PCM))
+            self.assertIn('Got it', voice._enrolment_step('another sentence', PCM))
+        self.assertFalse(voiceprint.enrolling())
+        self.assertTrue(voiceprint.enrolled())
+        self.assertIsNone(voice._enrolment_step('what time is it', PCM))      # normal talk goes to the assistant again
+
+    def test_enrolment_without_a_model_stops_cleanly(self):
+        with patch.object(voiceprint, 'embed', side_effect=RuntimeError('no model')):
+            voice._enrolment_step('learn my voice', PCM)
+            for _ in range(5):
+                reply = voice._enrolment_step('a sentence', PCM)
+        self.assertIn('could not learn', reply)
+        self.assertFalse(voiceprint.enrolling())
+
+    def test_dutch_is_never_stored_as_an_enrolment_sample(self):
+        with patch.object(voiceprint, 'embed', return_value=[1.0, 0.0]), patch.object(voice, 'detect_language', return_value=('nl', 0.9)):
+            voiceprint.start_enrollment()
+            self.assertEqual(voice.gate('vad', PCM), 'language')
+            self.assertEqual(voiceprint.samples_left(), 5)
 
 
 if __name__ == '__main__':

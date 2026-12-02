@@ -6,7 +6,7 @@ import json
 import math
 import sys
 
-from . import config
+from . import config, db, memory
 
 SAMPLES = 5
 _session = None
@@ -73,6 +73,50 @@ def enroll(samples):
     _path().write_text(json.dumps(mean), encoding='utf-8')
 
 
+def _samples_dir():
+    return config.DATA / 'voiceprint-samples'
+
+
+def samples_left():
+    value = memory._setting('voiceprint_enroll_left', '')
+    return int(value) if value.isdigit() else 0
+
+
+def enrolling():
+    return samples_left() > 0
+
+
+def start_enrollment(count=SAMPLES):
+    """The next `count` things said (in English) become voiceprint samples instead of questions for Sage."""
+    for old in _samples_dir().glob('*.pcm') if _samples_dir().exists() else []:
+        old.unlink()
+    _samples_dir().mkdir(parents=True, exist_ok=True)
+    memory._set_setting('voiceprint_enroll_left', str(int(count)))
+
+
+def cancel_enrollment():
+    memory._set_setting('voiceprint_enroll_left', '0')
+    for old in _samples_dir().glob('*.pcm') if _samples_dir().exists() else []:
+        old.unlink()
+
+
+def add_sample(pcm):
+    """Keep one sentence; returns how many are still needed. The last one builds and saves the voiceprint."""
+    left = samples_left()
+    if left <= 0:
+        raise ValueError('Not enrolling')
+    _samples_dir().mkdir(parents=True, exist_ok=True)
+    (_samples_dir() / f'{left}.pcm').write_bytes(pcm)
+    left -= 1
+    memory._set_setting('voiceprint_enroll_left', str(left))
+    if left == 0:
+        try:
+            enroll([path.read_bytes() for path in sorted(_samples_dir().glob('*.pcm'))])
+        finally:
+            cancel_enrollment()
+    return left
+
+
 def score(pcm):
     """Cosine similarity to the enrolled voice, or None when it cannot be told (not enrolled, no model, error)."""
     try:
@@ -85,3 +129,12 @@ def score(pcm):
 def matches(pcm):
     value = score(pcm)
     return value is None or value >= config.VOICEPRINT_MIN
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['enroll']:
+        db.init()
+        start_enrollment()
+        print(f'Enrolling: now say {SAMPLES} sentences to the speaker (start the first with the wake word), one at a time.')
+    else:
+        print('usage: python -m sage.voiceprint enroll')
