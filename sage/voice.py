@@ -433,6 +433,8 @@ def _on_event(event, nag):
         else:
             announce(_WORDS['reminder'][lang].format(t=title or '...'), 'reminder', lang, listen=True)
         nag[data.get('id')] = [0, time.time(), data.get('kind') or 'reminder', title, lang]
+    elif kind == 'offer.ready' and data.get('important'):
+        announce(str(event.get('title') or ''), 'say', 'en')
     elif kind == 'brief.ready' and str(event.get('title', '')).startswith('Your morning brief'):
         text = (data.get('text') or '').strip()
         if text:
