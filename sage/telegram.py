@@ -480,6 +480,14 @@ def _heard_on_speaker(category):
         return False
 
 
+def _event_message(event):
+    """The Telegram text for an event. A brief carries its whole text in the event data, so send that and not just its first line."""
+    data=event.get('data') if isinstance(event.get('data'),dict) else {}
+    if event.get('kind')=='brief.ready' and str(data.get('text') or '').strip(): return str(data['text']).strip()
+    message=str(event.get('title') or 'Sage update'); body=str(event.get('body') or '').strip()
+    return message+'\n'+body if body else message
+
+
 def _notify_events():
     global _last_error
     saved=_setting('telegram_event_cursor'); since=int(saved) if saved.isdigit() else events.cursor()
@@ -493,8 +501,7 @@ def _notify_events():
                 should=should and category is not None
                 chat_id=_setting('telegram_chat_id')
                 if should and chat_id and _enabled(category) and not _heard_on_speaker(category):
-                    message=str(event.get('title') or 'Sage update'); body=str(event.get('body') or '').strip()
-                    if body: message+='\n'+body
+                    message=_event_message(event)
                     try: _send(chat_id,message[:3800]); _last_error=''
                     except TelegramError as exc: _last_error=str(exc); since=int(event['id'])-1; break
                 _save_setting('telegram_event_cursor',since)

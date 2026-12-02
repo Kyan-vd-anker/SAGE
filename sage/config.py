@@ -124,6 +124,7 @@ DISABLED_MODULES = {item.strip().lower() for item in os.getenv("SAGE_DISABLE_MOD
 OCTOPRINT_URL = os.getenv("SAGE_OCTOPRINT_URL", "").strip()
 OCTOPRINT_API_KEY = os.getenv("SAGE_OCTOPRINT_API_KEY", "").strip()
 OCTOPRINT_STORAGE = os.getenv("SAGE_OCTOPRINT_STORAGE", "local").strip().lower()
+BRIEF_LOCATION = os.getenv("SAGE_BRIEF_LOCATION", "").strip()    # "lat,lon" or a place name: adds today's weather (Open-Meteo) to the daily brief; off while empty
 FILE_SEARCH_ROOTS = os.getenv("SAGE_FILE_SEARCH_ROOTS", "")
 ALLOWED_CLIENT_IPS = {item.strip() for item in os.getenv("SAGE_ALLOWED_CLIENT_IPS", "").split(",") if item.strip()}
 

@@ -112,6 +112,13 @@ def build_brief(now=None):
     hello = 'Good morning' if hour < 12 else 'Good afternoon' if hour < 18 else 'Good evening'
     lines = [f"{hello}{', ' + name if name else ''}. Here is your brief for {now.strftime('%A %d %B')}."]
     try:
+        from . import weather
+        forecast = weather.brief_line(now)
+        if forecast:
+            lines.append('\n' + forecast)
+    except Exception:
+        pass
+    try:
         from . import outlook
         today = [e for e in outlook.upcoming(1) if not e.get('cancelled')]
         if today:
@@ -148,6 +155,14 @@ def build_brief(now=None):
     overdue = db.rows("SELECT title FROM tasks WHERE status!='done' AND due_date IS NOT NULL AND due_date!='' AND due_date<? LIMIT 4", (now.date().isoformat(),))
     if overdue:
         lines.append('\nOverdue: ' + '; '.join(t['title'] for t in overdue))
+    try:
+        from . import modules
+        extra = modules.brief_lines(now)      # sections added by modules (for example the 3D printer)
+        if extra:
+            lines.append('')
+            lines.extend(extra)
+    except Exception:
+        pass
     return '\n'.join(lines)
 
 
