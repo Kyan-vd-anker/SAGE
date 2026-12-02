@@ -27,12 +27,12 @@ class PickTests(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
-    def test_wording_follows_lane_and_language(self):
+    def test_wording_follows_the_lane(self):
         deep = ack.pick('walk me through the wiring for the wearable', 'en')
         self.assertIn(deep, ack._LINES['deep']['en'])
         reasoning = ack.pick('talk through the trade-offs of this design', 'en')
         self.assertIn(reasoning, ack._LINES['reasoning']['en'])
-        self.assertIn(ack.pick('talk through the trade-offs of this design', 'nl'), ack._LINES['reasoning']['nl'])
+        self.assertIn(ack.pick('talk through the trade-offs of this design', 'nl'), ack._LINES['reasoning']['en'])      # always English now
 
     def test_short_requests_slash_commands_and_the_flag_get_nothing(self):
         self.assertIsNone(ack.pick('thanks', 'en'))

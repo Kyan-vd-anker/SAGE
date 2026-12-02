@@ -23,7 +23,7 @@ Everything is plain HTTP on its own port (SAGE_VOICE_PORT, default 8002). Audio 
                                for a button press, long cancels it. 204 when nothing is waiting.
     POST /api/voice/ring       {"state": "listening"|"idle"|"muted"|"error"}  what the device is doing right now
                                (shown as the light ring on the wall display).
-    POST /api/voice/say        {"text": "...", "lang": "nl"}  make the speaker say something.
+    POST /api/voice/say        {"text": "..."}  make the speaker say something.
     POST /api/voice/presence   {"node": "...", "rssi": -60|null}  authenticated BLE receiver heartbeat/sighting.
     GET  /api/voice/status     engines, sleep mode, device online.
     GET  /phone                the Talk page for the iPhone (needs HTTPS: Tailscale Serve).
@@ -390,7 +390,7 @@ def tts_engines():
 
 def tts(text, lang='en'):
     """Text -> 16 kHz mono s16le PCM using the first engine that works (Piper, espeak-ng, Windows speech)."""
-    lang = lang if lang in ('nl', 'en') else (config.VOICE_LANGS or ['en'])[0]
+    lang = 'en'
     errors = []
     for name, engine in ENGINES:
         try:
@@ -410,10 +410,10 @@ _ann = []
 _ann_seq = 0
 
 _WORDS = {
-    'timer': {'en': 'Your timer is done: {t}.', 'nl': 'Je timer is af: {t}.'},
-    'reminder': {'en': 'Reminder: {t}.', 'nl': 'Herinnering: {t}.'},
-    'alarm': {'en': 'Alarm: {t}.', 'nl': 'Wekker: {t}.'},
-    'wake': {'en': 'Good morning. Time to wake up.', 'nl': 'Goedemorgen. Tijd om op te staan.'},
+    'timer': {'en': 'Your timer is done: {t}.'},
+    'reminder': {'en': 'Reminder: {t}.'},
+    'alarm': {'en': 'Alarm: {t}.'},
+    'wake': {'en': 'Good morning. Time to wake up.'},
 }
 URGENT = ('alarm', 'timer', 'presence', 'ack')  # acknowledgements and safety-critical alerts play during sleep
 
@@ -552,20 +552,19 @@ def _announcer():
 # ------------------------------------------------------------------ spoken commands (no model needed)
 
 _T = {
-    'sleep': {'en': "Goodnight. I'll stay quiet except for alarms and timers.", 'nl': 'Goedenacht. Ik blijf stil, behalve voor wekkers en timers.'},
-    'wake': {'en': 'Good morning.', 'nl': 'Goedemorgen.'},
-    'nothing': {'en': 'Nothing needs you right now.', 'nl': 'Er wacht niets op je.'},
-    'approvals': {'en': '{n} tool request{s} waiting for your approval: {names}.', 'nl': 'Wacht op je goedkeuring ({n}): {names}.'},
-    'overdue': {'en': '{n} overdue task{s}: {names}.', 'nl': 'Te laat ({n}): {names}.'},
-    'ringing': {'en': 'Ringing now: {names}.', 'nl': 'Gaat nu af: {names}.'},
-    'no_timers': {'en': 'You have no active timers or reminders.', 'nl': 'Je hebt geen actieve timers of herinneringen.'},
-    'in': {'en': '{t} in {d}', 'nl': '{t} over {d}'},
-    'recap': {'en': 'Since earlier: {items}.', 'nl': 'Sinds eerder: {items}.'},
-    'no_recap': {'en': 'Nothing notable has happened.', 'nl': 'Er is niets bijzonders gebeurd.'},
-    'backup': {'en': 'The latest backup event: {t}.', 'nl': 'De laatste back-up: {t}.'},
-    'no_backup': {'en': "I can't find a recent backup event.", 'nl': 'Ik kan geen recente back-up vinden.'},
-    'audit': {'en': 'In the last 24 hours the speaker made {requests} requests. {held} were held for approval and {logins} logins were refused.',
-              'nl': 'In de afgelopen 24 uur deed de speaker {requests} verzoeken. {held} werden vastgehouden voor goedkeuring en {logins} logins werden geweigerd.'},
+    'sleep': {'en': "Goodnight. I'll stay quiet except for alarms and timers."},
+    'wake': {'en': 'Good morning.'},
+    'nothing': {'en': 'Nothing needs you right now.'},
+    'approvals': {'en': '{n} tool request{s} waiting for your approval: {names}.'},
+    'overdue': {'en': '{n} overdue task{s}: {names}.'},
+    'ringing': {'en': 'Ringing now: {names}.'},
+    'no_timers': {'en': 'You have no active timers or reminders.'},
+    'in': {'en': '{t} in {d}'},
+    'recap': {'en': 'Since earlier: {items}.'},
+    'no_recap': {'en': 'Nothing notable has happened.'},
+    'backup': {'en': 'The latest backup event: {t}.'},
+    'no_backup': {'en': "I can't find a recent backup event."},
+    'audit': {'en': 'In the last 24 hours the speaker made {requests} requests. {held} were held for approval and {logins} logins were refused.'},
 }
 
 
@@ -661,7 +660,7 @@ def _status_audit(lang):
 
 def intent_reply(intent, lang):
     """Answer a spoken command from Sage's own records. Returns the text to speak."""
-    lang = lang if lang in ('nl', 'en') else 'en'
+    lang = 'en'
     if intent == 'sleep':
         set_sleep(True)
         return _T['sleep'][lang]
@@ -681,11 +680,9 @@ def intent_reply(intent, lang):
 _buttons = {'speaker': {'id': None, 'tool': '', 'expires': 0.0}, 'phone': {'id': None, 'tool': '', 'expires': 0.0}}
 _button_lock = threading.Lock()
 _BUTTON_TEXT = {
-    'button': {'en': 'I need your okay to {tool}. Press the button to allow it, or hold it to cancel.',
-               'nl': 'Ik heb je akkoord nodig om {tool}. Druk op de knop om toe te staan, of houd ingedrukt om te annuleren.'},
-    'phone_button': {'en': 'I need your okay to {tool}. Approve it on the Sage page or the dashboard.',
-                     'nl': 'Ik heb je akkoord nodig om {tool}. Keur het goed op de Sage-pagina of het dashboard.'},
-    'dashboard': {'en': '{tool} needs your approval on the dashboard.', 'nl': '{tool} heeft je goedkeuring nodig op het dashboard.'},
+    'button': {'en': 'I need your okay to {tool}. Press the button to allow it, or hold it to cancel.'},
+    'phone_button': {'en': 'I need your okay to {tool}. Approve it on the Sage page or the dashboard.'},
+    'dashboard': {'en': '{tool} needs your approval on the dashboard.'},
 }
 
 
@@ -702,7 +699,7 @@ def _approval_reply(rows, lang, origin='speaker'):
     """Replace the model's wording when voice asked for something that needs approval. Returns the text to speak.
     A button approval only works for the device that asked: the speaker's button never approves a phone request."""
     from . import tools
-    lang = lang if lang in ('nl', 'en') else 'en'
+    lang = 'en'
     row = rows[-1]
     pretty = row['tool_name'].replace('_', ' ')
     if tools.base_permission(row['tool_name']) == 'safe':               # only held back because it came by voice
@@ -1145,7 +1142,7 @@ class Handler(BaseHTTPRequestHandler):
                 text = str(data.get('text', '')).strip()
                 if not text:
                     return self._json({'error': 'text is required'}, 400)
-                lang = data.get('lang') if data.get('lang') in ('nl', 'en') else None
+                lang = None
                 audit('say', 'queued', ip, reply=text)
                 return self._json({'queued': announce(text, 'say', lang, listen=bool(data.get('listen')))})
             if path == '/api/voice/presence':
@@ -1227,7 +1224,7 @@ class Handler(BaseHTTPRequestHandler):
                 _set_error()
                 audit('ask', 'error', ip, detail='speech recognition: ' + str(exc))
                 events.publish('voice.failed', 'Speech recognition failed', str(exc)[:200], 'warning')
-                return self._spoken_error('Sorry, I could not recognise speech. Check the Sage voice setup.', 'Sorry, ik kon je niet verstaan.', config.VOICE_DEFAULT_LANG)
+                return self._spoken_error('Sorry, I could not recognise speech. Check the Sage voice setup.')
             if vu.looks_like_noise(text):
                 audit('ask', 'noise', ip, heard=text)
                 return self._send(204)
@@ -1306,16 +1303,16 @@ class Handler(BaseHTTPRequestHandler):
         text = str(data.get('text', '')).strip()
         if not text:
             return self._json({'error': 'text is required'}, 400)
-        lang = data.get('lang') if data.get('lang') in ('nl', 'en') else vu.guess_lang(text, config.VOICE_DEFAULT_LANG)
+        lang = 'en'
         if vu.looks_like_noise(text):
             return self._json({'heard': text, 'reply': '', 'lang': lang, 'listen': False, 'asleep': _asleep, 'button': False, 'outcome': 'noise'})
         spoken, reply_lang, outcome, listen = converse(text[:2000], lang, who, 'phone')
         return self._json({'heard': text, 'reply': spoken, 'lang': reply_lang, 'listen': bool(listen), 'asleep': _asleep,
                            'button': _button_pending('phone'), 'outcome': outcome})
 
-    def _spoken_error(self, english, dutch, lang):
+    def _spoken_error(self, english):
         try:
-            return self._stream_speech(dutch if lang == 'nl' else english, lang, {'X-Sage-Listen': '0'})
+            return self._stream_speech(english, 'en', {'X-Sage-Listen': '0'})
         except Exception:
             return self._send(500, b'{"error":"voice failure"}')
 
@@ -1370,7 +1367,7 @@ def _cli(argv):
     parser = argparse.ArgumentParser(prog='python -m sage.voice')
     parser.add_argument('--check', action='store_true', help='show which engines are available')
     parser.add_argument('--say', help='synthesise this text to data/voice-test.wav')
-    parser.add_argument('--lang', default='en', choices=['en', 'nl'])
+    parser.add_argument('--lang', default='en', choices=['en'])
     parser.add_argument('--wav', help='transcribe this WAV file')
     args = parser.parse_args(argv)
     if args.say:

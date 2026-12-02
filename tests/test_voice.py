@@ -16,10 +16,10 @@ class VoiceUtilTests(unittest.TestCase):
         self.assertIn('Buy the parts.', out)
         self.assertTrue(out.endswith('I put the code in the chat.'))
 
-    def test_speech_text_dutch_note_and_times(self):
-        out = v.speech_text('Vergadering om 07:30\n```x```', lang='nl')
+    def test_speech_text_code_note_and_times(self):
+        out = v.speech_text('Meeting at 07:30\n```x```')
         self.assertIn('7:30', out)
-        self.assertTrue(out.endswith('De code staat in de chat.'))
+        self.assertTrue(out.endswith('I put the code in the chat.'))
 
     def test_speech_text_truncates_on_sentence(self):
         text = ' '.join(f'Sentence number {i} is here.' for i in range(60))
@@ -34,9 +34,8 @@ class VoiceUtilTests(unittest.TestCase):
         self.assertTrue(all(len(c) <= 80 for c in chunks))
 
     def test_guess_lang(self):
-        self.assertEqual(v.guess_lang('Ik heb een afspraak vandaag met de dokter'), 'nl')
+        self.assertEqual(v.guess_lang('Ik heb een afspraak vandaag met de dokter'), 'en')      # the voice path is English only
         self.assertEqual(v.guess_lang('What is the weather like today'), 'en')
-        self.assertEqual(v.guess_lang('Sage', default='nl'), 'nl')
 
     def test_noise_filter(self):
         self.assertTrue(v.looks_like_noise('Thanks for watching!'))

@@ -100,19 +100,11 @@ def seconds(pcm, rate=RATE):
 
 # ------------------------------------------------------------------ language
 
-_NL = set('de het een ik je jij u niet dat van voor met te zijn maar ook nog wat hoe kan wil heb hebt dit er naar om bij als dan wel geen mijn jouw vandaag morgen goedemorgen herinner herinnering wekker alsjeblieft bedankt hallo hoi gaat goed prima'.split())
 _EN = set('the a an and are to of in for you your i it that this with on be not have will can what how today tomorrow reminder alarm please thanks hello hi good morning'.split())
 
 
 def guess_lang(text, default='en'):
-    words = re.findall(r"[a-zà-ÿ']+", text.lower())
-    nl = sum(1 for w in words if w in _NL)
-    en = sum(1 for w in words if w in _EN)
-    if nl > en:
-        return 'nl'
-    if en > nl:
-        return 'en'
-    return default
+    return 'en'      # the voice path is English only
 
 
 _JUNK = re.compile(r"thanks? for watching|thank you for watching|subtitles? by|ondertitel|amara\.org|bedankt voor het kijken|untertitel|^\W*(?:you|bye|uh|um|hmm+)\W*$", re.I)
@@ -125,8 +117,8 @@ def looks_like_noise(text):
 
 # ------------------------------------------------------------------ text for speech
 
-_CODE_NOTE = {'en': 'I put the code in the chat.', 'nl': 'De code staat in de chat.'}
-_MORE_NOTE = {'en': 'The rest is in the chat.', 'nl': 'De rest staat in de chat.'}
+_CODE_NOTE = {'en': 'I put the code in the chat.'}
+_MORE_NOTE = {'en': 'The rest is in the chat.'}
 
 
 def speech_text(text, lang='en', max_chars=700):

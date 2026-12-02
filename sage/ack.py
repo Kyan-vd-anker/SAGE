@@ -12,10 +12,8 @@ ACK_DELAY = 0.9          # seconds to wait for a first sentence before acknowled
 MIN_WORDS = 3            # one-word replies ("thanks", "yes") are answered at once
 
 _LINES = {
-    'deep': {'en': ('Let me look into that.', 'One moment, working on it.', 'Okay, give me a second.'),
-             'nl': ('Momentje, ik kijk ernaar.', 'Ik ben ermee bezig.', 'Even geduld, ik werk eraan.')},
-    'reasoning': {'en': ('Let me think that through.', 'Good question, thinking it over.', 'Give me a moment to think.'),
-                  'nl': ('Laat me even nadenken.', 'Goede vraag, ik denk erover na.', 'Een momentje, ik denk even na.')},
+    'deep': {'en': ('Let me look into that.', 'One moment, working on it.', 'Okay, give me a second.')},
+    'reasoning': {'en': ('Let me think that through.', 'Good question, thinking it over.', 'Give me a moment to think.')},
 }
 
 
@@ -34,5 +32,5 @@ def pick(text, lang='en'):
     options = _LINES.get(lane(text))
     if not options:
         return None
-    lines = options.get('nl' if lang == 'nl' else 'en')
+    lines = options['en']
     return lines[sum(map(ord, text)) % len(lines)]
