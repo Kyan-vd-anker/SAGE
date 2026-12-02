@@ -1,6 +1,8 @@
 """Evals: a fixed set of questions with known answers, so every change to Sage's memory can be measured instead of guessed at.
 
     python -m sage.evals run                 fixture suite (evals/cases.json) in a throw-away database: deterministic, no model, a few seconds
+    python -m sage.evals run --suite routing which lane (fast/deep/reasoning) each prompt in evals/routing.json is sent to: deterministic, no model
+    python -m sage.evals run --suite routing --live   also run each prompt through its lane's model and time it (needs Ollama)
     python -m sage.evals run --suite live    your own questions (data/evals/live.json) against your real memory and library
     python -m sage.evals run --answers       also ask the local model the "answer" cases (slow; needs Ollama)
     python -m sage.evals tune [--apply]      search the retrieval weights (entity bonus, importance, recency, feedback) for a better MRR
@@ -31,6 +33,7 @@ from pathlib import Path
 from . import config, db, entities, memory, userprofile
 
 CASES_FILE = Path(config.ROOT) / 'evals' / 'cases.json'
+ROUTING_FILE = Path(config.ROOT) / 'evals' / 'routing.json'
 GRID = {'entity': (0.15, 0.30, 0.45), 'importance': (0.02, 0.04, 0.08), 'recency': (0.0, 0.08, 0.16), 'feedback': (0.0, 0.03, 0.06)}
 _PATCHED = ('DATA', 'DB_PATH', 'VAULT', 'WORKSPACE', 'LIBRARY_ROOTS', 'REPO_ROOTS', 'CHRONICLE_ENABLED', 'LIBRARY_ENABLED')
 
@@ -190,17 +193,71 @@ def summarise(results):
             'mrr': round(mrr, 4) if mrr is not None else None, 'by_tag': {t: f'{a}/{b}' for t, (a, b) in sorted(by_tag.items())}}
 
 
+# ------------------------------------------------------------------ routing
+
+LANES = ('fast', 'deep', 'reasoning')
+
+
+def run_routing_case(case, live=False):
+    """Grade llm.lane_for_request: {'text', 'expect', 'use_tools'}. With live=True, also time the lane's model on the prompt."""
+    from . import llm
+    out = {'id': case['id'], 'type': 'routing', 'tags': case.get('tags', []), 'pass': False, 'rank': None, 'note': '', 'skipped': False,
+           'expected': case['expect']}
+    try:
+        got = llm.lane_for_request(case['text'], bool(case.get('use_tools')))
+        out['got'] = got
+        out['pass'] = got == case['expect']
+        out['note'] = '' if out['pass'] else f"routed to {got}, wanted {case['expect']}: {case['text'][:60]}"
+        if live:
+            model = {'fast': llm.MODEL, 'deep': llm.CODING_MODEL, 'reasoning': llm.REASONING_MODEL}[got]
+            started = time.monotonic()
+            try:
+                reply = llm.chat([{'role': 'system', 'content': 'Answer in one short sentence.'}, {'role': 'user', 'content': case['text'][:400]}],
+                                 timeout=180, max_tokens=80, model=model)
+                out['live_ok'] = bool(str(reply).strip())
+            except Exception as exc:
+                out['live_ok'] = False
+                out['live_error'] = str(exc)[:100]
+            out['live_ms'] = int((time.monotonic() - started) * 1000)
+            out['live_model'] = model
+    except Exception as exc:
+        out['note'] = f'error: {exc}'[:160]
+    return out
+
+
+def routing_report(results):
+    """-> {'accuracy', 'confusion': {expected: {got: n}}, 'live': {lane: {'n', 'ok', 'avg_ms'}}}"""
+    scored = [r for r in results if 'got' in r]
+    confusion = {e: {g: 0 for g in LANES} for e in LANES}
+    for r in scored:
+        confusion.setdefault(r['expected'], {g: 0 for g in LANES})[r['got']] += 1
+    live = {}
+    for r in scored:
+        if 'live_ms' in r:
+            item = live.setdefault(r['got'], {'n': 0, 'ok': 0, 'ms': 0})
+            item['n'] += 1
+            item['ok'] += 1 if r.get('live_ok') else 0
+            item['ms'] += r['live_ms']
+    return {'accuracy': round(sum(1 for r in scored if r['pass']) / len(scored), 4) if scored else None, 'confusion': confusion,
+            'live': {lane: {'n': v['n'], 'ok': v['ok'], 'avg_ms': v['ms'] // v['n']} for lane, v in live.items()}}
+
+
 def load_suite(name):
-    path = CASES_FILE if name == 'fixture' else live_file()
+    path = CASES_FILE if name == 'fixture' else ROUTING_FILE if name == 'routing' else live_file()
     if not path.exists():
         raise SystemExit(f'No case file at {path}' + ('' if name == 'fixture' else ' (copy evals/live.example.json there and edit it)'))
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def run_suite(name='fixture', answers=False, tag=None, semantic=False, store=True):
+def run_suite(name='fixture', answers=False, tag=None, semantic=False, store=True, live=False):
     """Run one suite. -> {'suite', 'summary', 'results', 'regressions', 'fixed'}"""
     data = load_suite(name)
     cases = [c for c in data['cases'] if not tag or tag in c.get('tags', [])]
+    if name == 'routing':
+        run = _finish(name, data, [run_routing_case(c, live) for c in cases], store=store)
+        run['routing'] = routing_report(run['results'])
+        run['min_accuracy'] = data.get('min_accuracy')
+        return run
     if name == 'fixture':
         with sandbox(semantic) as root:
             load_fixture(data.get('fixture', {}), root)
@@ -297,7 +354,15 @@ def _print_run(run):
         print(f'  {tag:<14}{value}')
     for r in run['results']:
         if not r['pass'] and not r['skipped']:
-            print(f"  FAIL {r['id']}: {r['note']}")
+            print(f"  FAIL {r['id']}: {r['note']}" + ('  [known gap]' if 'known-gap' in r['tags'] else ''))
+    if 'routing' in run:
+        info = run['routing']
+        print(f"  accuracy {info['accuracy']}" + (f" (bar {run['min_accuracy']})" if run.get('min_accuracy') is not None else ''))
+        print('  expected \\ routed   ' + '  '.join(f'{g:>9}' for g in LANES))
+        for e in LANES:
+            print(f'  {e:<18}' + '  '.join(f"{info['confusion'][e][g]:>9}" for g in LANES))
+        for lane, v in info['live'].items():
+            print(f"  live {lane:<10} {v['ok']}/{v['n']} replied, avg {v['avg_ms']} ms")
     if run['regressions']:
         print('  REGRESSIONS since the last run: ' + ', '.join(run['regressions']))
     if run['fixed']:
@@ -308,7 +373,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog='python -m sage.evals', description="Measure Sage's memory and retrieval.")
     sub = parser.add_subparsers(dest='command', required=True)
     run = sub.add_parser('run')
-    run.add_argument('--suite', choices=('fixture', 'live', 'all'), default='fixture')
+    run.add_argument('--suite', choices=('fixture', 'routing', 'live', 'all'), default='fixture')
+    run.add_argument('--live', action='store_true', help='routing suite: also run each prompt through its lane model and time it (needs Ollama)')
     run.add_argument('--answers', action='store_true', help='also ask the local model the answer cases')
     run.add_argument('--semantic', action='store_true', help='use the Ollama embedding model (needs Ollama running)')
     run.add_argument('--tag')
@@ -321,10 +387,14 @@ def main(argv=None):
     db.init()
     if args.command == 'run':
         failed = False
-        for name in (('fixture', 'live') if args.suite == 'all' else (args.suite,)):
-            run_result = run_suite(name, answers=args.answers, tag=args.tag, semantic=args.semantic)
+        for name in (('fixture', 'routing', 'live') if args.suite == 'all' else (args.suite,)):
+            run_result = run_suite(name, answers=args.answers, tag=args.tag, semantic=args.semantic, live=args.live)
             _print_run(run_result)
-            failed = failed or run_result['summary']['passed'] < run_result['summary']['total']
+            if name == 'routing':   # known-gap cases are tracked, not failures: the bar is the accuracy recorded in the case file
+                bar = run_result.get('min_accuracy')
+                failed = failed or (bar is not None and (run_result['routing']['accuracy'] or 0) < bar)
+            else:
+                failed = failed or run_result['summary']['passed'] < run_result['summary']['total']
         return 1 if failed else 0
     if args.command == 'tune':
         print(json.dumps(tune(args.suite, apply=args.apply), indent=2))

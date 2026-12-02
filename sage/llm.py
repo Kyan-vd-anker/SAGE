@@ -450,27 +450,32 @@ def _reuse_estimate(row):
     return round(max(0.0, min(1.0, 1 - row[6] / (row[7] / 3.3))), 2)
 
 
-def model_for_request(text, use_tools=False):
+def lane_for_request(text, use_tools=False):
     """Pick the lane. The fast lane (MODEL) answers greetings, simple questions, clarifications and confirmations.
-    The deep lane (CODING_MODEL) takes code, tool calls and long input. Math, physics and trade-off talk goes to REASONING_MODEL."""
+    The deep lane (CODING_MODEL) takes code, tool calls and long input. Math, physics and trade-off talk goes to REASONING_MODEL.
+    Returns the lane name ('fast', 'deep', 'reasoning') so evals can grade routing even when two lanes share a model."""
     text = str(text or '')
     direct_coding_terms = r'\b(?:code|coding|programming|source code|debugging|debug|refactor(?:ing)?|software development|codebase|pull request|unit test)\b'
     code_artifacts = r'\b(?:script|program|function|class|method|plugin|website|web app|app|application|api endpoint|snippet)\b'
     coding_actions = r'\b(?:write|create|build|generate|implement|fix|edit|change|review|explain|optimi[sz]e|test)\b'
     language = r'\b(?:python|javascript|typescript|html|css|java|rust|golang|sql|c\+\+|c#)\b'
     if re.search(direct_coding_terms, text, re.IGNORECASE):
-        return CODING_MODEL
+        return 'deep'
     if re.search(code_artifacts, text, re.IGNORECASE) and (
         re.search(coding_actions, text, re.IGNORECASE)
         or re.search(language, text, re.IGNORECASE)
     ):
-        return CODING_MODEL
+        return 'deep'
     reasoning_terms = r'\b(?:equations?|math(?:ematics)?|algebra|calculus|formulas?|calculate|compute|derive|solve for|physics problem|brainstorm(?:ing)?|spar(?:ring)?|talk(?:ing)? through|think(?:ing)? through|reason(?:ing)? through|help me (?:think|reason)|challenge my (?:thinking|assumptions)|trade-?offs|pros and cons|discuss(?:ing)? (?:the |this )?(?:problem|issue)|talk about (?:the |this )?problem|work(?:ing)? through (?:the |this )?problem)\b'
     if re.search(reasoning_terms, text, re.IGNORECASE):
-        return REASONING_MODEL
+        return 'reasoning'
     if use_tools or len(text) > ROUTER_LONG_INPUT_CHARS:
-        return CODING_MODEL
-    return MODEL
+        return 'deep'
+    return 'fast'
+
+
+def model_for_request(text, use_tools=False):
+    return {'fast': MODEL, 'deep': CODING_MODEL, 'reasoning': REASONING_MODEL}[lane_for_request(text, use_tools)]
 
 
 def _background_request(messages, max_tokens, timeout, model):
