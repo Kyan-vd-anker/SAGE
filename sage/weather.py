@@ -60,7 +60,7 @@ def location(text=None):
 
 
 def brief_line(now=None):
-    """One line like 'Weather in Amsterdam: partly cloudy, 8-14 C, 40% chance of rain.' or None."""
+    """One line like 'Weather in Amsterdam: partly cloudy, 8 to 14 degrees, 40% chance of rain.' or None."""
     if not str(config.BRIEF_LOCATION or '').strip() or not config.WEB_SEARCH_ENABLED:
         return None
     try:
@@ -75,7 +75,8 @@ def brief_line(now=None):
         low, high = float(daily['temperature_2m_min'][0]), float(daily['temperature_2m_max'][0])
         words = _WMO.get(int(daily['weather_code'][0]), 'mixed weather')
         rain = daily.get('precipitation_probability_max', [None])[0]
-        text = f'{words}, {low:.0f}-{high:.0f} C' if round(low) != round(high) else f'{words}, {high:.0f} C'
+        lo, hi = round(low), round(high)
+        text = f'{words}, {lo} to {hi} degrees' if lo != hi else f'{words}, {hi} degrees'   # spelled out so it reads well aloud and survives a negative low
         if isinstance(rain, (int, float)) and rain >= 20:
             text += f', {rain:.0f}% chance of rain'
         return f"Weather{' in ' + label if label else ''}: {text}."

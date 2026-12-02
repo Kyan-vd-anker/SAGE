@@ -44,11 +44,16 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(_changelog_version(), config.VERSION,
                          'CHANGELOG.md top release must equal VERSION. Release with scripts/publish-release.ps1; do not edit either by hand.')
 
-    def test_latest_tag_matches_version(self):
+    def test_latest_tag_is_not_ahead_of_version(self):
         tag = _latest_tag()
         if tag is None:
             self.skipTest('no git checkout or no release tags (release zip or shallow clone)')
-        self.assertEqual(tag, config.VERSION, 'latest vX.Y.Z tag must equal VERSION')
+        as_tuple = lambda v: tuple(int(x) for x in v.split('.'))
+        if as_tuple(tag) > as_tuple(config.VERSION):
+            self.fail(f'tag v{tag} is newer than VERSION {config.VERSION}: VERSION is stale')
+        if as_tuple(tag) < as_tuple(config.VERSION):
+            # publish-release.ps1 tags in a separate clone and then writes VERSION here, so the tag only arrives on the next fetch
+            self.skipTest(f'VERSION {config.VERSION} is ahead of the newest local tag v{tag}: run `git fetch --tags`')
 
     def test_no_hardcoded_release_number_in_sources(self):
         pattern = re.compile(re.escape(config.VERSION))

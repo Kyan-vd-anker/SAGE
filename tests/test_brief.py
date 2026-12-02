@@ -39,7 +39,7 @@ class WeatherTests(BriefBase):
         urls = []
         with patch.object(config, 'BRIEF_LOCATION', '52.37,4.90'), patch.object(weather, '_get', side_effect=lambda url: urls.append(url) or FORECAST):
             line = weather.brief_line()
-        self.assertEqual(line, 'Weather: partly cloudy, 8-14 C, 40% chance of rain.')
+        self.assertEqual(line, 'Weather: partly cloudy, 8 to 14 degrees, 40% chance of rain.')
         self.assertEqual(len(urls), 1)
         self.assertIn('latitude=52.3700', urls[0])
 
@@ -63,10 +63,18 @@ class WeatherTests(BriefBase):
         with patch.object(config, 'BRIEF_LOCATION', '999,999'):
             self.assertIsNone(weather.brief_line())
 
+    def test_below_zero_reads_cleanly(self):
+        cold = {'daily': {'weather_code': [71], 'temperature_2m_min': [-2.4], 'temperature_2m_max': [2.6], 'precipitation_probability_max': [80]}}
+        with patch.object(config, 'BRIEF_LOCATION', '1,1'), patch.object(weather, '_get', return_value=cold):
+            self.assertEqual(weather.brief_line(), 'Weather: light snow, -2 to 3 degrees, 80% chance of rain.')
+        freezing = {'daily': {'weather_code': [3], 'temperature_2m_min': [-0.4], 'temperature_2m_max': [0.3], 'precipitation_probability_max': [0]}}
+        with patch.object(config, 'BRIEF_LOCATION', '1,1'), patch.object(weather, '_get', return_value=freezing):
+            self.assertEqual(weather.brief_line(), 'Weather: overcast, 0 degrees.')
+
     def test_dry_day_has_no_rain_clause(self):
         dry = {'daily': {'weather_code': [0], 'temperature_2m_min': [10.0], 'temperature_2m_max': [10.2], 'precipitation_probability_max': [5]}}
         with patch.object(config, 'BRIEF_LOCATION', '1,1'), patch.object(weather, '_get', return_value=dry):
-            self.assertEqual(weather.brief_line(), 'Weather: clear, 10 C.')
+            self.assertEqual(weather.brief_line(), 'Weather: clear, 10 degrees.')
 
 
 class BriefTests(BriefBase):

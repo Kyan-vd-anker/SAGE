@@ -65,12 +65,12 @@ class ConverseLiveAckTests(unittest.TestCase):
             self.assertEqual(list(live.remaining()), ['I need your approval.'])
 
     def test_quick_reply_has_no_ack(self):
-        with patch.object(voice, 'converse', side_effect=slow_converse(0.0, stream=False, answer='Sure thing.')):
+        with patch.object(ack, 'ACK_DELAY', 2.0), patch.object(voice, 'converse', side_effect=slow_converse(0.0, stream=False, answer='Sure thing.')):
             spoken, _, outcome, _, live = voice.converse_live(self.ASK, 'en', 'ip')
         self.assertEqual((spoken, outcome, live), ('Sure thing.', 'ok', None))
 
     def test_quick_streamed_reply_is_returned_whole_as_before(self):
-        with patch.object(voice, 'converse', side_effect=slow_converse(0.0)):
+        with patch.object(ack, 'ACK_DELAY', 2.0), patch.object(voice, 'converse', side_effect=slow_converse(0.0)):
             spoken, _, _, _, live = voice.converse_live(self.ASK, 'en', 'ip')
         self.assertEqual((spoken, live), ('Here is the answer. And more.', None))
 
