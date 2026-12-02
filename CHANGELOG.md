@@ -4,6 +4,7 @@ All notable changes to SAGE are documented here. Version numbers follow `MAJOR.M
 
 ## Unreleased
 
+- Added proactive offers: Sage can offer help based on what you are working on (many commits with no test run, repeated print failures, a part mentioned in a note with no 3D model). Offers are rare (2 a day, quiet hours, no repeats, pauses after declines), arrive on Telegram with Accept and Decline buttons and on the Planner page, and Sage acts only after you accept. Modules can add rules with `api.offer_rule`. `SAGE_OFFERS=0` turns it off.
 - Fixed the dashboard pages not switching: a missing quote in the project list template in `app.js` (from v5.2.0) was a syntax error that stopped the whole script. `tests/test_static_syntax.py` now runs `node --check` on every dashboard script.
 
 - Dashboard restyle (refined dark): graphite surfaces, text-only navigation, light primary buttons, readable chat line length, a floating composer, and a soft glow behind the state ring. Colour is kept for Sage's state (ring, status dots, focus), and night mode still recolours everything through the same variables. CSS only: no markup or behaviour changes.

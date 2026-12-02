@@ -212,6 +212,10 @@ The morning brief (schedule "Morning brief", the iPhone wake Shortcut, or `/brie
 - **Weather:** set `SAGE_BRIEF_LOCATION` to `lat,lon` (for example `52.37,4.90`) or a place name to add one line of today's forecast from Open-Meteo (free, no key). Only that location is sent. It stays off while the setting is empty or `SAGE_WEB_SEARCH_ENABLED=false`, and a slow or failed lookup just leaves the line out.
 - **3D printer:** with OctoPrint configured, the brief says whether the printer is printing (file, percent, time left) or idle, and reports any print that finished, failed or was cancelled in the last 14 hours. This comes from the `octoprint` module, so `SAGE_DISABLE_MODULES=octoprint` removes it. Your own modules can add lines with `api.brief_section`.
 
+## Offers
+
+Sage can notice what you are working on (the event log: commits, notes, test runs, printer results) and offer help, for example "You made 5 commits with no test run. Want me to write tests?". Offers go to Telegram with Accept and Decline buttons and show on the Planner page. Sage only offers: nothing happens until you accept, and then it becomes a Sage task in the Planner, with the usual permissions and approvals. It stays rare: at most `SAGE_OFFERS_PER_DAY` (2) a day, none during `SAGE_OFFERS_QUIET` (`22-8`, local hours), never the same offer twice, a 3 day pause for a kind you declined, and a kind you decline three times in a row is muted until you accept one. Offers are spoken on the speaker only when a rule marks them important. `SAGE_OFFERS=0` turns it off. Modules add their own rules with `api.offer_rule(fn)`, where `fn(now)` returns candidates `{kind, key, text, action, important}`.
+
 ## OctoPrint and Klipper printer
 
 Sage can check the OctoPrint printer state, list existing G-code in its local or SD-card library, and start a named library file when you directly ask it to print that file. See [OCTOPRINT.md](OCTOPRINT.md) for private API-key setup, supported commands, and operating limits. Sage does not upload files or slice STL/3MF models.
