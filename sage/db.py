@@ -121,6 +121,7 @@ def init():
         c.executescript('''
         CREATE TABLE IF NOT EXISTS chronicle_queue(id INTEGER PRIMARY KEY, source TEXT NOT NULL, row_id INTEGER NOT NULL, created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS chronicle_seen(key TEXT PRIMARY KEY, memory_id INTEGER, created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS offers(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, key TEXT NOT NULL, text TEXT NOT NULL, action TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', important INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, answered_at TEXT NOT NULL DEFAULT '');
         CREATE TRIGGER IF NOT EXISTS chronicle_workshop AFTER INSERT ON workshop_entries BEGIN
             INSERT INTO chronicle_queue(source,row_id,created_at) VALUES('workshop',NEW.id,strftime('%Y-%m-%dT%H:%M:%S+00:00','now')); END;
         CREATE TRIGGER IF NOT EXISTS chronicle_decision AFTER INSERT ON decision_log BEGIN

@@ -117,6 +117,9 @@ KB_CONTEXT_CHARS = max(1000, int(os.getenv("SAGE_KB_CONTEXT_CHARS", "6000")))   
 KB_LINK_EXPANSION = max(0, int(os.getenv("SAGE_KB_LINK_EXPANSION", "3")))            # linked notes added to the retrieved ones (0 = off)
 KB_SEMANTIC = _flag("SAGE_KB_SEMANTIC", True)                                        # fuse embedding similarity with keyword ranking when the embed model is installed
 CHRONICLE_ENABLED = _flag("SAGE_CHRONICLE", True)                                    # log task, workshop, print, test and commit events as episodic memories
+OFFERS_ENABLED = _flag("SAGE_OFFERS", True)                                          # Sage may offer help based on what you are working on (never acts before you accept)
+OFFERS_PER_DAY = max(0, int(os.getenv("SAGE_OFFERS_PER_DAY", "2")))
+OFFERS_QUIET = os.getenv("SAGE_OFFERS_QUIET", "22-8").strip()                          # "start-end" local hours with no offers
 HA_TOKEN = os.getenv("SAGE_HA_TOKEN", "")
 SHORTCUT_TOKEN = os.getenv("SAGE_SHORTCUT_TOKEN", "")
 TELEGRAM_BOT_TOKEN = os.getenv("SAGE_TELEGRAM_BOT_TOKEN", "")
