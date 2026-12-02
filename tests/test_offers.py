@@ -74,5 +74,70 @@ class LimiterTests(OffersBase):
         self.assertTrue(offers.allowed('tests', 'new', local(12)))
 
 
+def memory(source, text, hours_ago=1):
+    stamp = (datetime.now().astimezone() - timedelta(hours=hours_ago)).astimezone().isoformat(timespec='seconds')
+    return db.execute('INSERT INTO memories(content,kind,source,confidence,created_at,updated_at) VALUES(?,?,?,?,?,?)', (text, 'event', source, 0.9, stamp, stamp))
+
+
+class RuleTests(OffersBase):
+    def kinds(self, rule):
+        return [c['kind'] for c in rule(datetime.now().astimezone())]
+
+    def test_commits_without_tests(self):
+        for i in range(3):
+            memory('event: commit', f'Commit {i}')
+        self.assertEqual(self.kinds(offers.commits_without_tests), [])
+        memory('event: commit', 'Commit 3')
+        self.assertEqual(self.kinds(offers.commits_without_tests), ['tests'])
+        memory('event: test', 'Test run passed')
+        self.assertEqual(self.kinds(offers.commits_without_tests), [])
+
+    def test_repeated_print_failures(self):
+        memory('event: printer', 'Print failed: a.gcode', hours_ago=30)
+        self.assertEqual(self.kinds(offers.repeated_print_failures), [])
+        memory('event: printer', 'Print failed: b.gcode', hours_ago=100)
+        memory('event: printer', 'Print finished: c.gcode', hours_ago=2)
+        self.assertEqual(self.kinds(offers.repeated_print_failures), ['printer'])
+
+    def test_part_without_model(self):
+        memory('event: workshop', 'Workshop note: need a bracket for the tether', hours_ago=5)
+        found = offers.part_without_model(datetime.now().astimezone())
+        self.assertEqual([c['kind'] for c in found], ['model'])
+        self.assertIn('bracket', found[0]['text'])
+        db.execute("INSERT INTO openscad_designs(project_id,title,created_at,updated_at) VALUES(NULL,'Bracket',?,?)", (db.now(), db.now()))
+        self.assertEqual(self.kinds(offers.part_without_model), [])
+
+    def test_unrelated_note_makes_no_offer(self):
+        memory('event: workshop', 'Workshop note: soldered the battery leads', hours_ago=5)
+        self.assertEqual(self.kinds(offers.part_without_model), [])
+
+
+class WordTests(OffersBase):
+    cand = {'kind': 'k', 'key': 'x', 'text': 'Plain text.', 'action': 'a', 'important': False}
+
+    def test_word_falls_back(self):
+        for bad in (RuntimeError('down'), '', 'x' * 300):
+            with patch.object(offers.llm, 'chat', side_effect=bad if isinstance(bad, Exception) else None, return_value=bad):
+                self.assertEqual(offers.word(self.cand), 'Plain text.')
+
+    def test_word_uses_the_model_sentence(self):
+        with patch.object(offers.llm, 'chat', return_value='  Shall I help?\n'):
+            self.assertEqual(offers.word(self.cand), 'Shall I help?')
+
+
+class ModuleHookTests(OffersBase):
+    def test_a_broken_rule_does_not_stop_the_others(self):
+        root = Path(self.tmp.name)
+        for name, body in (('bad', 'api.offer_rule(lambda now: 1 / 0)'),
+                           ('good', "api.offer_rule(lambda now: [{'kind': 'g', 'key': 'g1', 'text': 't', 'action': 'a', 'important': False}])")):
+            folder = root / 'modules' / name
+            folder.mkdir(parents=True)
+            (folder / 'module.json').write_text('{"name": "%s"}' % name, encoding='utf-8')
+            (folder / 'module.py').write_text(f'def register(api):\n    {body}\n', encoding='utf-8')
+        with patch.object(config, 'PLUGIN_DIR', root):
+            modules.reset()
+            self.assertEqual([c['key'] for c in modules.offer_candidates(None)], ['g1'])
+
+
 if __name__ == '__main__':
     unittest.main()

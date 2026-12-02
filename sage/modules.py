@@ -51,6 +51,7 @@ class Module:
         self.routes = {}       # (METHOD, path) -> handler
         self.actions = {}      # name -> (handler, description)
         self.brief = []        # callables(now) -> list[str]
+        self.offer_rules = []  # callables(now) -> list[candidate dict], see offers.py
         self.guards = {}       # tool name -> callable(request_text, args) -> str | None
 
     def summary(self):
@@ -90,6 +91,11 @@ class API:
         if not callable(fn):
             raise ValueError('brief_section needs a callable')
         self._m.brief.append(fn)
+
+    def offer_rule(self, fn):
+        if not callable(fn):
+            raise ValueError('offer_rule needs a callable')
+        self._m.offer_rules.append(fn)
 
     def guard(self, tool_name, fn):
         if not callable(fn):
@@ -281,3 +287,14 @@ def brief_lines(now):
             except Exception:
                 continue
     return lines
+
+def offer_candidates(now):
+    """Offer candidates from every enabled module's rules. A broken rule is skipped, never fatal."""
+    found = []
+    for module in _active():
+        for rule in module.offer_rules:
+            try:
+                found.extend(c for c in (rule(now) or []) if isinstance(c, dict))
+            except Exception:
+                continue
+    return found
