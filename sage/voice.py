@@ -231,6 +231,34 @@ def _load_stt():
     return _stt_model
 
 
+def detect_language(pcm):
+    """16 kHz mono s16le PCM -> (language code, probability), without transcribing anything.
+    faster-whisper picks the language when transcribe() is called and only decodes while its segment generator is iterated, so not iterating it is detection only."""
+    if not stt_available():
+        raise RuntimeError('Speech recognition is not installed. Run: pip install faster-whisper')
+    import numpy as np
+    audio = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype='<i2').astype(np.float32) / 32768.0
+    with _stt_lock:
+        _, info = _load_stt().transcribe(audio, language=None, beam_size=1, vad_filter=True)
+    return info.language, float(info.language_probability)
+
+
+def gate(trigger, pcm):
+    """Should a request be answered? 'ok', or why not: 'off', 'speaking', 'language'. Only requests that came without a wake word (trigger 'vad') are checked."""
+    if trigger != 'vad':
+        return 'ok'
+    if not config.VOICE_ALWAYS_ON:
+        return 'off'
+    if _effective_ring() == 'speaking':
+        return 'speaking'      # Sage's own voice coming back in
+    try:
+        lang, prob = detect_language(pcm)
+    except Exception as exc:
+        _log('gate', exc)
+        return 'ok'            # not sure: answer
+    return 'ok' if lang == 'en' and prob >= config.VOICE_LANG_MIN else 'language'
+
+
 def _best_allowed_language(info):
     allowed = config.VOICE_LANGS or ['en']
     probs = getattr(info, 'all_language_probs', None)
@@ -1156,6 +1184,11 @@ class Handler(BaseHTTPRequestHandler):
         pcm = vu.parse_audio(body)
         if vu.seconds(pcm) < 0.3 or vu.rms(pcm) < 25:
             return self._send(204)
+        if origin == 'speaker':
+            reason = gate(self.headers.get('X-Sage-Trigger', 'wake').strip().lower(), pcm)
+            if reason != 'ok':
+                audit('ask', 'dropped_' + reason, ip)      # no words: dropped audio is never transcribed or kept
+                return self._send(204)
         started = time.time()
         if origin == 'speaker':
             _bump('thinking', 1)
