@@ -114,14 +114,11 @@ Voice replies use the current utterance and, only when relevant, a small selecti
    mkdir -p "$HOME/.local/share/sage-voice/voices"
    /usr/bin/curl -fL "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx?download=true" -o "$HOME/.local/share/sage-voice/voices/en_GB-alan-medium.onnx"
    /usr/bin/curl -fL "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json?download=true" -o "$HOME/.local/share/sage-voice/voices/en_GB-alan-medium.onnx.json"
-   /usr/bin/curl -fL "https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/ronnie/medium/nl_NL-ronnie-medium.onnx?download=true" -o "$HOME/.local/share/sage-voice/voices/nl_NL-ronnie-medium.onnx"
-   /usr/bin/curl -fL "https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/ronnie/medium/nl_NL-ronnie-medium.onnx.json?download=true" -o "$HOME/.local/share/sage-voice/voices/nl_NL-ronnie-medium.onnx.json"
    ```
    Then run `systemctl --user edit sage` and add these lines in the `[Service]` section, keeping any existing settings. Point `SAGE_PIPER_CMD` at the venv executable because systemd does not automatically add the venv to `PATH`:
    ```
    Environment="SAGE_PIPER_CMD=%h/.local/share/sage-voice/bin/piper"
    Environment="SAGE_PIPER_VOICE_EN=%h/.local/share/sage-voice/voices/en_GB-alan-medium.onnx"
-   Environment="SAGE_PIPER_VOICE_NL=%h/.local/share/sage-voice/voices/nl_NL-ronnie-medium.onnx"
    ```
    Piper is tried before eSpeak, which remains installed as a fallback. The selected voices are general-purpose voices, not an imitation of a specific character.
 3. Generate a private phone token with `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`. Add it to Sage's user service without putting it in chat or a public file:
@@ -160,7 +157,7 @@ brief is unchanged.
 
 ## 1. Install on the Sage PC
 1. `pip install faster-whisper` (first start downloads the model; `SAGE_STT_MODEL=small`, try `base` if slow, `medium` for better Dutch).
-2. Speech output, pick one: **Piper** (best; set `SAGE_PIPER_CMD`, `SAGE_PIPER_VOICE_NL`, `SAGE_PIPER_VOICE_EN`, each voice needs its
+2. Speech output, pick one: **Piper** (best; set `SAGE_PIPER_CMD`, `SAGE_PIPER_VOICE_EN`, each voice needs its
    `.onnx` and `.onnx.json`), **Windows voices** (no setup; Dutch only if a Dutch voice is installed), or **espeak-ng** (Linux/Kali).
 3. Check: `python -m sage.voice --check`, then `python -m sage.voice --say "Goedemorgen" --lang nl` and play `data\voice-test.wav`.
 4. Give the Sage PC and speaker stable addresses on the same trusted LAN. In the ignored `start-sage.local.bat`, keep the dashboard on localhost and expose only the voice gateway:

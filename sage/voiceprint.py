@@ -4,11 +4,17 @@ Everything here fails open: no model file, no enrolled voice, or any error means
 Enrol with `python -m sage.voiceprint enroll`, or say "learn my voice" to the speaker, then give five sentences."""
 import json
 import math
+import os
 import sys
+import threading
+import time
 
 from . import config, db, memory
 
 SAMPLES = 5
+ENROLL_SECONDS = 300      # an unfinished enrolment is dropped (and its audio deleted) after this long
+_lock = threading.Lock()
+_warned = False
 _session = None
 
 
@@ -79,7 +85,11 @@ def _samples_dir():
 
 def samples_left():
     value = memory._setting('voiceprint_enroll_left', '')
-    return int(value) if value.isdigit() else 0
+    left = int(value) if value.isdigit() else 0
+    if left and time.time() > float(memory._setting('voiceprint_enroll_until', '0') or 0):
+        cancel_enrollment()
+        return 0
+    return left
 
 
 def enrolling():
@@ -88,9 +98,11 @@ def enrolling():
 
 def start_enrollment(count=SAMPLES):
     """The next `count` things said (in English) become voiceprint samples instead of questions for Sage."""
-    for old in _samples_dir().glob('*.pcm') if _samples_dir().exists() else []:
-        old.unlink()
+    if not config.VOICEPRINT_MODEL or not os.path.isfile(config.VOICEPRINT_MODEL):
+        raise RuntimeError('SAGE_VOICEPRINT_MODEL does not point to a model file')
+    cancel_enrollment()
     _samples_dir().mkdir(parents=True, exist_ok=True)
+    memory._set_setting('voiceprint_enroll_until', str(time.time() + ENROLL_SECONDS))
     memory._set_setting('voiceprint_enroll_left', str(int(count)))
 
 
@@ -102,19 +114,20 @@ def cancel_enrollment():
 
 def add_sample(pcm):
     """Keep one sentence; returns how many are still needed. The last one builds and saves the voiceprint."""
-    left = samples_left()
-    if left <= 0:
-        raise ValueError('Not enrolling')
-    _samples_dir().mkdir(parents=True, exist_ok=True)
-    (_samples_dir() / f'{left}.pcm').write_bytes(pcm)
-    left -= 1
-    memory._set_setting('voiceprint_enroll_left', str(left))
-    if left == 0:
-        try:
-            enroll([path.read_bytes() for path in sorted(_samples_dir().glob('*.pcm'))])
-        finally:
-            cancel_enrollment()
-    return left
+    with _lock:
+        left = samples_left()
+        if left <= 0:
+            raise ValueError('Not enrolling')
+        _samples_dir().mkdir(parents=True, exist_ok=True)
+        (_samples_dir() / f'{left}.pcm').write_bytes(pcm)
+        left -= 1
+        memory._set_setting('voiceprint_enroll_left', str(left))
+        if left == 0:
+            try:
+                enroll([path.read_bytes() for path in sorted(_samples_dir().glob('*.pcm'))])
+            finally:
+                cancel_enrollment()
+        return left
 
 
 def score(pcm):
@@ -122,7 +135,13 @@ def score(pcm):
     try:
         reference = json.loads(_path().read_text(encoding='utf-8'))
         return sum(a * b for a, b in zip(_unit(embed(pcm)), reference))
-    except (OSError, ValueError, RuntimeError):
+    except (OSError, ValueError):
+        return None
+    except RuntimeError as exc:
+        global _warned
+        if not _warned:
+            _warned = True
+            print(f'Sage voiceprint: voice check is off ({exc})', file=sys.stderr)
         return None
 
 
@@ -134,7 +153,10 @@ def matches(pcm):
 if __name__ == '__main__':
     if sys.argv[1:] == ['enroll']:
         db.init()
-        start_enrollment()
+        try:
+            start_enrollment()
+        except RuntimeError as exc:
+            sys.exit(f'Cannot enrol: {exc}')
         print(f'Enrolling: now say {SAMPLES} sentences to the speaker (start the first with the wake word), one at a time.')
     else:
         print('usage: python -m sage.voiceprint enroll')

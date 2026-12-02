@@ -100,7 +100,6 @@ def seconds(pcm, rate=RATE):
 
 # ------------------------------------------------------------------ language
 
-_EN = set('the a an and are to of in for you your i it that this with on be not have will can what how today tomorrow reminder alarm please thanks hello hi good morning'.split())
 
 
 def guess_lang(text, default='en'):

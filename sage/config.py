@@ -139,8 +139,8 @@ VOICE_PORT = int(os.getenv("SAGE_VOICE_PORT", "8002"))
 VOICE_TOKEN = os.getenv("SAGE_VOICE_TOKEN", "")
 VOICE_SECRET = os.getenv("SAGE_VOICE_SECRET", "")   # when set, every device request must be signed (HMAC-SHA256)
 PHONE_TOKEN = os.getenv("SAGE_PHONE_TOKEN", "")     # the phone (Talk page / Shortcut) can only reach Sage when this is set
-VOICE_LANGS = [item.strip() for item in os.getenv("SAGE_VOICE_LANGS", "en").split(",") if item.strip()]
-VOICE_DEFAULT_LANG = os.getenv("SAGE_VOICE_DEFAULT_LANG", "en")
+VOICE_LANGS = ["en"]
+VOICE_DEFAULT_LANG = "en"      # the voice path is English only
 VOICE_ALWAYS_ON = os.getenv("SAGE_VOICE_ALWAYS_ON", "1").lower() in ("1", "true", "yes", "on")   # the speaker sends speech without a wake word; Sage answers only English (and, once enrolled, your voice)
 VOICE_LANG_MIN = float(os.getenv("SAGE_VOICE_LANG_MIN", "0.5"))                       # how sure Whisper must be that it is English before a request without a wake word is answered
 VOICEPRINT_MODEL = os.getenv("SAGE_VOICEPRINT_MODEL", "").strip()                # path to an ONNX speaker-embedding model; empty = no voice check

@@ -817,6 +817,12 @@ static size_t capture_after_wake(int16_t *raw, int16_t *mono, int chunk_samples)
             continue;
         }
         int64_t now = esp_timer_get_time() / 1000;
+        if (result->wakeup_state == WAKENET_DETECTED && capture_by_vad) {
+            /* VAD fires about 128 ms into "Hi ESP", before WakeNet finishes the phrase: it was a wake word after all */
+            capture_by_vad = false;
+            board_light_set_state(BOARD_LIGHT_LISTENING);
+            report_ring("listening");
+        }
         if (result->vad_state == VAD_SPEECH) {
             if (!speech_seen) {
                 speech_seen = true;
@@ -894,11 +900,14 @@ static void audio_task(void *arg)
         /* Speech alone starts a capture too (no wake word needed): the server drops anything that is not English or not your voice. */
         if (now >= suppress_wake_until_ms &&
             (result->wakeup_state == WAKENET_DETECTED || result->vad_state == VAD_SPEECH)) {
-            capture_by_vad = result->wakeup_state != WAKENET_DETECTED;
+            /* a reply to a question Sage just asked counts as addressed to it; other speech must pass the server's language and voice check */
+            capture_by_vad = result->wakeup_state != WAKENET_DETECTED && now >= followup_until_ms;
             followup_until_ms = 0;
             audio_request_active = true;
-            board_light_set_state(BOARD_LIGHT_LISTENING);
-            report_ring("listening");
+            if (!capture_by_vad) {
+                board_light_set_state(BOARD_LIGHT_LISTENING);
+                report_ring("listening");
+            }
             size_t captured = capture_after_wake(raw, mono, chunk_samples);
             send_utterance(captured);
         }

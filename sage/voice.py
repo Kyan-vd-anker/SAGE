@@ -115,7 +115,7 @@ def audit_summary():
     cutoff = (datetime.now().astimezone() - timedelta(hours=24)).isoformat(timespec='seconds')
     rows = db.rows('SELECT kind,outcome,COUNT(*) AS n FROM voice_audit WHERE at>=? GROUP BY kind,outcome', (cutoff,))
     total = lambda kind, outcome=None: sum(r['n'] for r in rows if r['kind'] == kind and (outcome is None or r['outcome'] == outcome))
-    return {'requests': total('ask'), 'held_for_approval': total('ask', 'held'), 'refused_logins': total('auth'), 'lockouts': total('auth', 'locked'),
+    return {'requests': sum(r['n'] for r in rows if r['kind'] == 'ask' and not str(r['outcome']).startswith('dropped_')), 'held_for_approval': total('ask', 'held'), 'refused_logins': total('auth'), 'lockouts': total('auth', 'locked'),
             'button_approvals': total('button', 'approved'), 'announcements': total('announce')}
 
 # ------------------------------------------------------------------ state: sleep mode and the light ring
@@ -243,27 +243,46 @@ def detect_language(pcm):
     return info.language, float(info.language_probability)
 
 
+_gate_local = threading.local()
+
+
+def _note(text):
+    _gate_local.note = (getattr(_gate_local, 'note', '') + ' ' + text).strip()
+
+
+def gate_note():
+    """What the last gate() on this thread saw (language and probability, voice score), so thresholds can be tuned from the log."""
+    return getattr(_gate_local, 'note', '')
+
+
 def gate(trigger, pcm):
     """Should a request be answered? 'ok', or why not: 'off', 'speaking', 'language'. Only requests that came without a wake word (trigger 'vad') are checked."""
+    _gate_local.note = ''
     if trigger != 'vad':
         return 'ok'
     if not config.VOICE_ALWAYS_ON:
         return 'off'
-    if _effective_ring() == 'speaking':
+    if _busy['speaking'] > 0:
         return 'speaking'      # Sage's own voice coming back in
     try:
         lang, prob = detect_language(pcm)
     except Exception as exc:
         _log('gate', exc)
-        return 'ok'            # not sure: answer
+        _note(f'language check failed: {exc}')
+        return 'error'         # speech recognition itself is broken: answering would only speak an error over every conversation
+    _note(f'language {lang} {prob:.2f}')
     if not (lang == 'en' and prob >= config.VOICE_LANG_MIN):
         return 'language'
     from . import voiceprint
     if voiceprint.enrolling():
         return 'ok'            # learning the voice: take every English sentence
-    return 'ok' if voiceprint.matches(pcm) else 'voice'
+    value = voiceprint.score(pcm) if voiceprint.enrolled() else None
+    if value is not None:
+        _note(f'voice {value:.2f}')
+    return 'ok' if value is None or value >= config.VOICEPRINT_MIN else 'voice'
 
 
+_CANCEL = re.compile(r'\b(?:cancel|never\s*mind|stop)\b', re.I)
 _LEARN = re.compile(r'\blearn\s+my\s+voice\b', re.I)
 
 
@@ -273,8 +292,14 @@ def _enrolment_step(text, pcm):
     if not voiceprint.enrolling():
         if not _LEARN.search(text or ''):
             return None
-        voiceprint.start_enrollment()
-        return f'Okay. Say {voiceprint.SAMPLES} sentences, one at a time, in your normal voice.'
+        try:
+            voiceprint.start_enrollment()
+        except RuntimeError:
+            return 'I cannot learn your voice yet, because no voice model is set up.'
+        return f'Okay. Say {voiceprint.SAMPLES} sentences, one at a time, in your normal voice. Say never mind to stop.'
+    if _CANCEL.search(text or '') and len((text or '').split()) <= 4:
+        voiceprint.cancel_enrollment()
+        return 'Okay, I cancelled that.'
     try:
         left = voiceprint.add_sample(pcm)
     except Exception as exc:
@@ -305,7 +330,8 @@ def transcribe(pcm):
     with _stt_lock:
         model = _load_stt()
         options = dict(beam_size=1, vad_filter=True, condition_on_previous_text=False)
-        segments, info = model.transcribe(audio, language=None, **options)
+        only = config.VOICE_LANGS[0] if len(config.VOICE_LANGS) == 1 else None
+        segments, info = model.transcribe(audio, language=only, **options)
         text = ' '.join(s.text.strip() for s in segments).strip()
         lang = info.language
         if config.VOICE_LANGS and lang not in config.VOICE_LANGS:
@@ -1211,7 +1237,8 @@ class Handler(BaseHTTPRequestHandler):
         if origin == 'speaker':
             reason = gate(self.headers.get('X-Sage-Trigger', 'wake').strip().lower(), pcm)
             if reason != 'ok':
-                audit('ask', 'dropped_' + reason, ip)      # no words: dropped audio is never transcribed or kept
+                audit('ask', 'dropped_' + reason, ip, detail=gate_note())      # no words: dropped audio is never transcribed or kept
+                print(f'Sage voice [gate]: dropped ({reason}) {gate_note()}', file=sys.stderr)
                 return self._send(204)
         started = time.time()
         if origin == 'speaker':
