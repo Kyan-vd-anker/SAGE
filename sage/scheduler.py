@@ -442,7 +442,7 @@ def _loop():
             last_offer = started
             try:
                 from . import offers
-                offers.tick()
+                offers.tick_in_background()
             except Exception as exc:
                 _log('offers', exc)
         _stop.wait(max(0.1, 1.0 - (time.time() - started)))

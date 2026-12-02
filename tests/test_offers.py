@@ -37,10 +37,10 @@ class OffersBase(unittest.TestCase):
 class LimiterTests(OffersBase):
     def test_daily_cap_counts_since_local_midnight(self):
         noon = local(12)
-        self.add(key='a', when=local(0, 1)); self.add(key='b', when=local(9))
+        self.add(kind='x', key='a', when=local(0, 1)); self.add(kind='y', key='b', when=local(9))
         self.assertFalse(offers.allowed('k', 'c', noon))
         db.execute('DELETE FROM offers')
-        self.add(key='a', when=local(23, 59, days_ago=1)); self.add(key='b', when=local(9))
+        self.add(kind='x', key='a', when=local(23, 59, days_ago=1)); self.add(kind='y', key='b', when=local(9))
         self.assertTrue(offers.allowed('k', 'c', noon))
 
     def test_quiet_hours(self):
@@ -74,6 +74,17 @@ class LimiterTests(OffersBase):
         self.assertTrue(offers.allowed('tests', 'new', local(12)))
 
 
+class CooldownTests(OffersBase):
+    def test_same_kind_waits_two_days_even_after_an_accept_or_an_ignore(self):
+        for status in ('accepted', 'pending'):
+            db.execute('DELETE FROM offers')
+            self.add(kind='printer', key='printfail:1', status=status, when=local(9, days_ago=1))
+            self.assertFalse(offers.allowed('printer', 'printfail:2', local(12)), status)
+        db.execute('DELETE FROM offers')
+        self.add(kind='printer', key='printfail:1', status='accepted', when=local(9, days_ago=3))
+        self.assertTrue(offers.allowed('printer', 'printfail:2', local(12)))
+
+
 def memory(source, text, hours_ago=1):
     stamp = (datetime.now().astimezone() - timedelta(hours=hours_ago)).astimezone().isoformat(timespec='seconds')
     return db.execute('INSERT INTO memories(content,kind,source,confidence,created_at,updated_at) VALUES(?,?,?,?,?,?)', (text, 'event', source, 0.9, stamp, stamp))
@@ -85,11 +96,23 @@ class RuleTests(OffersBase):
 
     def test_commits_without_tests(self):
         for i in range(3):
-            memory('event: commit', f'Commit {i}')
+            memory('event: commit', f'Commit in sage: change {i} (abc123{i}).')
         self.assertEqual(self.kinds(offers.commits_without_tests), [])
-        memory('event: commit', 'Commit 3')
+        memory('event: commit', 'Commit in sage: change 3 (abc1233).')
         self.assertEqual(self.kinds(offers.commits_without_tests), ['tests'])
-        memory('event: test', 'Test run passed')
+        memory('event: commit', 'Commit in sage: add tests for the limiter (abc1234).')
+        self.assertEqual(self.kinds(offers.commits_without_tests), [])
+
+    def test_a_burst_memory_counts_all_its_commits(self):
+        memory('event: commit', '12 commits in sage, latest: fix a; fix b.')
+        found = offers.commits_without_tests(datetime.now().astimezone())
+        self.assertEqual([c['kind'] for c in found], ['tests'])
+        self.assertIn('12 commits', found[0]['text'])
+
+    def test_old_commits_that_were_only_logged_now_do_not_count(self):
+        old = (datetime.now() - timedelta(days=5)).strftime('%Y-%m-%d %H:%M')
+        for i in range(5):
+            memory('event: commit', f'{old}: Commit in sage: change {i} (abc123{i}).')
         self.assertEqual(self.kinds(offers.commits_without_tests), [])
 
     def test_repeated_print_failures(self):
@@ -195,6 +218,55 @@ class TickTests(OffersBase):
             offers.tick(NOON)
             offers.decline(offers.pending()[0]['id'])
             self.assertEqual(offers.tick(NOON), 0)
+
+    def test_a_failing_task_leaves_the_offer_pending_and_retryable(self):
+        with patch.object(offers, 'RULES', [lambda now: [CAND]]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            offers.tick(NOON)
+        oid = offers.pending()[0]['id']
+        with patch.object(offers.planner, 'create_task', side_effect=ValueError('too many tasks')):
+            with self.assertRaises(ValueError):
+                offers.accept(oid)
+        self.assertEqual([o['id'] for o in offers.pending()], [oid])
+        offers.accept(oid)
+        self.assertEqual(len(db.rows('SELECT 1 FROM tasks')), 1)
+
+    def test_two_accepts_at_once_make_one_task(self):
+        import threading
+        with patch.object(offers, 'RULES', [lambda now: [CAND]]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            offers.tick(NOON)
+        oid = offers.pending()[0]['id']
+        results = []
+
+        def go():
+            try:
+                offers.accept(oid); results.append('ok')
+            except ValueError:
+                results.append('refused')
+        threads = [threading.Thread(target=go) for _ in range(4)]
+        [t.start() for t in threads]; [t.join() for t in threads]
+        self.assertEqual(sorted(results), ['ok', 'refused', 'refused', 'refused'])
+        self.assertEqual(len(db.rows('SELECT 1 FROM tasks')), 1)
+
+    def test_accepted_offer_gets_the_right_kind_and_its_own_project(self):
+        with patch.object(offers, 'RULES', [lambda now: [dict(CAND, kind='model', key='m1', text='Model it?')]]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            offers.tick(NOON)
+        offers.accept(offers.pending()[0]['id'])
+        task = db.rows('SELECT t.kind,p.name FROM tasks t JOIN projects p ON p.id=t.project_id')[0]
+        self.assertEqual((task['kind'], task['name']), ('design', 'Sage offers'))
+
+    def test_tick_in_the_background_never_blocks_the_clock(self):
+        import threading
+        gate, started = threading.Event(), threading.Event()
+        with patch.object(offers, 'tick', side_effect=lambda: (started.set(), gate.wait(5))):
+            offers.tick_in_background()
+            self.assertTrue(started.wait(2))
+            offers.tick_in_background()      # a second call while the first is still running is a no-op
+            gate.set()
+
+    def test_wording_uses_the_fast_model(self):
+        with patch.object(offers.llm, 'chat', return_value='Shall I?') as chat:
+            offers.word(CAND)
+        self.assertEqual(chat.call_args.kwargs.get('model'), offers.llm.MODEL)
 
     def test_unknown_id_raises(self):
         for fn in (offers.accept, offers.decline):
