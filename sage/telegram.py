@@ -177,6 +177,19 @@ def notify_approval(approval_id, tool_name, reason=''):
     return True
 
 
+def notify_offer(offer_id, text):
+    """Send an offer with Accept and Decline buttons to the paired chat. False when Telegram is not set up."""
+    chat_id = _setting('telegram_chat_id')
+    if not chat_id or not config.TELEGRAM_BOT_TOKEN: return False
+    markup = {'inline_keyboard': [[{'text': 'Accept', 'callback_data': f'of:{offer_id}'}, {'text': 'Decline', 'callback_data': f'od:{offer_id}'}]]}
+    def deliver():
+        global _last_error
+        try: _send(chat_id, text, markup)
+        except TelegramError as exc: _last_error = str(exc)
+    threading.Thread(target=deliver, name='sage-telegram-offer', daemon=True).start()
+    return True
+
+
 def _download(file_id, limit=8 * 1024 * 1024):
     meta = _request('getFile', {'file_id': file_id}, timeout=15)
     if not isinstance(meta, dict) or int(meta.get('file_size') or 0) > limit: raise ValueError('File is too large (8 MB maximum).')
@@ -393,6 +406,10 @@ def _handle_callback(callback):
             from . import agent
             answer = agent.resolve_tool_approval(int(raw_id), False)
         elif action == 'ap': answer = _begin_approval(cid, int(raw_id))
+        elif action in ('of', 'od'):
+            from . import offers
+            offers.accept(int(raw_id)) if action == 'of' else offers.decline(int(raw_id))
+            answer = 'Okay, I will do that.' if action == 'of' else 'Okay, I will not do that.'
         else: raise ValueError('Unknown approval action')
         _answer_callback(callback.get('id',''), 'Decision received')
         _send(cid, answer)

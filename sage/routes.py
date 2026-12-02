@@ -20,6 +20,9 @@ def get(path, query):
     q = lambda key, default='': (query.get(key) or [default])[0]
     if path == '/api/modules':
         return True, {'modules': modules.listing()}
+    if path == '/api/offers':
+        from . import offers
+        return True, {'offers': offers.pending()}
     handled, value = modules.route('GET', path, q)
     if handled:
         return True, value
@@ -72,6 +75,10 @@ def post(path, body):
     handled, value = modules.route('POST', path, body)
     if handled:
         return True, value
+    m = re.fullmatch(r'/api/offers/(\d+)/(accept|decline)', path)
+    if m:
+        from . import offers
+        return True, getattr(offers, m.group(2))(int(m.group(1)))
     if path.startswith('/api/studio/'):
         return studio.route_post(path, body)
     if path.startswith('/api/openscad/'):

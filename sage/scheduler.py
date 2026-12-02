@@ -419,7 +419,7 @@ def _run_due(now):
 
 def _loop():
     from . import planner
-    last_schedule = last_plan = 0.0
+    last_schedule = last_plan = last_offer = 0.0
     while not _stop.is_set():
         started = time.time()
         try:
@@ -438,6 +438,13 @@ def _loop():
                 planner.housekeeping()
             except Exception as exc:
                 _log('planner', exc)
+        if started - last_offer >= 300:
+            last_offer = started
+            try:
+                from . import offers
+                offers.tick()
+            except Exception as exc:
+                _log('offers', exc)
         _stop.wait(max(0.1, 1.0 - (time.time() - started)))
 
 

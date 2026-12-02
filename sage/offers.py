@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import re
 
-from . import config, db, llm
+from . import config, db, events, llm, modules, planner, reminders, telegram
 
 SNOOZE_DAYS = 3          # after a decline, that kind of offer stays quiet this long
 MUTE_AFTER = 3           # this many declines in a row (no accept between) mutes a kind
@@ -100,3 +100,64 @@ def word(candidate):
         return plain
     reply = ' '.join(str(reply or '').split())
     return reply if 0 < len(reply) <= 240 else plain
+
+
+# ------------------------------------------------------------------ the clock entry point, delivery and answers
+
+def pending():
+    return db.rows("SELECT id,kind,text,important,created_at FROM offers WHERE status='pending' ORDER BY id")
+
+
+def deliver(offer_id):
+    row = db.rows('SELECT text,important FROM offers WHERE id=?', (offer_id,))[0]
+    events.publish('offer.ready', row['text'], '', 'info', {'offer_id': offer_id, 'important': bool(row['important'])})
+    try:
+        telegram.notify_offer(offer_id, row['text'])
+    except Exception:
+        pass            # the dashboard still has it
+
+
+def tick(now=None):
+    """Called every few minutes by the scheduler. Delivers at most one offer; returns how many."""
+    now = now or reminders.local_now()
+    if not config.OFFERS_ENABLED or in_quiet_hours(now):
+        return 0
+    candidates = []
+    for rule in RULES:
+        try:
+            candidates.extend(rule(now) or [])
+        except Exception:
+            continue
+    candidates.extend(modules.offer_candidates(now))
+    for candidate in candidates:
+        if not allowed(candidate['kind'], candidate['key'], now):
+            continue
+        offer_id = db.execute('INSERT INTO offers(kind,key,text,action,status,important,created_at) VALUES(?,?,?,?,?,?,?)',
+                              (candidate['kind'], candidate['key'], word(candidate), candidate.get('action', ''), 'pending',
+                               int(bool(candidate.get('important'))), now.astimezone().isoformat(timespec='seconds')))
+        deliver(offer_id)
+        return 1
+    return 0
+
+
+def _answer(offer_id, status):
+    rows = db.rows('SELECT * FROM offers WHERE id=?', (int(offer_id),))
+    if not rows:
+        raise ValueError('No such offer')
+    if rows[0]['status'] != 'pending':
+        raise ValueError(f"That offer was already {rows[0]['status']}")
+    db.execute('UPDATE offers SET status=?,answered_at=? WHERE id=?', (status, reminders.local_now().isoformat(timespec='seconds'), rows[0]['id']))
+    events.publish('offer.answered', rows[0]['text'], status, 'info', {'offer_id': rows[0]['id'], 'status': status})
+    return rows[0]
+
+
+def accept(offer_id):
+    """Yes: Sage takes the offer on as one of its own planner tasks (so the normal permissions and approvals apply)."""
+    offer = _answer(offer_id, 'accepted')
+    task = planner.create_task(offer['text'][:120], offer['action'], assignee='sage')
+    return {'ok': True, 'task': task}
+
+
+def decline(offer_id):
+    _answer(offer_id, 'declined')
+    return {'ok': True}

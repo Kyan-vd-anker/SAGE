@@ -139,5 +139,81 @@ class ModuleHookTests(OffersBase):
             self.assertEqual([c['key'] for c in modules.offer_candidates(None)], ['g1'])
 
 
+CAND = {'kind': 'tests', 'key': 'k1', 'text': 'Want tests?', 'action': 'write tests', 'important': False}
+NOON = local(12)
+
+
+class TickTests(OffersBase):
+    def setUp(self):
+        super().setUp()
+        for target in ('notify_offer',):
+            p = patch.object(offers.telegram, target, return_value=False)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def cands(self, n):
+        return [dict(CAND, key=f'k{i}', kind=f'kind{i}') for i in range(n)]
+
+    def test_tick_delivers_one_and_respects_the_cap(self):
+        with patch.object(offers, 'RULES', [lambda now: self.cands(3)]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            self.assertEqual([offers.tick(NOON) for _ in range(4)], [1, 1, 0, 0])
+        self.assertEqual(len(offers.pending()), 2)
+
+    def test_tick_quiet_and_disabled(self):
+        with patch.object(offers, 'RULES', [lambda now: self.cands(1)]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            self.assertEqual(offers.tick(local(23)), 0)
+            with patch.object(config, 'OFFERS_ENABLED', False):
+                self.assertEqual(offers.tick(NOON), 0)
+        self.assertEqual(offers.pending(), [])
+
+    def test_dashboard_gets_the_offer_when_telegram_is_unavailable(self):
+        with patch.object(offers, 'RULES', [lambda now: self.cands(1)]), patch.object(offers, 'word', side_effect=lambda c: c['text']),                 patch.object(offers.telegram, 'notify_offer', side_effect=RuntimeError('no chat')):
+            self.assertEqual(offers.tick(NOON), 1)
+        self.assertEqual(len(offers.pending()), 1)
+        self.assertTrue(db.rows("SELECT 1 FROM events WHERE kind='offer.ready'"))
+
+    def test_a_broken_rule_does_not_stop_the_others(self):
+        with patch.object(offers, 'RULES', [lambda now: 1 / 0, lambda now: self.cands(1)]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            self.assertEqual(offers.tick(NOON), 1)
+
+    def test_accept_creates_one_sage_task(self):
+        with patch.object(offers, 'RULES', [lambda now: [CAND]]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            offers.tick(NOON)
+        oid = offers.pending()[0]['id']
+        offers.accept(oid)
+        tasks = db.rows('SELECT title,assignee,description FROM tasks')
+        self.assertEqual([(t['assignee'], t['description']) for t in tasks], [('sage', 'write tests')])
+        self.assertEqual(db.rows('SELECT status FROM offers WHERE id=?', (oid,))[0]['status'], 'accepted')
+        with self.assertRaises(ValueError):
+            offers.accept(oid)
+        with self.assertRaises(ValueError):
+            offers.decline(oid)
+        self.assertEqual(len(db.rows('SELECT 1 FROM tasks')), 1)
+
+    def test_decline_then_same_key_is_not_offered_again(self):
+        with patch.object(offers, 'RULES', [lambda now: [CAND]]), patch.object(offers, 'word', side_effect=lambda c: c['text']):
+            offers.tick(NOON)
+            offers.decline(offers.pending()[0]['id'])
+            self.assertEqual(offers.tick(NOON), 0)
+
+    def test_unknown_id_raises(self):
+        for fn in (offers.accept, offers.decline):
+            with self.assertRaises(ValueError):
+                fn(999)
+
+
+class RouteTests(OffersBase):
+    def test_list_and_answer_over_the_routes(self):
+        from sage import routes
+        self.add(key='r1')
+        handled, value = routes.get('/api/offers', {})
+        self.assertTrue(handled)
+        oid = value['offers'][0]['id']
+        with patch.object(offers.planner, 'create_task', return_value={}):
+            handled, value = routes.post('/api/offers/%d/accept' % oid, {})
+        self.assertTrue(handled)
+        self.assertEqual(offers.pending(), [])
+
+
 if __name__ == '__main__':
     unittest.main()
