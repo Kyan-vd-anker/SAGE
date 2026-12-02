@@ -435,6 +435,8 @@ def _log(where, exc):
 
 def start():
     global _thread
+    from . import modules
+    modules.load()      # registers module schedule actions before any schedule can fire
     seed_defaults()
     if _thread and _thread.is_alive():
         return

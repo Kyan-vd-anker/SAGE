@@ -1,4 +1,5 @@
-"""Small, bounded OctoPrint REST client for reading its G-code library and starting an explicitly requested file."""
+"""OctoPrint module: a small, bounded REST client for reading its G-code library and starting an explicitly requested file.
+Plugs into Sage through register(api) at the bottom; nothing else in Sage imports this file directly."""
 import json
 import re
 import urllib.error
@@ -6,7 +7,7 @@ import urllib.parse
 import urllib.request
 from pathlib import PurePosixPath
 
-from . import config
+from sage import config
 
 _ALLOWED_GCODE = {'.gcode', '.gco', '.gc'}
 
@@ -186,3 +187,31 @@ def start_print(path, storage=None):
         'message': 'OctoPrint accepted the command to select and start this existing G-code file.',
         'response': result,
     }
+
+
+# ------------------------------------------------------------------ the module hook
+
+REFUSAL = 'I only start a printer job when you directly ask me to print a named G-code file. Ask me to list the printer library or give the exact file name.'
+
+
+def _status_route(q):
+    try:
+        return status()
+    except RuntimeError as exc:
+        return {'configured': configured(), 'connected': False, 'message': str(exc)}
+
+
+def register(api):
+    api.tool('get_printer_status', 'Read OctoPrint printer connection, operational/printing/paused state, and available temperatures.',
+             {"type": "object", "properties": {}}, lambda args: status(),
+             keywords=('printer status', 'octoprint status', 'printer ready', 'printer connection', 'check the printer'))
+    api.tool('list_printer_library', 'List existing G-code files in the configured OctoPrint local or SD-card library. This does not upload or slice models.',
+             {"type": "object", "properties": {"storage": {"type": "string", "enum": ["local", "sdcard"]}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}}},
+             lambda args: list_files(args.get('storage'), args.get('limit', 100)),
+             keywords=('printer library', 'printer files', 'octoprint files', 'what can i print', 'list gcode', 'g-code library'))
+    api.tool('print_library_file', 'Start an existing G-code file from the OctoPrint library. Use only after the user directly commands Sage to print that named file; no upload, slicing, or model selection.',
+             {"type": "object", "properties": {"path": {"type": "string"}, "storage": {"type": "string", "enum": ["local", "sdcard"]}}, "required": ["path"]},
+             lambda args: start_print(args['path'], args.get('storage')),
+             keywords=('print ', 'print from library', 'print the file', 'start printing', 'send to the printer'))
+    api.guard('print_library_file', lambda text, args: None if explicit_print_request(text, args.get('path', '')) else REFUSAL)
+    api.route('GET', '/api/printer/status', _status_route)

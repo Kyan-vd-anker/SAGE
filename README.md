@@ -332,6 +332,12 @@ Ask Sage in chat to create a plugin and describe its purpose and inputs. Sage ge
 
 Example: `plugins/calculator.json` and `plugins/calculator.py`.
 
+### Modules
+
+A **module** is a bigger feature that plugs into Sage through one `register(api)` hook instead of being wired into the core: it can add agent tools, `/api/...` routes, schedule actions, lines for the daily brief and a pre-flight guard for its tools. Tool plugins (the `plugins/*.json` files above) stay the simple way to add one tool; use a module when a feature needs more than that. OctoPrint is the first one: it lives in `sage/addons/octoprint/`, and the core only talks to it through the hook.
+
+A module is a folder with `module.json` (`name`, `description`, `version`, `entrypoint`) and a Python file with `register(api)`. Built-in modules live in `sage/addons/` and are updated with Sage, so `SAGE_PLUGINS` never hides them; your own go in `plugins/modules/<name>/`. `GET /api/modules` lists what loaded and why anything did not. Set `SAGE_DISABLE_MODULES=octoprint,other` (comma-separated names) to leave modules off; they are listed but never imported. A module that fails to load is skipped with its error and never stops Sage starting. A module is ordinary Python with Sage's permissions, so only add ones you trust. The full contract is in the docstring of [sage/modules.py](sage/modules.py). Dashboard panels are not part of the contract yet.
+
 ## Boundaries and next steps
 
 An always-listening local wake-word engine is not included. The dashboard wake-word listener relies on browser speech recognition and may use the browser's speech service; the phone Talk page instead sends audio to local `faster-whisper` and receives streamed speech from Piper or `espeak-ng`. The Google Home Mini microphone is not available as a general-purpose Sage microphone; its Google wake word can trigger the fixed Home Assistant actions documented in the setup guide. Bing search requires network access; the query leaves the machine and source pages may be unavailable or change. Sage records the links it actually received and reports failures instead of inventing citations. Tailscale Serve provides HTTPS on the tailnet while Sage remains on localhost, but the dashboard does not add its own account/password layer; anyone allowed by the tailnet policy can use it with Sage's local permissions. Daily notifications run in the open dashboard; a closed browser cannot deliver them.

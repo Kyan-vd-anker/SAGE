@@ -3,7 +3,7 @@ import re
 from contextvars import ContextVar
 from datetime import datetime
 from urllib.parse import urlsplit
-from . import config, db, llm, plugins, code_output, tools, memory, commands, trust, computer_tasks, octoprint, docqa, outlook, entities, userprofile, capture, knowledge
+from . import config, db, llm, plugins, code_output, tools, memory, commands, trust, computer_tasks, modules, docqa, outlook, entities, userprofile, capture, knowledge
 
 SYSTEM = """
     You are Sage, a careful local personal assistant. Be clear, practical,
@@ -583,10 +583,9 @@ def _tool_loop(messages,max_rounds=10,forced=None,emit=None,cancel=None,model=No
                     continue
             if str(arguments.get('message_id','')) not in searched_ids:
                 return _save_assistant('I could not match that draft to a message Sage just found in your Outlook results. Ask me to search for the message first, then ask me to draft the reply.')
-        if name=='print_library_file':
-            request_text=next((str(m.get('content','')) for m in reversed(messages) if m.get('role')=='user'),'')
-            if not octoprint.explicit_print_request(request_text,arguments.get('path','')):
-                return _save_assistant('I only start a printer job when you directly ask me to print a named G-code file. Ask me to list the printer library or give the exact file name.')
+        refusal=modules.guard(name,next((str(m.get('content','')) for m in reversed(messages) if m.get('role')=='user'),''),arguments)   # a module's own pre-flight check (for example: only print a file the user named)
+        if refusal:
+            return _save_assistant(refusal)
         if name=='open_browser_url':
             host=(urlsplit(str(arguments.get('url',''))).hostname or '').lower()
             request_text=next((str(m.get('content','')) for m in reversed(messages) if m.get('role')=='user'),'').lower()

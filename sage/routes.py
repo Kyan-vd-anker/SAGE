@@ -3,7 +3,7 @@ server.py calls get()/post() first; they return (handled, value). Errors are rai
 import re
 from urllib.parse import parse_qs
 
-from . import council, db, events, knowledge, memory, openscad, planner, prototype, reminders, scheduler, schematic, studio
+from . import council, db, events, knowledge, memory, modules, openscad, planner, prototype, reminders, scheduler, schematic, studio
 
 NOT_HANDLED = (False, None)
 
@@ -18,6 +18,11 @@ def _int(value, name='id'):
 def get(path, query):
     """query is the parsed query string (dict of lists)."""
     q = lambda key, default='': (query.get(key) or [default])[0]
+    if path == '/api/modules':
+        return True, {'modules': modules.listing()}
+    handled, value = modules.route('GET', path, q)
+    if handled:
+        return True, value
     if path.startswith('/api/studio/'):
         return studio.route_get(path, q)
     if path.startswith('/api/openscad/'):
@@ -64,6 +69,9 @@ def get(path, query):
 
 
 def post(path, body):
+    handled, value = modules.route('POST', path, body)
+    if handled:
+        return True, value
     if path.startswith('/api/studio/'):
         return studio.route_post(path, body)
     if path.startswith('/api/openscad/'):

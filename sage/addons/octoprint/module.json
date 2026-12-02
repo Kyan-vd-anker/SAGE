@@ -1,0 +1,6 @@
+{
+  "name": "octoprint",
+  "description": "Read the OctoPrint printer status and G-code library, and start a file the user names.",
+  "version": "1.0.0",
+  "entrypoint": "module.py"
+}

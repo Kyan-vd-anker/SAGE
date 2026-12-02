@@ -11,7 +11,7 @@ from math import log
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, octoprint, file_search, knowledge, vault_projects
+from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, modules, file_search, knowledge, vault_projects
 
 
 BUILTINS = [
@@ -31,9 +31,6 @@ BUILTINS = [
     ("save_memory", "Save a durable user preference, fact, project detail, or learned knowledge to Sage memory and the Obsidian vault.", {"type":"object","properties":{"content":{"type":"string"},"kind":{"type":"string","enum":["preference","fact","project","knowledge"]}},"required":["content"]}),
     ("search_workshop_notebook", "Search workshop logs, measurements, reports, failures, calculations, projects, and saved memories.", {"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}),
     ("add_workshop_entry", "Record a workshop observation or build step, optionally with measurements and project id.", {"type":"object","properties":{"note":{"type":"string"},"measurements":{"type":"string"},"project_id":{"type":"integer"}},"required":["note"]}),
-    ("get_printer_status", "Read OctoPrint printer connection, operational/printing/paused state, and available temperatures.", {"type":"object","properties":{}}),
-    ("list_printer_library", "List existing G-code files in the configured OctoPrint local or SD-card library. This does not upload or slice models.", {"type":"object","properties":{"storage":{"type":"string","enum":["local","sdcard"]},"limit":{"type":"integer","minimum":1,"maximum":200}}}),
-    ("print_library_file", "Start an existing G-code file from the OctoPrint library. Use only after the user directly commands Sage to print that named file; no upload, slicing, or model selection.", {"type":"object","properties":{"path":{"type":"string"},"storage":{"type":"string","enum":["local","sdcard"]}},"required":["path"]}),
     ("calculate_engineering", "Calculate a supported engineering formula. Supported operations: ohms_law, power, moment, pressure_force, density, convert. Include all required values and units.", {"type":"object","properties":{"operation":{"type":"string","enum":["ohms_law","power","moment","pressure_force","density","convert"]},"values":{"type":"object"}},"required":["operation","values"]}),
     ("list_inventory", "List workshop parts inventory, quantities, locations, and reorder levels.", {"type":"object","properties":{"query":{"type":"string"}}}),
     ("add_inventory_item", "Add a part to Sage's inventory with quantity, unit, location, supplier, threshold, and optional project.", {"type":"object","properties":{"name":{"type":"string"},"part_number":{"type":"string"},"description":{"type":"string"},"quantity":{"type":"number"},"unit":{"type":"string"},"location":{"type":"string"},"supplier":{"type":"string"},"reorder_level":{"type":"number"},"project_id":{"type":"integer"}},"required":["name"]}),
@@ -90,6 +87,10 @@ def definitions():
             continue
         names.add(name)
         result.append({"type":"function","function":{"name":name,"description":description,"parameters":schema}})
+    for name,description,schema in modules.tool_definitions():
+        if name not in names:
+            names.add(name)
+            result.append({"type":"function","function":{"name":name,"description":description,"parameters":schema}})
     for meta in plugins.discover():
         name=meta.get('name','')
         if name in names or meta.get('permission','blocked')=='blocked': continue
@@ -181,9 +182,6 @@ def definitions_for_query(query, definitions_list=None, strict=False):
         'save_memory':('remember this','save this','learn this','store in memory'),
         'search_workshop_notebook':('search notes','notebook','workshop history','when did','find in my notes'),
         'add_workshop_entry':('workshop log','log this','record measurement','build note','workshop note'),
-        'get_printer_status':('printer status','octoprint status','printer ready','printer connection','check the printer'),
-        'list_printer_library':('printer library','printer files','octoprint files','what can i print','list gcode','g-code library'),
-        'print_library_file':('print ','print from library','print the file','start printing','send to the printer'),
         'calculate_engineering':('calculate','engineering formula','voltage','current','force','pressure','density'),
         'list_inventory':('inventory','stock','parts','part number','how many'),
         'add_inventory_item':('add part','add to inventory','stock received','new part'),
@@ -223,6 +221,7 @@ def definitions_for_query(query, definitions_list=None, strict=False):
         'linux_file_action':('file on my computer','files on my computer','desktop file','documents folder','home folder','move a file','copy a file','delete a file','create a file on my pc','read a file on my pc','list files in','open file from','move file from'),
     }
     triggers.update(extra_tools.TRIGGERS)
+    triggers.update(modules.tool_triggers())
     triggers['search_engineering_vault']=knowledge.TOOL_TRIGGERS
     triggers['write_engineering_vault']=knowledge.WRITE_TOOL_TRIGGERS
     always={'web_search','search_memory','search_workshop_notebook','list_projects','list_inventory'}
@@ -267,6 +266,8 @@ def base_permission(name):
     """The tool's own permission level, ignoring who is asking."""
     for builtin in BUILTINS:
         if builtin[0]==name: return builtin[3] if len(builtin)>3 else 'safe'
+    module_level=modules.tool_permission(name)
+    if module_level: return module_level
     meta=next((p for p in plugins.discover() if p.get('name')==name),None)
     return meta.get('permission','blocked') if meta else 'blocked'
 
@@ -401,6 +402,8 @@ def execute(name,args,approved=False,cancel=None):
         return {'status':'pending_approval','tool':name,'arguments':args}
     if name in extra_tools.NAMES:
         return _audit(name,args,extra_tools.run(name,args))
+    if modules.has_tool(name):
+        return _audit(name,args,modules.run_tool(name,args))
     if name not in {item[0] for item in BUILTINS}:
         return plugins.call(name,args,approved=approved)['result']
     if name=='create_plugin':return _create_plugin(args)
@@ -458,12 +461,6 @@ def execute(name,args,approved=False,cancel=None):
         result=file_search.search_files(args['query'],args.get('limit',20))
         db.log_action(name,{'query':'[private query omitted]','limit':args.get('limit',20)},'completed',f"Returned {len(result['results'])} matching text-file snippets; file content omitted")
         return result
-    if name=='get_printer_status':
-        return _audit(name,args,octoprint.status())
-    if name=='list_printer_library':
-        return _audit(name,args,octoprint.list_files(args.get('storage'),args.get('limit',100)))
-    if name=='print_library_file':
-        return _audit(name,args,octoprint.start_print(args['path'],args.get('storage')))
     if name=='create_outlook_event':
         result=outlook.create_event(args['title'],args['start'],args['end'],args.get('location',''),args.get('notes',''))
         return _audit(name,args,result)

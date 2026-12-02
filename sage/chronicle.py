@@ -146,7 +146,10 @@ def drain(limit=200):
 # ------------------------------------------------------------------ the 3D printer
 
 def _printer_snapshot():
-    from . import octoprint
+    from . import modules
+    octoprint = modules.get('octoprint')
+    if octoprint is None:
+        raise RuntimeError('The octoprint module is off')
     data = octoprint._request('/api/job')
     progress = data.get('progress') if isinstance(data.get('progress'), dict) else {}
     job = data.get('job') if isinstance(data.get('job'), dict) else {}
@@ -165,9 +168,10 @@ def poll_printer(snapshot=None):
     if not config.CHRONICLE_ENABLED:
         return None
     try:
-        from . import octoprint
+        from . import modules
         if snapshot is None:
-            if not octoprint.configured():
+            octoprint = modules.get('octoprint')
+            if octoprint is None or not octoprint.configured():
                 return None
             snapshot = _printer_snapshot()
     except Exception:
