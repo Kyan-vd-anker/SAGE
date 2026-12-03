@@ -187,8 +187,8 @@ def _generate_package(prompt, previous=None):
             extra.append(f'Schematic draft: {len(left_out) - 5} more wires were left out for the same reason.')
         plan['assumptions'] = plan['assumptions'][:30 - len(extra)] + extra
     cad_prompt = (
-        f'Create the mechanical enclosure or mounting parts needed for this prototype. User request:\n{prompt}\n\n'
-        f'Prototype plan and components:\n{json.dumps(plan, ensure_ascii=False)}\n'
+        f'Create the mechanical enclosure or mounting parts needed for this prototype. User request:\n{prompt[:1200]}\n\n'
+        f'Prototype plan and components:\n{json.dumps(plan, ensure_ascii=False, separators=(",", ":"))[:2200]}\n'
         'Use explicit millimetre parameters and realistic clearances. Make reasonable assumptions visible in source comments.'
     )
     openscad_source = openscad._generated_source(

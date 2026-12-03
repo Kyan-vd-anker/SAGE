@@ -140,6 +140,19 @@ class PrototypeTests(unittest.TestCase):
             prototype.mesh_path(created['version']['id'])
 
 
+class CadPromptTests(PrototypeTests):
+    def test_cad_request_stays_within_the_openscad_limit_for_big_plans(self):
+        big = dict(self.plan, summary='x' * 900, requirements=[
+            {'id': f'R{i}', 'text': 'y' * 300, 'verification': 'z' * 300} for i in range(1, 12)])
+        seen = []
+        with patch('sage.prototype._generate_plan', return_value=big), \
+                patch('sage.prototype._generate_firmware', return_value='void setup() {}\n'), \
+                patch('sage.schematic._generate_spec', return_value=self.schematic_spec), \
+                patch('sage.openscad._generated_source', side_effect=lambda text, previous='': seen.append(text) or self.source):
+            prototype._generate_package('p' * 3000)
+        self.assertLessEqual(len(seen[0]), 4000)
+
+
 class PlanReplyTests(unittest.TestCase):
     def test_json_is_found_in_prose_fences_and_thinking(self):
         for text in ('```json\n{"a": 1}\n```', 'Here is the plan:\n{"a": 1}\nHope it helps.', '<think>x {</think>{"a": 1}'):
