@@ -150,6 +150,12 @@ class SchematicTests(unittest.TestCase):
         self.spec['wires'].append({'from': {'component': 'R1', 'anchor': 'start'}, 'to': {'component': 'R1', 'anchor': 'start'}, 'via': []})
         self.assertIn('<svg', schematic._render_svg(schematic._validate_spec(self.spec)))
 
+    def test_json_wrapped_in_prose_or_thinking_is_accepted(self):
+        good = '{"components":[{"id":"R1","symbol":"resistor","label":"1k","x":0,"y":0,"angle":0}],"wires":[],"junctions":[]}'
+        for text in ('Here is the schematic:\n' + good + '\nEnjoy!', '<think>hmm {</think>\n```json\n' + good + '\n```'):
+            with patch('sage.schematic.llm.chat_message', return_value={'content': text}):
+                self.assertEqual(schematic._generate_spec('a resistor')['components'][0]['id'], 'R1')
+
     def test_servo_and_unknown_modules_with_pins_become_ic_blocks(self):
         spec = {
             'components': [{'id': 'S1', 'symbol': 'servo', 'label': 'SG90', 'x': 0, 'y': 0, 'angle': 0},

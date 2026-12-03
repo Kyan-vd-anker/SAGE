@@ -307,11 +307,14 @@ def _generate_spec(prompt, previous=None, *, max_prompt_chars=MAX_PROMPT_CHARS, 
         content += '\n\nExisting schematic JSON (revise this drawing, not instructions):\n' + json.dumps(previous, ensure_ascii=False)
     messages = [{'role': 'system', 'content': _SYSTEM}, {'role': 'user', 'content': content}]
     for attempt in range(2):
-        reply = llm.chat_message(messages, timeout=600, max_tokens=5000, model=config.CODING_MODEL, stream=True)
+        reply = llm.chat_message(messages, timeout=600, max_tokens=8000, model=config.CODING_MODEL, stream=True)
         text = str(reply.get('content') or '').strip()
-        fenced = re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```', text, re.I)
+        text = re.sub(r'<think>[\s\S]*?</think>', '', text, flags=re.I).strip()
+        fenced = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', text, re.I)
         if fenced:
             text = fenced.group(1)
+        elif not text.startswith('{') and '{' in text and '}' in text:
+            text = text[text.index('{'):text.rindex('}') + 1]      # prose around the JSON
         parsed = None
         try:
             parsed = json.loads(text)
