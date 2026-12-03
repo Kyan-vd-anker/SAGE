@@ -150,6 +150,20 @@ class SchematicTests(unittest.TestCase):
         self.spec['wires'].append({'from': {'component': 'R1', 'anchor': 'start'}, 'to': {'component': 'R1', 'anchor': 'start'}, 'via': []})
         self.assertIn('<svg', schematic._render_svg(schematic._validate_spec(self.spec)))
 
+    def test_servo_and_unknown_modules_with_pins_become_ic_blocks(self):
+        spec = {
+            'components': [{'id': 'S1', 'symbol': 'servo', 'label': 'SG90', 'x': 0, 'y': 0, 'angle': 0},
+                           {'id': 'U2', 'symbol': 'sensor', 'label': 'BME280', 'x': 8, 'y': 0, 'angle': 0,
+                            'pins': [{'number': '1', 'name': 'SDA', 'side': 'L', 'anchor': 'sda'},
+                                     {'number': '2', 'name': 'SCL', 'side': 'L', 'anchor': 'scl'}]}],
+            'wires': [{'from': {'component': 'S1', 'anchor': 'signal'}, 'to': {'component': 'U2', 'anchor': 'sda'}, 'via': []}],
+            'junctions': [],
+        }
+        clean = schematic._validate_spec(spec)
+        self.assertEqual([c['symbol'] for c in clean['components']], ['ic', 'ic'])
+        with self.assertRaises(ValueError):
+            schematic._validate_spec({'components': [{'id': 'X1', 'symbol': 'teleporter', 'x': 0, 'y': 0, 'angle': 0}], 'wires': []})
+
     def test_sloppy_ic_pins_are_repaired_instead_of_rejected(self):
         spec = {
             'components': [{'id': 'U1', 'symbol': 'ic', 'label': 'MCU', 'x': 0, 'y': 0, 'angle': 0,
