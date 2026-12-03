@@ -1,0 +1,27 @@
+# Kaneo for Sage. Copy .env.example to .env, fill it in, then: docker compose up -d
+# Variable names follow https://kaneo.app/docs/core/installation; check them there if the first start fails.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kaneo
+      POSTGRES_USER: kaneo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  kaneo:
+    image: ghcr.io/usekaneo/kaneo:latest
+    depends_on:
+      - postgres
+    ports:
+      - "127.0.0.1:5173:5173"      # localhost only; Tailscale Serve publishes it inside your tailnet
+    environment:
+      CLIENT_URL: ${CLIENT_URL}
+      AUTH_SECRET: ${AUTH_SECRET}
+      DATABASE_URL: postgresql://kaneo:${POSTGRES_PASSWORD}@postgres:5432/kaneo
+    restart: unless-stopped
+
+volumes:
+  pgdata:
