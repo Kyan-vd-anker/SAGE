@@ -23,7 +23,7 @@ services:
     depends_on: [postgres]
     ports: ["127.0.0.1:5173:5173"]
     environment:
-      CLIENT_URL: https://<your-kali-device>.<your-tailnet>.ts.net:8444
+      KANEO_CLIENT_URL: https://<your-kali-device>.<your-tailnet>.ts.net:8444
       AUTH_SECRET: <long random value, keep it stable>
       DATABASE_URL: postgresql://kaneo:change-me@postgres:5432/kaneo
     restart: unless-stopped

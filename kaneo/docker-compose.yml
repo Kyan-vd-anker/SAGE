@@ -18,7 +18,7 @@ services:
     ports:
       - "127.0.0.1:5173:5173"      # localhost only; Tailscale Serve publishes it inside your tailnet
     environment:
-      CLIENT_URL: ${CLIENT_URL}
+      KANEO_CLIENT_URL: ${CLIENT_URL}
       AUTH_SECRET: ${AUTH_SECRET}
       DATABASE_URL: postgresql://kaneo:${POSTGRES_PASSWORD}@postgres:5432/kaneo
     restart: unless-stopped
