@@ -150,6 +150,19 @@ class SchematicTests(unittest.TestCase):
         self.spec['wires'].append({'from': {'component': 'R1', 'anchor': 'start'}, 'to': {'component': 'R1', 'anchor': 'start'}, 'via': []})
         self.assertIn('<svg', schematic._render_svg(schematic._validate_spec(self.spec)))
 
+    def test_sloppy_ic_pins_are_repaired_instead_of_rejected(self):
+        spec = {
+            'components': [{'id': 'U1', 'symbol': 'ic', 'label': 'MCU', 'x': 0, 'y': 0, 'angle': 0,
+                            'pins': [{'number': '123456789', 'name': 'GPIO21/SDA', 'side': 'left', 'anchor': 'sda'},
+                                     {'name': 'GPIO22/SCL', 'anchor': 'sda'},
+                                     {'number': '3', 'name': '3V3', 'side': 'T', 'anchor': '3v3'}]}],
+            'wires': [], 'junctions': [],
+        }
+        pins = schematic._validate_spec(spec)['components'][0]['pins']
+        self.assertEqual(len({pin['anchor'] for pin in pins}), 3)
+        self.assertTrue(all(pin['side'] in 'LRTB' and len(pin['number']) <= 8 for pin in pins))
+        self.assertEqual(pins[0]['anchor'], 'sda')
+
     def test_generic_ic_pin_anchors_connect_to_motor_and_render(self):
         spec = {
             'components': [

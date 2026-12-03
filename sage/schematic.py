@@ -173,17 +173,26 @@ def _validate_spec(spec, notes=None):
                 raise ValueError(f'{component_id} needs 2–24 named IC pins.')
             clean_pins = []
             seen_anchors = set()
-            for pin in pins:
+            for index, pin in enumerate(pins):
                 if not isinstance(pin, dict):
                     raise ValueError(f'{component_id} pins must be objects.')
-                number = str(pin.get('number') or '').strip()
-                name = str(pin.get('name') or '').strip()
-                side = str(pin.get('side') or '').strip().upper()
+                # models often get these slightly wrong: repair what is obvious, reject only what is unusable
+                name = ''.join(c for c in str(pin.get('name') or '').strip() if ord(c) >= 32)[:32]
+                number = ''.join(c for c in str(pin.get('number') or index + 1).strip() if ord(c) >= 32)[:8]
+                side = str(pin.get('side') or '').strip().upper()[:1]
+                if side not in ('L', 'R', 'T', 'B'):
+                    side = 'L' if index < (len(pins) + 1) // 2 else 'R'
                 anchor = str(pin.get('anchor') or '').strip()
-                if (not number or len(number) > 8 or not name or len(name) > 32
-                        or side not in ('L', 'R', 'T', 'B')
-                        or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,15}', anchor)
-                        or anchor in seen_anchors):
+                if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,15}', anchor):
+                    anchor = re.sub(r'[^A-Za-z0-9_]', '_', name or number)[:16]
+                    if not re.match(r'[A-Za-z]', anchor):
+                        anchor = ('p' + anchor)[:16]
+                base, n = anchor, 2
+                while anchor in seen_anchors:
+                    anchor = f'{base[:13]}_{n}'
+                    n += 1
+                name = name or anchor
+                if not number:
                     raise ValueError(f'{component_id} pins need unique anchors, short numbers/names, and an L/R/T/B side.')
                 if any(ord(char) < 32 for char in number + name):
                     raise ValueError(f'{component_id} pin names cannot contain control characters.')
