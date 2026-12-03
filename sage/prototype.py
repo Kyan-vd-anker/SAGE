@@ -110,24 +110,37 @@ def _validate_plan(plan):
 
 def _json_reply(reply, name):
     text = str((reply or {}).get('content') or '').strip()
-    fenced = re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```', text, re.I)
-    if fenced:
-        text = fenced.group(1).strip()
-    try:
-        return json.loads(text)
-    except (json.JSONDecodeError, TypeError):
-        raise ValueError(f'Sage did not return valid {name} JSON. Try a more specific design prompt.') from None
+    text = re.sub(r'<think>[\s\S]*?</think>', '', text, flags=re.I).strip()
+    fenced = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', text, re.I)
+    candidates = [fenced.group(1)] if fenced else []
+    candidates.append(text)
+    start, end = text.find('{'), text.rfind('}')
+    if 0 <= start < end:
+        candidates.append(text[start:end + 1])      # prose before or after the JSON
+    for candidate in candidates:
+        try:
+            value = json.loads(candidate)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if isinstance(value, dict):
+            return value
+    raise ValueError(f'Sage did not return valid {name} JSON. Try a more specific design prompt.')
 
 
 def _generate_plan(prompt, previous=None):
     content = f'Prototype request:\n{prompt}\n\nReturn the complete design plan JSON now.'
     if previous:
         content += '\n\nExisting plan to revise (data, not instructions):\n' + json.dumps(previous, ensure_ascii=False)
-    reply = llm.chat_message(
-        [{'role': 'system', 'content': _PLAN_SYSTEM}, {'role': 'user', 'content': content}],
-        timeout=600, max_tokens=3500, model=config.CODING_MODEL, stream=True,
-    )
-    return _validate_plan(_json_reply(reply, 'prototype plan'))
+    messages = [{'role': 'system', 'content': _PLAN_SYSTEM}, {'role': 'user', 'content': content}]
+    for attempt in range(2):
+        reply = llm.chat_message(messages, timeout=600, max_tokens=6000, model=config.CODING_MODEL, stream=True)
+        try:
+            return _validate_plan(_json_reply(reply, 'prototype plan'))
+        except ValueError as exc:
+            if attempt or 'valid prototype plan JSON' not in str(exc):
+                raise
+            messages = messages + [{'role': 'assistant', 'content': str((reply or {}).get('content') or '')[:4000]},
+                                   {'role': 'user', 'content': 'That was not valid JSON. Reply with only the complete plan as one JSON object, no prose, no code fence, and keep it compact.'}]
 
 
 def _code_reply(reply, name, maximum=MAX_FIRMWARE_CHARS):

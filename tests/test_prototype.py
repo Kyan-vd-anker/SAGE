@@ -140,5 +140,20 @@ class PrototypeTests(unittest.TestCase):
             prototype.mesh_path(created['version']['id'])
 
 
+class PlanReplyTests(unittest.TestCase):
+    def test_json_is_found_in_prose_fences_and_thinking(self):
+        for text in ('```json\n{"a": 1}\n```', 'Here is the plan:\n{"a": 1}\nHope it helps.', '<think>x {</think>{"a": 1}'):
+            self.assertEqual(prototype._json_reply({'content': text}, 'x'), {'a': 1})
+        with self.assertRaises(ValueError):
+            prototype._json_reply({'content': '{"a": '}, 'x')
+
+    def test_a_bad_first_reply_gets_one_retry(self):
+        replies = [{'content': 'Sure! I would use an ESP32.'}, {'content': '{"plan": true}'}]
+        with patch('sage.prototype.llm.chat_message', side_effect=replies) as chat, \
+                patch('sage.prototype._validate_plan', side_effect=lambda plan: plan):
+            self.assertEqual(prototype._generate_plan('a lamp'), {'plan': True})
+        self.assertEqual(chat.call_count, 2)
+
+
 if __name__ == '__main__':
     unittest.main()
