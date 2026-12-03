@@ -21,7 +21,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
-from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects
+from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects, kaneo
 
 STREAMS={}  # active streaming replies by id, so the Stop button can cancel them
 WALL_CACHE={'ollama_at':0.0,'ollama':{},'events_at':0.0,'events':[]}
@@ -102,6 +102,7 @@ class Handler(BaseHTTPRequestHandler):
         if not config.PASSWORD: return False
         if path.startswith(VSCODE_PREFIXES): return False   # VS Code extensions cannot log in with a cookie; handle_vscode requires SAGE_VSCODE_TOKEN
         if method=='POST' and path in ('/api/ha/command','/api/shortcuts/awake'): return False  # they have their own bearer tokens
+        if path in ('/api/screen/poll','/api/screen/dismiss') or path in ('/static/screen.html','/static/screen.js','/static/screen.css'): return False  # the screen helper has no cookie; the routes check SAGE_SCREEN_TOKEN, the page holds no data
         try: address=ipaddress.ip_address(self.client_address[0])
         except ValueError: return True
         # Only devices on SAGE_LOGIN_EXEMPT_IPS (e.g. the wall display) skip the login. Loopback never does: Tailscale Serve arrives via loopback.
@@ -320,6 +321,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.events_stream(since)
         try:
             handled,value=routes.get(path,parse_qs(urlparse(self.path).query))
+        except PermissionError as exc: return send_json(self,{'error':str(exc)},403)
         except ValueError as exc: return send_json(self,{'error':str(exc)},400)
         if handled: return send_json(self,value)
         if path.startswith('/api/openscad/versions/') and path.endswith('/mesh'):
@@ -840,6 +842,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(description)<15: return send_json(self,{"error":"Describe the intended outcome and what counts as finished (at least 15 characters)."},400)
                 rules=str(body.get('autonomy_rules','')).strip()[:3000]
                 pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at,autonomy_rules) VALUES(?,?,?,?,?,?,?,?)',(name,description,'active',body.get('priority','medium'),body.get('due_date'),body.get('next_action',''),db.now(),rules))
+                kaneo.in_background(kaneo.ensure_board,pid)
                 vault_projects.sync_project(pid)
                 return send_json(self,{"id":pid})
             rules_match=re.fullmatch(r'/api/projects/(\d+)/autonomy',path)

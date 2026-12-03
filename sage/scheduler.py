@@ -419,7 +419,7 @@ def _run_due(now):
 
 def _loop():
     from . import planner
-    last_schedule = last_plan = last_offer = 0.0
+    last_schedule = last_plan = last_offer = last_kaneo = 0.0
     while not _stop.is_set():
         started = time.time()
         try:
@@ -445,6 +445,13 @@ def _loop():
                 offers.tick_in_background()
             except Exception as exc:
                 _log('offers', exc)
+        if started - last_kaneo >= 60:
+            last_kaneo = started
+            try:
+                from . import kaneo
+                kaneo.in_background(kaneo.reconcile)      # every active project gets a Kaneo board; retries after an outage
+            except Exception as exc:
+                _log('kaneo', exc)
         _stop.wait(max(0.1, 1.0 - (time.time() - started)))
 
 

@@ -1,0 +1,6 @@
+{
+  "name": "screen",
+  "description": "Show a map, 3D model, schematic, prototype, search results, image or text fullscreen on one monitor of the user's laptop (needs the screen helper and SAGE_SCREEN_TOKEN).",
+  "version": "1.0.0",
+  "entrypoint": "module.py"
+}

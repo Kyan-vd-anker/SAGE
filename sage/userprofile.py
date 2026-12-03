@@ -27,14 +27,15 @@ def _focus_line():
 
 
 def _projects_line():
-    rows = db.rows("SELECT name,next_action FROM projects WHERE status='active' "
+    rows = db.rows("SELECT id,name,next_action FROM projects WHERE status='active' "
                    "ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, id LIMIT 4")
     parts = []
     for row in rows:
         name = ' '.join(str(row['name'] or '').split())[:60]
         if not name:
             continue
-        nxt = ' '.join(str(row['next_action'] or '').split())[:70]
+        from . import kaneo
+        nxt = ' '.join(str(kaneo.next_action(row['id'], row['next_action'], wait=False) or '').split())[:70]
         parts.append(f'{name} (next: {nxt})' if nxt else name)
     return ('Active projects: ' + '; '.join(parts))[:330] if parts else ''
 
@@ -182,7 +183,8 @@ def refresh_state(project_id):
         loops = json.loads(state['open_loops']) if state else []
     except (ValueError, TypeError):
         loops = []
-    payload = {'project': {'name': project['name'], 'goal': (project['description'] or '')[:300], 'status': project['status'], 'next_action': project['next_action']},
+    from . import kaneo
+    payload = {'project': {'name': project['name'], 'goal': (project['description'] or '')[:300], 'status': project['status'], 'next_action': kaneo.next_action(pid, project['next_action'], wait=False)},
                'previous_state': {'summary': state['summary'], 'next_step': state['next_step'], 'open_loops': loops} if state else None,
                'tasks': tasks, 'workshop_notes': [r['note'][:160] for r in recent], 'decisions': decisions, 'recent_conversation': related}
     raw = llm.chat([{'role': 'system', 'content': _SYSTEM},

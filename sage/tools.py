@@ -11,7 +11,7 @@ from math import log
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, modules, file_search, knowledge, vault_projects
+from . import config, db, engineering, jobs, memory, plugins, outlook, llm, extra_tools, trust, system_control, modules, file_search, knowledge, vault_projects, kaneo
 
 
 BUILTINS = [
@@ -476,6 +476,7 @@ def execute(name,args,approved=False,cancel=None):
         if len(description)<15:raise ValueError('Describe the intended outcome and how you will know it is finished.')
         rules=str(args.get('autonomy_rules','')).strip()[:3000]
         pid=db.execute('INSERT INTO projects(name,description,status,priority,due_date,next_action,created_at,autonomy_rules) VALUES(?,?,\'active\',\'medium\',NULL,?,?,?)',(title,description,str(args.get('next_action','')),db.now(),rules))
+        kaneo.in_background(kaneo.ensure_board,pid)
         tasks=[]
         for task in args.get('tasks',[])[:planner.MAX_PLAN_TASKS]:
             if isinstance(task,dict):

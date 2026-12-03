@@ -216,6 +216,14 @@ The morning brief (schedule "Morning brief", the iPhone wake Shortcut, or `/brie
 
 Sage can notice what you are working on (the event log: commits, notes, test runs, printer results) and offer help, for example "You made 5 commits with no test run. Want me to write tests?". Offers go to Telegram with Accept and Decline buttons and show on the Planner page. Sage only offers: nothing happens until you accept, and then it becomes a Sage task in the Planner, with the usual permissions and approvals. It stays rare: at most `SAGE_OFFERS_PER_DAY` (2) a day, none during `SAGE_OFFERS_QUIET` (`22-8`, local hours), never the same offer twice, a 3 day pause for a kind you declined, and a kind you decline three times in a row is muted until you accept one. Offers are spoken on the speaker only when a rule marks them important. `SAGE_OFFERS=0` turns it off. Modules add their own rules with `api.offer_rule(fn)`, where `fn(now)` returns candidates `{kind, key, text, action, important}`.
 
+## Screen takeover
+
+Sage can put a map, a 3D model, a schematic, the prototype it made, web search results, an image or some text fullscreen on one monitor of your Windows laptop, when that helps (or when you ask: "show me that on the screen"), and clear it again. Set `SAGE_SCREEN_TOKEN` (any long random value; the feature is off without it) and optionally `SAGE_SCREEN_SECONDS` (how long something stays, default 300), then install the small helper from the `screen/` folder on the laptop: see `screen/README.md`. It covers only the monitor you choose (`auto` = the external one if connected), never touches your other windows, and closes with Esc.
+
+## Kaneo project planning
+
+Kaneo (self-hosted) holds all project progress; Sage reads it and edits tasks in it. Every active Sage project automatically gets a Kaneo board (checked every minute, so it also catches up after an outage). Sage keeps its own project list only as the link to each board. Setup, the Docker file and the phone steps are in [sage/addons/kaneo/README.md](sage/addons/kaneo/README.md). Tools: `project_progress`, `add_board_task`, `move_board_task`, `show_progress_on_screen`, `import_projects_to_kaneo`. Nothing changes until `SAGE_KANEO_URL`, `SAGE_KANEO_API_KEY` and `SAGE_KANEO_WORKSPACE_ID` are set.
+
 ## OctoPrint and Klipper printer
 
 Sage can check the OctoPrint printer state, list existing G-code in its local or SD-card library, and start a named library file when you directly ask it to print that file. See [OCTOPRINT.md](OCTOPRINT.md) for private API-key setup, supported commands, and operating limits. Sage does not upload files or slice STL/3MF models.

@@ -361,7 +361,10 @@ def project_context(project_id):
     project=db.rows("SELECT id,name,description,status,priority,due_date,next_action FROM projects WHERE id=? AND status!='deleted'",(project_id,))
     if not project:return None
     pid=project[0]['id']
-    context={'project':project[0],
+    from . import kaneo
+    board=kaneo.progress(pid,wait=False)
+    if board:project[0]['next_action']=kaneo.next_action(pid,project[0]['next_action'],wait=False)
+    context={'project':project[0],'kaneo_progress':board,
         'tasks':db.rows('SELECT title,description,status,priority,due_date FROM tasks WHERE project_id=? ORDER BY id LIMIT 20',(pid,)),
         'workshop_entries':db.rows('SELECT note,measurements,created_at FROM workshop_entries WHERE project_id=? ORDER BY id DESC LIMIT 8',(pid,)),
         'reports_and_tests':db.rows('SELECT title,kind,body,created_at FROM engineering_docs WHERE project_id=? ORDER BY id DESC LIMIT 6',(pid,)),

@@ -1,0 +1,5 @@
+{
+  "server": "http://192.168.1.20:8001",
+  "token": "the same value as SAGE_SCREEN_TOKEN on the Sage server",
+  "monitor": "auto"
+}

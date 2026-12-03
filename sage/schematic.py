@@ -67,9 +67,9 @@ def _validate_project(project_id):
 def _point(value, name):
     if not isinstance(value, (list, tuple)) or len(value) != 2:
         raise ValueError(f'{name} must be an [x, y] coordinate.')
-    if any(isinstance(axis, bool) or not isinstance(axis, (int, float)) or not math.isfinite(axis) or abs(axis) > 20 for axis in value):
-        raise ValueError(f'{name} coordinates must be finite numbers from -20 to 20.')
-    return [float(value[0]), float(value[1])]
+    if any(isinstance(axis, bool) or not isinstance(axis, (int, float)) or not math.isfinite(axis) for axis in value):
+        raise ValueError(f'{name} coordinates must be finite numbers.')
+    return [max(-20.0, min(20.0, float(axis))) for axis in value]      # models drift off the grid: pull them back in
 
 
 _TERMINAL_ALIASES = {   # what models write for the two ends of a two-terminal part instead of start/end

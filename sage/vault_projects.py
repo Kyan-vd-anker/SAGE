@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-from . import config, db, vault_io
+from . import config, db, kaneo, vault_io
 
 FOLDER = 'Sage Projects'
 
@@ -64,6 +64,9 @@ def _archive_links(project, subfolder):
 def _render(project):
     pid = int(project['id'])
     tasks = db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY sort_order,id', (pid,))
+    board = kaneo.progress(pid, wait=False)
+    if board:      # Kaneo owns progress: the note links to it instead of repeating it
+        project = dict(project, next_action=kaneo.next_action(pid, project.get('next_action'), wait=False))
     lines = [
         '---', f'sage_project_id: {pid}', 'type: sage-project', '---', '',
         f'# {project["name"]}', '',
@@ -74,14 +77,18 @@ def _render(project):
         f'- **Next action:** {_cell(project.get("next_action") or "Not set")}',
         '', '## Goal', '', (project.get('description') or 'No project description recorded.'), '',
         '## Operating rules', '', (project.get('autonomy_rules') or 'No additional autonomy rules recorded.'), '',
-        '## Tasks', '',
+        '## Progress (Kaneo)' if board else '## Tasks', '',
     ]
+    if board:
+        counts = ', '.join(f'{n} {_cell(s)}' for s, n in board['columns'].items()) or 'no tasks yet'
+        lines.append(f'Progress lives in Kaneo ({config.KANEO_URL}): {counts}; {board["overdue"]} overdue.' + (' (Kaneo was unreachable; last known.)' if board['stale'] else ''))
+        tasks = []
     for task in tasks:
         state = str(task.get('status') or 'todo')
         check = 'x' if state == 'done' else ' '
         task_link = _task_note_path(project, task).removesuffix('.md')
         lines.append(f'- [{check}] [[{task_link}|{_cell(task.get("title"))}]] — {state}')
-    if not tasks:
+    if not tasks and not board:
         lines.append('No tasks recorded yet.')
     if len(tasks) > 24:
         lines.append(f'- Sage has paused automatic work: this project contains {len(tasks)} tasks. Review and split its scope before resuming.')

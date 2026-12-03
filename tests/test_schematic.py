@@ -65,9 +65,15 @@ class SchematicTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'valid component anchor'):
             schematic._validate_spec(invalid)
         invalid = dict(self.spec)
-        invalid['components'] = [dict(self.spec['components'][0], x=1000)]
-        with self.assertRaisesRegex(ValueError, 'coordinates must be finite'):
+        invalid['components'] = [dict(self.spec['components'][0], x=float('nan'))]
+        with self.assertRaisesRegex(ValueError, 'finite'):
             schematic._validate_spec(invalid)
+
+    def test_far_off_positions_are_clamped_into_range(self):
+        spec = json.loads(json.dumps(self.spec))
+        spec['components'][0].update(x=1000, y=-55)
+        part = schematic._validate_spec(spec)['components'][0]
+        self.assertEqual((part['x'], part['y']), (20.0, -20.0))
 
     def test_generated_invalid_wire_anchor_gets_one_correction_attempt(self):
         invalid = json.loads(json.dumps(self.spec))

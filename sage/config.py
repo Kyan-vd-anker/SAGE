@@ -138,6 +138,11 @@ VOICE_HOST = os.getenv("SAGE_VOICE_HOST", HOST)
 VOICE_PORT = int(os.getenv("SAGE_VOICE_PORT", "8002"))
 VOICE_TOKEN = os.getenv("SAGE_VOICE_TOKEN", "")
 VOICE_SECRET = os.getenv("SAGE_VOICE_SECRET", "")   # when set, every device request must be signed (HMAC-SHA256)
+SCREEN_TOKEN = os.getenv("SAGE_SCREEN_TOKEN", "")    # the laptop screen helper (screen/) can only reach Sage when this is set
+SCREEN_SECONDS = int(os.getenv("SAGE_SCREEN_SECONDS", "300"))   # how long something stays on the screen
+KANEO_URL = os.getenv("SAGE_KANEO_URL", "").strip()              # Kaneo holds all project progress; unset = Sage behaves as before
+KANEO_API_KEY = os.getenv("SAGE_KANEO_API_KEY", "").strip()
+KANEO_WORKSPACE_ID = os.getenv("SAGE_KANEO_WORKSPACE_ID", "").strip()
 PHONE_TOKEN = os.getenv("SAGE_PHONE_TOKEN", "")     # the phone (Talk page / Shortcut) can only reach Sage when this is set
 VOICE_LANGS = ["en"]
 VOICE_DEFAULT_LANG = "en"      # the voice path is English only

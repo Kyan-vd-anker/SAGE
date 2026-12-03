@@ -1,0 +1,6 @@
+{
+  "name": "kaneo",
+  "description": "Project progress lives in Kaneo: ask where a project stands, add or move tasks, and show the board on the laptop screen (needs SAGE_KANEO_URL, SAGE_KANEO_API_KEY, SAGE_KANEO_WORKSPACE_ID).",
+  "version": "1.0.0",
+  "entrypoint": "module.py"
+}
