@@ -150,6 +150,11 @@ VOICE_ALWAYS_ON = os.getenv("SAGE_VOICE_ALWAYS_ON", "1").lower() in ("1", "true"
 VOICE_LANG_MIN = float(os.getenv("SAGE_VOICE_LANG_MIN", "0.5"))                       # how sure Whisper must be that it is English before a request without a wake word is answered
 VOICEPRINT_MODEL = os.getenv("SAGE_VOICEPRINT_MODEL", "").strip()                # path to an ONNX speaker-embedding model; empty = no voice check
 VOICEPRINT_MIN = float(os.getenv("SAGE_VOICEPRINT_MIN", "0.55"))                      # cosine similarity needed to count as your voice (lenient on purpose)
+VOICEPRINT_BORDER = float(os.getenv("SAGE_VOICEPRINT_BORDER", "0.40"))             # a voice scoring between this and VOICEPRINT_MIN counts as yours only when your face is the only one in view
+EYES = os.getenv("SAGE_EYES", "0").lower() in ("1", "true", "yes", "on")             # the USB webcam on the Sage PC (off by default); frames are never stored or sent
+CAMERA_INDEX = int(os.getenv("SAGE_CAMERA_INDEX", "0"))
+EYES_MODELS = Path(os.getenv("SAGE_EYES_MODELS", "")) if os.getenv("SAGE_EYES_MODELS") else DATA / "eyes"     # YuNet and SFace ONNX files
+EYES_LOOKS_PER_HOUR = int(os.getenv("SAGE_EYES_LOOKS_PER_HOUR", "6"))               # most times an hour the vision model may look at the camera
 VOICE_STT_MODEL = os.getenv("SAGE_STT_MODEL", "small")
 VOICE_STT_DEVICE = os.getenv("SAGE_STT_DEVICE", "cpu")
 VOICE_PIPER_CMD = os.getenv("SAGE_PIPER_CMD", "piper")

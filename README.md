@@ -224,6 +224,10 @@ Sage can put a map, a 3D model, a schematic, the prototype it made, web search r
 
 Kaneo (self-hosted) holds all project progress; Sage reads it and edits tasks in it. Every active Sage project automatically gets a Kaneo board (checked every minute, so it also catches up after an outage). Sage keeps its own project list only as the link to each board. Setup, the Docker file and the phone steps are in [sage/addons/kaneo/README.md](sage/addons/kaneo/README.md). Tools: `project_progress`, `add_board_task`, `move_board_task`, `show_progress_on_screen`, `import_projects_to_kaneo`. Nothing changes until `SAGE_KANEO_URL`, `SAGE_KANEO_API_KEY` and `SAGE_KANEO_WORKSPACE_ID` are set.
 
+## Eyes (webcam awareness)
+
+A USB webcam on the Sage PC lets Sage notice what you are doing (soldering, sketching, assembling) and speak up when something looks wrong, using OpenCV for constant cheap awareness and the local vision model for a few rationed looks. It also knows when you are in the room: a voice that is not yours gets a guest answer with no tools and none of your data. Off by default (`SAGE_EYES=1`); nothing is stored but your face template and short text notes. Setup and privacy details: [sage/addons/eyes/README.md](sage/addons/eyes/README.md). Say "I'm learning" and Sage stays silent for at least an hour.
+
 ## OctoPrint and Klipper printer
 
 Sage can check the OctoPrint printer state, list existing G-code in its local or SD-card library, and start a named library file when you directly ask it to print that file. See [OCTOPRINT.md](OCTOPRINT.md) for private API-key setup, supported commands, and operating limits. Sage does not upload files or slice STL/3MF models.

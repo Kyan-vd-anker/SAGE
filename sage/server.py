@@ -1163,6 +1163,11 @@ def main():
         voice.start()
     except Exception as exc: print(f"Sage voice gateway not started: {exc}")
     try:
+        from . import eyes
+        if eyes.start(): print('Sage eyes started')
+        elif config.EYES: print(f"Sage eyes not started: {eyes.status()['note'] or 'see sage/addons/eyes/README.md'}")
+    except Exception as exc: print(f"Sage eyes not started: {exc}")
+    try:
         if telegram.start(): print('Sage Telegram bridge started')
     except Exception as exc: print(f"Sage Telegram bridge not started: {exc}")
     print(f"Sage listening at http://{config.HOST}:{config.PORT} (model: {config.MODEL})")

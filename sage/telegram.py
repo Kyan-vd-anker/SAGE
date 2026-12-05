@@ -190,6 +190,18 @@ def notify_offer(offer_id, text):
     return True
 
 
+def notify_text(text):
+    """Send a plain message (no buttons) to the paired chat. False when Telegram is not set up."""
+    chat_id = _setting('telegram_chat_id')
+    if not chat_id or not config.TELEGRAM_BOT_TOKEN: return False
+    def deliver():
+        global _last_error
+        try: _send(chat_id, str(text)[:1500], None)
+        except TelegramError as exc: _last_error = str(exc)
+    threading.Thread(target=deliver, name='sage-telegram-text', daemon=True).start()
+    return True
+
+
 def _download(file_id, limit=8 * 1024 * 1024):
     meta = _request('getFile', {'file_id': file_id}, timeout=15)
     if not isinstance(meta, dict) or int(meta.get('file_size') or 0) > limit: raise ValueError('File is too large (8 MB maximum).')

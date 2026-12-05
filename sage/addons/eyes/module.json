@@ -1,0 +1,6 @@
+{
+  "name": "eyes",
+  "description": "Sage's webcam awareness: quiet mode ('I'm learning'), enrol or forget your face, switch the camera off and on, and ask what it sees. Needs SAGE_EYES=1 and opencv-python-headless.",
+  "version": "1.0.0",
+  "entrypoint": "module.py"
+}

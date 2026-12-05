@@ -255,11 +255,32 @@ def gate_note():
     return getattr(_gate_local, 'note', '')
 
 
+def access(pcm):
+    """Who is asking? 'ok' (Kyan), 'guest' (someone else: limited, context-free answers) or 'voice' (not Kyan and the camera is not watching: dropped).
+    Needs an enrolled voiceprint or face; with neither, everyone is treated as before."""
+    from . import eyes, voiceprint
+    seen = eyes.presence()      # 'owner', 'other', 'nobody', or 'unknown' when the camera is off or not working
+    value = voiceprint.score(pcm) if voiceprint.enrolled() else None      # None: no voiceprint, or the voice check cannot run right now
+    if value is not None:
+        _note(f'voice {value:.2f} face {seen}')
+        if value >= config.VOICEPRINT_MIN or (value >= config.VOICEPRINT_BORDER and seen == 'owner'):
+            return 'ok'
+        return 'voice' if seen == 'unknown' else 'guest'
+    if eyes.face_enrolled() and seen == 'other':
+        return 'guest'
+    return 'ok'
+
+
 def gate(trigger, pcm):
-    """Should a request be answered? 'ok', or why not: 'off', 'speaking', 'language'. Only requests that came without a wake word (trigger 'vad') are checked."""
+    """Should a request be answered? 'ok', 'guest' (someone who is not Kyan), or why not: 'off', 'speaking', 'language', 'voice'.
+    Requests without a wake word (trigger 'vad') get every check; a wake-word request is only checked for who is asking, and only while the camera is watching."""
     _gate_local.note = ''
     if trigger != 'vad':
-        return 'ok'
+        from . import eyes, voiceprint
+        if voiceprint.enrolling() or (eyes.presence() == 'unknown' and not config.EYES):
+            return 'ok'      # camera off on purpose: the wake word alone is enough, as before
+        result = access(pcm)
+        return 'guest' if result == 'voice' else result      # camera on but blind: a wrong voice is still a guest, never full access
     if not config.VOICE_ALWAYS_ON:
         return 'off'
     if _busy['speaking'] > 0:
@@ -276,10 +297,7 @@ def gate(trigger, pcm):
     from . import voiceprint
     if voiceprint.enrolling():
         return 'ok'            # learning the voice: take every English sentence
-    value = voiceprint.score(pcm) if voiceprint.enrolled() else None
-    if value is not None:
-        _note(f'voice {value:.2f}')
-    return 'ok' if value is None or value >= config.VOICEPRINT_MIN else 'voice'
+    return access(pcm)
 
 
 _CANCEL = re.compile(r'\b(?:cancel|never\s*mind|stop)\b', re.I)
@@ -738,6 +756,27 @@ def _approval_reply(rows, lang, origin='speaker'):
 def _button_pending(origin):
     slot = _buttons[origin]
     return bool(slot['id'] and slot['expires'] > time.time())
+
+
+GUEST_NOTICE = "You're not Kyan, so I can only do limited things."
+GUEST_SYSTEM = ('You are Sage, a voice assistant. The person speaking is NOT the owner, so you can see nothing private and run nothing. '
+                'You may chat briefly, do arithmetic, and tell the time (it is {now}). Politely refuse anything about the owner, their files, '
+                'projects, calendar, messages, home or devices. Answer in one or two short English sentences.')
+_guest_said = {'at': 0.0}
+
+
+def guest_reply(text):
+    """What a stranger gets: one plain model call with no tools and none of Kyan's context or history. Nothing is stored."""
+    from datetime import datetime
+    from . import llm
+    try:
+        raw = llm.chat([{'role': 'system', 'content': GUEST_SYSTEM.format(now=datetime.now().strftime('%A %H:%M'))},
+                        {'role': 'user', 'content': str(text)[:500]}], timeout=60, max_tokens=120)
+    except Exception as exc:
+        _log('guest', exc)
+        return "Sorry, I can't help with that right now."
+    raw = re.sub(r'(?is)<think>.*?</think>', '', str(raw or ''))
+    return vu.speech_text(raw, lang='en', max_chars=config.VOICE_MAX_CHARS) or "Sorry, I can't help with that."
 
 
 def converse(text, lang, who, origin='speaker', emit=None):
@@ -1234,9 +1273,10 @@ class Handler(BaseHTTPRequestHandler):
         pcm = vu.parse_audio(body)
         if vu.seconds(pcm) < 0.3 or vu.rms(pcm) < 25:
             return self._send(204)
+        reason = 'ok'
         if origin == 'speaker':
             reason = gate(self.headers.get('X-Sage-Trigger', 'wake').strip().lower(), pcm)
-            if reason != 'ok':
+            if reason not in ('ok', 'guest'):
                 audit('ask', 'dropped_' + reason, ip, detail=gate_note())      # no words: dropped audio is never transcribed or kept
                 print(f'Sage voice [gate]: dropped ({reason}) {gate_note()}', file=sys.stderr)
                 return self._send(204)
@@ -1255,6 +1295,8 @@ class Handler(BaseHTTPRequestHandler):
             if vu.looks_like_noise(text):
                 audit('ask', 'noise', ip, heard=text)
                 return self._send(204)
+            if reason == 'guest':
+                return self._guest(text, ip)      # never reaches converse(): no tools, no memory, no history
             step = _enrolment_step(text, pcm)
             if step is not None:
                 from . import voiceprint
@@ -1282,6 +1324,20 @@ class Handler(BaseHTTPRequestHandler):
             _log('speak', exc)
             _set_error()
             events.publish('voice.failed', 'The speaker could not speak the reply', str(exc)[:200], 'warning')
+            return self._json({'error': str(exc), 'reply': spoken}, 500)
+
+    def _guest(self, text, ip):
+        spoken = guest_reply(text)
+        now = time.time()
+        if now - _guest_said['at'] >= 60:
+            _guest_said['at'] = now
+            spoken = GUEST_NOTICE + ' ' + spoken
+        audit('ask', 'guest', ip, heard=text, reply=spoken)
+        headers = {'X-Sage-Heard': quote(text[:100]), 'X-Sage-Reply': quote(spoken[:100]), 'X-Sage-Lang': 'en', 'X-Sage-Listen': '0'}
+        try:
+            return self._stream_speech(spoken, 'en', headers, ring=True)
+        except Exception as exc:
+            _log('speak', exc)
             return self._json({'error': str(exc), 'reply': spoken}, 500)
 
     def _press(self, data, ip, origin='speaker'):

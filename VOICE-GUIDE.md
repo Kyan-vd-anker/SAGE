@@ -44,7 +44,7 @@ Limits: the speaker decides whether to keep listening from the first thing it sa
 You can talk to the speaker without the wake word. It sends any speech it hears and Sage decides whether to answer:
 - **Language first.** Before anything is turned into text, Sage checks the language. Dutch (or anything it is not sure is English) is dropped on the spot: not transcribed, not stored, and the voice log records only that something was dropped. `SAGE_VOICE_LANG_MIN` (default `0.5`) is how sure it must be that it is English.
 - **Then your voice.** Say "Sage, learn my voice" and read five sentences, one at a time (or run `python -m sage.voiceprint enroll` on the Sage PC first). After that only a voice matching yours is answered. Set `SAGE_VOICEPRINT_MODEL` to an ONNX speaker-embedding model first; `SAGE_VOICEPRINT_MIN` (default `0.55`) is the match needed, kept lenient on purpose. With no model or no enrolled voice, the voice check is simply skipped.
-- Saying the wake word always works and skips both checks. Speech picked up while Sage is speaking is ignored.
+- Saying the wake word always works and skips both checks, unless the camera is on (see `sage/addons/eyes/README.md`): then a voice that is not yours, wake word or not, gets a short guest answer ("You're not Kyan, so I can only do limited things") with no tools and none of your data. Speech picked up while Sage is speaking is ignored.
 - `SAGE_VOICE_ALWAYS_ON=0` goes back to wake word only. Voice replies are English only.
 
 ## Security
