@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "title": "Design System: Sage Dashboard",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "primary", "displayName": "Ink", "canonical": "#16191C", "tonalRamp": ["#0B0D0E", "#16191C", "#2B3034", "#434A50", "#6A727A", "#98A0A7", "#C9CFD3", "#EEF0F1"] },
+      "ground": { "role": "neutral", "displayName": "Pale Steel Ground", "canonical": "#EEF0F1", "tonalRamp": ["#131516", "#1A1D1F", "#25292C", "#535B63", "#9DA4AA", "#C9CFD3", "#E2E6E8", "#FAFBFB"] },
+      "tape-talk": { "role": "secondary", "displayName": "Talk Blue", "canonical": "#8DB3FF", "tonalRamp": ["#0E2146", "#1D3F80", "#2F5FBF", "#5A87E6", "#8DB3FF", "#B2CBFF", "#D3E1FF", "#EEF3FF"] },
+      "tape-plan": { "role": "secondary", "displayName": "Plan Amber", "canonical": "#F4C04E", "tonalRamp": ["#3A2A00", "#6B4D00", "#9A7000", "#C99A1C", "#F4C04E", "#F8D580", "#FBE7B2", "#FEF6E0"] },
+      "tape-make": { "role": "secondary", "displayName": "Make Orange", "canonical": "#F58A62", "tonalRamp": ["#3D1204", "#74280F", "#AB431F", "#D86A3F", "#F58A62", "#F8AA8A", "#FBCDB9", "#FEEBE3"] },
+      "tape-stock": { "role": "secondary", "displayName": "Stock Green", "canonical": "#7FD39A", "tonalRamp": ["#0B3319", "#1A5E30", "#2E8C4C", "#55B572", "#7FD39A", "#A5E2B8", "#C9F0D4", "#EBFAEF"] },
+      "tape-know": { "role": "secondary", "displayName": "Know Violet", "canonical": "#C3A6FF", "tonalRamp": ["#260E57", "#46218F", "#6B41C9", "#9A73F0", "#C3A6FF", "#D8C6FF", "#E9DEFF", "#F6F1FF"] },
+      "tape-system": { "role": "secondary", "displayName": "System Grey", "canonical": "#B7C1CB", "tonalRamp": ["#1B232B", "#38434E", "#566370", "#7C8995", "#B7C1CB", "#CFD6DD", "#E3E8EC", "#F3F5F7"] },
+      "state-alert": { "role": "tertiary", "displayName": "Alert Amber", "canonical": "#9A5B00", "tonalRamp": ["#2E1B00", "#5A3600", "#7D4A00", "#9A5B00", "#C47D12", "#E0A43F", "#F2B24A", "#FBE3B5"] },
+      "state-error": { "role": "tertiary", "displayName": "Error Red", "canonical": "#B3261E", "tonalRamp": ["#3A0B08", "#6E1812", "#B3261E", "#D4574F", "#FF8A80", "#FFB0A8", "#FFD3CE", "#FFEDEB"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Page h1 in the sticky header beside the tape tag." },
+      "body": { "displayName": "Body", "purpose": "All running text; tabular numerals globally." },
+      "label": { "displayName": "Label", "purpose": "Buttons, field labels, nav items." },
+      "meta": { "displayName": "Meta", "purpose": "Hints, sublines, drawer details, badges." },
+      "tape": { "displayName": "Tape", "purpose": "Zone name on tape tags only (mono, uppercase)." }
+    },
+    "shadows": [
+      { "name": "pop", "value": "0 1px 2px rgba(29,27,23,.10), 0 8px 24px rgba(29,27,23,.14)", "purpose": "Floating things only: composer, toast, mobile rail. Dark theme: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.5)." },
+      { "name": "tab-lift", "value": "0 1px 2px rgba(0,0,0,.14)", "purpose": "Selected planner tab." },
+      { "name": "focus-halo", "value": "0 0 0 3px color-mix(in srgb, var(--zone) 60%, transparent)", "purpose": "Focused inputs; border also goes to ink." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(.22,1,.36,1)", "purpose": "Rail slide (.24s), chevron (.18s), button press, toast rise (.2s)." },
+      { "name": "state-fast", "value": ".15s", "purpose": "Hover and colour transitions on buttons, inputs, nav items." },
+      { "name": "ring-pulse", "value": "2s ease-in-out infinite, scale 1.08", "purpose": "Status ring while listening or speaking; thinking dash turns over 7s linear." },
+      { "name": "caret", "value": "1s steps(2,start) infinite", "purpose": "Streaming caret." },
+      { "name": "reduced-motion", "value": "durations .01ms, iterations 1, no smooth scroll", "purpose": "prefers-reduced-motion: reduce collapses everything." }
+    ],
+    "breakpoints": [
+      { "name": "drawer-narrow", "value": "1180px" },
+      { "name": "drawer-hidden", "value": "980px" },
+      { "name": "vault-stack", "value": "800px" },
+      { "name": "rail-offcanvas", "value": "760px" },
+      { "name": "compact", "value": "560px" }
+    ],
+    "themes": [
+      { "name": "light", "value": ":root default" },
+      { "name": "dark", "value": "@media (prefers-color-scheme: dark) on :root" },
+      { "name": "night", "value": "html[data-sleep]: all neutrals and state colours collapse to #050403 / #C9A27A / #B45309" }
+    ],
+    "zoneMechanism": "body[data-zone] sets --zone and --zone-ink; .tape[data-z] overrides locally. Six groups declared in the nav array in app.js; icons.js syncs body zone and the header #zoneTag."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled main action.",
+      "html": "<button class=\"ds-btn-primary\">Search</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 13px;border:1px solid #16191C;border-radius:8px;background:#16191C;color:#FAFBFB;font:650 14px/1.2 'Segoe UI',system-ui,sans-serif;cursor:pointer;transition:background-color .15s,transform .15s}.ds-btn-primary:hover{background:color-mix(in srgb,#16191C 82%,#EEF0F1)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid #16191C;outline-offset:2px}"
+    },
+    {
+      "name": "Soft Button",
+      "kind": "button",
+      "refersTo": "button-soft",
+      "description": "Transparent bordered button for toolbars and list rows.",
+      "html": "<button class=\"ds-btn-soft\">Refresh</button>",
+      "css": ".ds-btn-soft{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 13px;border:1px solid #C9CFD3;border-radius:8px;background:transparent;color:#16191C;font:550 14px/1.2 'Segoe UI',system-ui,sans-serif;cursor:pointer;transition:background-color .15s,border-color .15s}.ds-btn-soft:hover{background:#E5E8EA;border-color:color-mix(in srgb,#16191C 35%,#C9CFD3)}.ds-btn-soft:focus-visible{outline:2px solid #16191C;outline-offset:2px}"
+    },
+    {
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Square soft button with an 18px stroke icon.",
+      "html": "<button class=\"ds-btn-icon\" aria-label=\"Attach\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12.5l-8.5 8.5a5.5 5.5 0 01-7.8-7.8L13.2 4.7a3.7 3.7 0 015.2 5.2l-8.5 8.5a1.8 1.8 0 01-2.6-2.6l7.8-7.8\"/></svg></button>",
+      "css": ".ds-btn-icon{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid #C9CFD3;border-radius:8px;background:transparent;color:#16191C;cursor:pointer;transition:background-color .15s,border-color .15s}.ds-btn-icon:hover{background:#E5E8EA;border-color:color-mix(in srgb,#16191C 35%,#C9CFD3)}.ds-btn-icon:focus-visible{outline:2px solid #16191C;outline-offset:2px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field with zone-tinted focus halo.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search a part, symptom, project\">",
+      "css": ".ds-input{width:100%;padding:9px 11px;border:1px solid #C9CFD3;border-radius:8px;background:#fff;color:#16191C;font:14px/1.5 'Segoe UI',system-ui,sans-serif;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:#535B63}.ds-input:hover{border-color:color-mix(in srgb,#16191C 30%,#C9CFD3)}.ds-input:focus{outline:0;border-color:#16191C;box-shadow:0 0 0 3px color-mix(in srgb,#8DB3FF 60%,transparent)}"
+    },
+    {
+      "name": "Tape Tag",
+      "kind": "chip",
+      "refersTo": "tape-tag",
+      "description": "Signature label-maker tape: zone name, arrow-pointed right end.",
+      "html": "<span class=\"ds-tape\">Make</span>",
+      "css": ".ds-tape{display:inline-flex;align-items:center;height:22px;padding:0 13px 0 8px;background:#F58A62;color:#3D1204;font:700 11px/1 ui-monospace,'Cascadia Mono',Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;border-radius:2px;clip-path:polygon(0 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,0 100%)}"
+    },
+    {
+      "name": "Nav Group and Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Collapsible zone group headed by a tape tag; active item takes the zone fill.",
+      "html": "<div class=\"ds-nav\"><div class=\"ds-nav-head\"><span class=\"ds-tape-s\">Plan</span></div><button class=\"ds-nav-item\">Projects</button><button class=\"ds-nav-item ds-on\">Focus</button></div>",
+      "css": ".ds-nav{width:240px;display:grid;gap:1px;padding:12px;background:#E2E6E8}.ds-nav-head{display:flex;align-items:center;min-height:34px;padding:0 8px}.ds-tape-s{display:inline-flex;align-items:center;height:20px;padding:0 13px 0 8px;background:#F4C04E;color:#3A2A00;font:700 10.5px/1 ui-monospace,Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;border-radius:2px;clip-path:polygon(0 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,0 100%)}.ds-nav-item{display:flex;align-items:center;width:100%;min-height:36px;padding:0 10px 0 12px;border:0;border-radius:6px;background:transparent;color:#535B63;text-align:left;font:500 13px 'Segoe UI',system-ui,sans-serif;cursor:pointer;transition:background-color .15s,color .15s}.ds-nav-item:hover{background:color-mix(in srgb,#16191C 6%,transparent);color:#16191C}.ds-nav-item.ds-on{background:#F4C04E;color:#3A2A00;font-weight:650}.ds-nav-item:focus-visible{outline:2px solid #16191C;outline-offset:2px}"
+    },
+    {
+      "name": "Ruled List Rows",
+      "kind": "custom",
+      "refersTo": "form-panel",
+      "description": "Flat list separated by 1px rules; no boxes.",
+      "html": "<div class=\"ds-rows\"><article><h3>Printer bed leveling</h3><p>Last logged 2 days ago.</p></article><article><h3>Spindle bracket v3</h3><p>Waiting on filament.</p></article></div>",
+      "css": ".ds-rows{display:grid}.ds-rows article{padding:14px 4px;border-bottom:1px solid #DADFE2;color:#16191C;font:14px/1.5 'Segoe UI',system-ui,sans-serif}.ds-rows article:first-child{border-top:1px solid #DADFE2}.ds-rows h3{margin:0;font-size:14px;font-weight:650}.ds-rows p{margin:6px 0 0;color:#535B63;line-height:1.55}"
+    },
+    {
+      "name": "Form Panel",
+      "kind": "card",
+      "refersTo": "form-panel",
+      "description": "Single-level grouped form on a surface panel.",
+      "html": "<form class=\"ds-form\"><label>Project<input class=\"ds-f-in\" value=\"Wall display\"></label><button class=\"ds-f-btn\" type=\"button\">Save</button></form>",
+      "css": ".ds-form{display:grid;gap:12px;padding:18px;border:1px solid #C9CFD3;border-radius:8px;background:#FAFBFB;font:14px/1.5 'Segoe UI',system-ui,sans-serif;color:#16191C}.ds-form label{display:grid;gap:5px;font-size:13px;font-weight:550}.ds-f-in{padding:9px 11px;border:1px solid #C9CFD3;border-radius:8px;background:#fff;font:inherit}.ds-f-in:focus{outline:0;border-color:#16191C;box-shadow:0 0 0 3px color-mix(in srgb,#8DB3FF 60%,transparent)}.ds-f-btn{justify-self:start;min-height:36px;padding:7px 13px;border:1px solid #16191C;border-radius:8px;background:#16191C;color:#FAFBFB;font:650 14px 'Segoe UI',sans-serif;cursor:pointer}"
+    },
+    {
+      "name": "Safety Notice",
+      "kind": "custom",
+      "refersTo": "form-panel",
+      "description": "Alert-tinted caution block.",
+      "html": "<div class=\"ds-safety\">Heater stays on during print. Never leave the printer unattended.</div>",
+      "css": ".ds-safety{display:flex;gap:10px;padding:12px 14px;border:1px solid color-mix(in srgb,#9A5B00 55%,#C9CFD3);border-radius:8px;background:color-mix(in srgb,#9A5B00 9%,#FAFBFB);color:#16191C;font:13px/1.5 'Segoe UI',system-ui,sans-serif}.ds-safety::before{content:'';flex:0 0 18px;height:18px;margin-top:1px;background:#9A5B00;clip-path:polygon(50% 6%,96% 92%,4% 92%)}"
+    },
+    {
+      "name": "Chat Bubbles and Composer",
+      "kind": "custom",
+      "refersTo": "composer",
+      "description": "User bubble right on raised fill, assistant text unboxed, composer floating with Pop shadow.",
+      "html": "<div class=\"ds-chat\"><div class=\"ds-user\">Log the bracket as done.</div><div class=\"ds-asst\"><span class=\"ds-who\">Sage</span>Logged. Next up: calibrate the bed.</div><div class=\"ds-comp\"><textarea placeholder=\"Ask Sage anything\"></textarea><div class=\"ds-act\"><span>Voice off</span><button class=\"ds-send\">Send</button></div></div></div>",
+      "css": ".ds-chat{display:grid;gap:12px;width:420px;font:14px/1.62 'Segoe UI',system-ui,sans-serif;color:#16191C}.ds-user{justify-self:end;max-width:78%;padding:11px 15px;border-radius:12px 12px 3px 12px;background:#DEE3E6}.ds-asst{padding-left:2px}.ds-who{display:block;margin-bottom:3px;color:#535B63;font-size:12px;font-weight:650}.ds-comp{padding:12px 14px;border:1px solid #C9CFD3;border-radius:12px;background:#FAFBFB;box-shadow:0 1px 2px rgba(29,27,23,.10),0 8px 24px rgba(29,27,23,.14)}.ds-comp:focus-within{border-color:#16191C}.ds-comp textarea{display:block;width:100%;min-height:52px;border:0;background:transparent;resize:vertical;font:inherit;color:inherit}.ds-comp textarea:focus{outline:0}.ds-act{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:10px;border-top:1px solid #DADFE2;color:#535B63;font-size:12px}.ds-send{min-height:34px;padding:5px 12px;border:1px solid #16191C;border-radius:8px;background:#16191C;color:#FAFBFB;font:650 13px 'Segoe UI',sans-serif;cursor:pointer}"
+    },
+    {
+      "name": "Toast",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Inverted transient confirmation, bottom-right, floats with Pop shadow.",
+      "html": "<div class=\"ds-toast\">Saved to notebook</div>",
+      "css": ".ds-toast{display:inline-block;max-width:420px;padding:11px 15px;border-radius:8px;background:#16191C;color:#FAFBFB;box-shadow:0 1px 2px rgba(29,27,23,.10),0 8px 24px rgba(29,27,23,.14);font:550 14px/1.5 'Segoe UI',system-ui,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Parts-Bin Wall",
+    "overview": "Sage is a wall of labelled bins. Every page is a bin, every bin carries a strip of label-maker tape, and the tape tells you where you are before you read a word. The ground is cool pale steel by day and graphite by night; ink is near-black or near-white; structure comes from hairline rules, not boxes. Colour is rationed: six zone tape colours mark place, three state colours mark state, and everything else is neutral.\n\nThe system serves one owner at a workshop bench, in mixed or dim light, sometimes on a phone. It is dense but calm: plain forms, flat ruled lists, a compact status ring, no nested cards. It replaces the earlier dark-blue card dashboard and its single long sidebar; none of that look is retained.",
+    "keyCharacteristics": [
+      "Neutral ground and ink; colour only as tape (place) or state (condition).",
+      "One signature: the arrow-ended tape tag, in the header, the nav group heads and the active nav chip.",
+      "Flat by default: borders and rules carry structure; a shadow appears only on floating things.",
+      "System sans for everything; mono only for tape tags, code and figures.",
+      "Night mode collapses all colour to a single dim amber-brown on near-black."
+    ],
+    "rules": [
+      { "name": "The Tape-Only Rule", "body": "Zone colours appear on tape tags, the active nav chip, selection and focus halo, and graph nodes. Never as a button fill, card background or decorative wash.", "section": "colors" },
+      { "name": "The State-Is-State Rule", "body": "Amber, red, green, teal and violet mean a condition. Do not use them to add liveliness to neutral content.", "section": "colors" },
+      { "name": "The Same-Tape Rule", "body": "Tape fill and ink do not change between themes; neutrals do.", "section": "colors" },
+      { "name": "The Mono-Is-Tape Rule", "body": "Mono is for tape tags, code, and timestamps or figures. Do not set headings or buttons in mono.", "section": "typography" },
+      { "name": "The Flat-Unless-Floating Rule", "body": "A surface that sits in the page has no shadow. Only elements that overlay or hover above content take Pop.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do put the zone tape tag next to the page title and let it carry place; add a page to one of the six groups in the nav array.",
+      "Do keep structure to 1px rules and borders, and separate list items with rules rather than boxes.",
+      "Do use ink for primary actions and the zone colour for selection, focus halo and the active nav chip only.",
+      "Do keep the 36px control height, 8px radius and 18px icon size; raise targets to 44px in the phone rail.",
+      "Do honour reduced motion: all transitions and animations collapse to near zero."
+    ],
+    "donts": [
+      "Don't fill buttons, cards or banners with zone colour.",
+      "Don't use state colours decoratively, and do not add a seventh tape colour.",
+      "Don't nest panels, or wrap list rows in individual shadowed cards.",
+      "Don't set UI text in mono outside tape, code and figures.",
+      "Don't reintroduce the old dark-blue card look or a single flat 37-item sidebar.",
+      "Don't add shadows to resting surfaces."
+    ]
+  }
+}

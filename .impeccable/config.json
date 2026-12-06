@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "sage/static/index.html"
+        ],
+        "createdAt": "2026-12-06T11:34:58.705Z",
+        "reason": "Claude: zone tape tag is the chosen signature move (user picked parts-bin direction); it sits inline left of the h1 in a flex row, not as a block above it"
+      }
+    ]
+  }
+}

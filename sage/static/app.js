@@ -71,26 +71,25 @@ pages.openscad=['OpenSCAD 3D modeller','Generate, render, revise, and version lo
 pages.electronics=['Electronics drawings','Generate versioned circuit schematics with Schemdraw'];
 pages.prototype=['Prototype designer','Coordinate a versioned draft of the plan, firmware, electronics, and CAD'];
 const nav=$('#nav'),navGroups=[
-  {name:'Assistant',pages:['chat','studio','planner','briefing']},
-  {name:'Projects',pages:['checkins','focus','projects','session-review']},
-  {name:'Workshop',pages:['workshop','bench','measurements','decisions','inventory','calculations','verification','assets','bom','code-lab']},
-  {name:'Knowledge',pages:['notebook-search','engineering-knowledge','engineering-vault','versions','handoffs','failures','research','learner','imports','memory','knowledge','jobs']},
-  {name:'System',pages:['system','backups','troubleshooting','plugins','tailscale','logs']}
+  {name:'Talk',pages:['chat','studio','planner','briefing']},
+  {name:'Plan',pages:['projects','checkins','focus','jobs','session-review','decisions']},
+  {name:'Make',pages:['workshop','bench','openscad','electronics','prototype','code-lab','calculations','measurements','verification']},
+  {name:'Stock',pages:['inventory','assets','bom','versions','handoffs','failures','troubleshooting']},
+  {name:'Know',pages:['notebook-search','engineering-knowledge','engineering-vault','research','learner','imports','memory','knowledge']},
+  {name:'System',pages:['system','backups','plugins','tailscale','logs']}
 ],navGroupByPage=new Map(navGroups.flatMap(group=>group.pages.map(page=>[page,group])));
 function groupNavigation(){
   for(const button of [...nav.children].filter(element=>element.matches('button[data-page]'))){
     const page=button.dataset.page,group=navGroupByPage.get(page)||navGroups[navGroups.length-1];
     let details=[...nav.querySelectorAll(':scope > details')].find(item=>item.dataset.group===group.name);
-    if(!details){details=document.createElement('details');details.className='navGroup';details.dataset.group=group.name;details.open=true;details.innerHTML=`<summary>${esc(group.name)}</summary><div class="navGroupItems"></div>`;nav.append(details)}
+    if(!details){details=document.createElement('details');details.className='navGroup';details.dataset.group=group.name;details.dataset.z=group.name.toLowerCase();details.open=group.name==='Talk';details.innerHTML=`<summary><span class="tape" data-z="${group.name.toLowerCase()}">${esc(group.name)}</span></summary><div class="navGroupItems"></div>`;nav.append(details)}
     const label=button.querySelector('span')?.textContent?.trim()||page;
     button.title=label;button.setAttribute('aria-label',label);
     details.querySelector('.navGroupItems').append(button);
   }
+  const order=navGroups.map(g=>g.name),have=[...nav.querySelectorAll(':scope > details')];
+  if(have.some((d,i)=>d.dataset.group!==[...have].sort((x,y)=>order.indexOf(x.dataset.group)-order.indexOf(y.dataset.group))[i].dataset.group))[...have].sort((x,y)=>order.indexOf(x.dataset.group)-order.indexOf(y.dataset.group)).forEach(d=>nav.append(d));
 }
-navGroups.find(group=>group.name==='Workshop').pages.push('openscad','electronics','prototype');
-navGroupByPage.set('openscad',navGroups.find(group=>group.name==='Workshop'));
-navGroupByPage.set('electronics',navGroups.find(group=>group.name==='Workshop'));
-navGroupByPage.set('prototype',navGroups.find(group=>group.name==='Workshop'));
 groupNavigation();
 new MutationObserver(groupNavigation).observe(nav,{childList:true});
 const mobileNav=matchMedia('(max-width: 760px)'),sidebar=$('#sidebar'),navToggle=$('#navToggle');
