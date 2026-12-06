@@ -21,7 +21,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
-from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects, kaneo, bench
+from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects, kaneo, bench, recall, parts as parts_stock
 
 STREAMS={}  # active streaming replies by id, so the Stop button can cancel them
 WALL_CACHE={'ollama_at':0.0,'ollama':{},'events_at':0.0,'events':[]}
@@ -509,25 +509,7 @@ class Handler(BaseHTTPRequestHandler):
             try: pid=int(path.split('/')[-2])
             except ValueError:return send_json(self,{'error':'Invalid project id'},400)
             if not db.rows('SELECT id FROM projects WHERE id=?',(pid,)):return send_json(self,{'error':'Project not found'},404)
-            rows=db.rows('SELECT * FROM engineering_assets WHERE project_id=? AND extension IN (\'.csv\',\'.bom\')',(pid,)); required=[]
-            for asset in rows:
-                root=(config.DATA/'engineering'/'assets').resolve(); file=(root/asset['stored_name']).resolve()
-                try:file.relative_to(root)
-                except ValueError:continue
-                if not file.is_file():continue
-                try:
-                    with file.open(encoding='utf-8-sig',newline='') as stream:
-                        reader=csv.DictReader(stream)
-                        for row in reader:
-                            lower={str(k or '').strip().lower():str(v or '').strip() for k,v in row.items()}
-                            part=lower.get('part number') or lower.get('part_number') or ''; name=lower.get('description') or lower.get('name') or part
-                            try:qty=float(lower.get('quantity','1') or 1)
-                            except ValueError:continue
-                            found=db.rows('SELECT quantity,unit FROM inventory_items WHERE (project_id=? OR project_id IS NULL) AND ((?<>\'\' AND lower(part_number)=lower(?)) OR lower(name)=lower(?)) ORDER BY project_id DESC LIMIT 1',(pid,part,part,name))
-                            stock=float(found[0]['quantity']) if found else 0
-                            required.append({'part_number':part,'name':name,'required':qty,'on_hand':stock,'shortage':max(0,qty-stock),'unit':found[0]['unit'] if found else (lower.get('unit') or 'each'),'source':asset['name']})
-                except (OSError,csv.Error):continue
-            return send_json(self,{'project_id':pid,'parts':required,'shortages':[x for x in required if x['shortage']>0]})
+            return send_json(self,parts_stock.status(pid))
         if path=='/api/measurement-templates':
             templates=db.rows('SELECT * FROM measurement_templates ORDER BY id DESC')
             for item in templates:
@@ -965,7 +947,9 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith('/api/troubleshooting/') and path.endswith('/start'):
                 try:tree_id=int(path.split('/')[-2])
                 except ValueError:return send_json(self,{'error':'Invalid tree id'},400)
-                if not db.rows('SELECT id FROM troubleshooting_trees WHERE id=?',(tree_id,)):return send_json(self,{'error':'Troubleshooting tree not found'},404)
+                tree=db.rows('SELECT title,symptom FROM troubleshooting_trees WHERE id=?',(tree_id,))
+                if not tree:return send_json(self,{'error':'Troubleshooting tree not found'},404)
+                recall.surface(tree[0]['title']+' '+tree[0]['symptom'])
                 sid=db.execute("INSERT INTO troubleshooting_sessions(tree_id,updated_at) VALUES(?,?)",(tree_id,db.now()));return send_json(self,{'id':sid})
             if path.startswith('/api/troubleshooting/sessions/'):
                 try:sid=int(path.split('/')[-1])

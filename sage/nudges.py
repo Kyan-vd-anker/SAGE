@@ -6,7 +6,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import config, db, events, offers, reminders
+from . import config, db, events, offers, parts, reminders
 
 ENABLED = os.getenv('SAGE_NUDGES', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 PER_DAY = max(0, int(os.getenv('SAGE_NUDGES_PER_DAY', '6')))
@@ -75,7 +75,13 @@ def long_session(now):
     return []
 
 
-RULES = [print_finished, event_soon, long_session]
+def low_stock(now):
+    """One part at or under its reorder level. The key holds the quantity, so it speaks again only when the count changes."""
+    return [(f"low:{r['id']}:{r['quantity']:g}", f"You're {'out of' if r['quantity'] <= 0 else 'low on'} {r['name']}: {r['quantity']:g} {r['unit']} left.")
+            for r in parts.low_stock()[:1]]
+
+
+RULES = [print_finished, event_soon, long_session, low_stock]
 
 
 def tick(now=None):

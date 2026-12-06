@@ -2,7 +2,7 @@
 Small local models are unreliable at tool calling, so the common requests are handled deterministically here."""
 import re
 
-from . import bench, db, entities, events, memory, planner, reminders, trust, userprofile
+from . import bench, db, entities, events, memory, parts, planner, recall, reminders, trust, userprofile
 
 _SHOW_PROFILE = re.compile(r"^\W*(?:show|print|what(?:'s| is))\s+(?:me\s+)?(?:the\s+|my\s+)?(?:core\s+)?(?:profile|core profile)\s*[.?!]?$", re.I)
 _SHOW_TIERS = re.compile(r"^\W*(?:show|print)\s+(?:me\s+)?(?:the\s+|my\s+)?memory\s+(?:tiers|stats|overview)\s*[.?!]?$", re.I)
@@ -42,6 +42,22 @@ _SHOW_PAGE = re.compile(r"^\W*(?:please\s+)?(?:show\s+me|pull\s+up|bring\s+up|op
 _LOG_TO = re.compile(r"^\W*(?:please\s+)?(?:log|note|add)\s+(?:a\s+)?(?:(?:bench|workshop)\s+)?(?:note\s+)?(?:to|for|on|in)\s+(?P<p>.+?)\s*[:;,-]\s*(?P<n>.{3,})$", re.I)
 _LOG_IT = re.compile(r"^\W*(?P<n>.{3,}?),?\s+(?:and\s+)?(?:please\s+)?log\s+(?:it|that|this)(?:\s+(?:to|for|in|on)\s+(?P<p>.+?))?\s*[.!]?$", re.I)
 _LOG_PLAIN = re.compile(r"^\W*(?:bench\s+note|workshop\s+note|log\s+this|log)\s*[:;,-]\s*(?P<n>.{3,})$", re.I)
+
+
+_WHERE = re.compile(r"^\W*(?:where\s+was\s+i|where\s+did\s+i\s+(?:leave\s+off|stop)|pick\s+up\s+where\s+i\s+left\s+off|what\s+was\s+i\s+(?:working\s+on|doing)|catch\s+me\s+up)\W*$", re.I)
+_HAVE = re.compile(r"^\W*(?:do\s+i\s+have|have\s+i\s+got)\s+(?:any\s+|an?\s+|some\s+)?(?P<q>.+?)(?:\s+(?:left|in\s+stock|in\s+(?:the\s+)?(?:inventory|workshop|stock)))?\s*[?.!]?$", re.I)
+_HOWMANY = re.compile(r"^\W*how\s+(?:many|much)\s+(?P<q>.+?)\s+(?:do\s+i\s+have|have\s+i\s+got|are\s+(?:left|there)|is\s+left)(?:\s+in\s+(?:stock|the\s+inventory))?\s*[?.!]?$", re.I)
+_LOW = re.compile(r"^\W*(?:what(?:'s|\s+is|\s+am\s+i)?\s+(?:running\s+)?(?:low|out)(?:\s+(?:of|on))?(?:\s+stock)?|what\s+(?:do\s+i\s+)?need\s+to\s+reorder|(?:show|list)\s+(?:me\s+)?(?:the\s+)?low\s+stock)\W*$", re.I)
+
+
+def _stock_reply(query):
+    """Answer from inventory, or None when nothing matches (the model may still know: "do I have a meeting" is not a parts question)."""
+    hits = parts.find(query, 3)
+    if not hits:
+        return None
+    if all(h['quantity'] <= 0 for h in hits):
+        return f"No, you are out of {hits[0]['name']}."
+    return 'You have ' + '; '.join(parts.describe(h) for h in hits if h['quantity'] > 0) + '.'
 
 
 def _log_note(project_name, note):
@@ -97,6 +113,17 @@ def handle(text):
             if name in project['name'].lower() or project['name'].lower() in name:
                 return userprofile.state_text(project['id']) or f"I have not written a state of play for {project['name']} yet. I will after we talk about it."
         return f'I do not have a project called "{match.group("name")}".'
+    if _WHERE.match(raw):
+        return recall.where_was_i()
+    if _LOW.match(raw):
+        low = parts.low_stock()
+        return ('Running low: ' + '; '.join(f"{r['name']} ({r['quantity']:g} {r['unit']})" for r in low[:6]) + '.') if low else 'Nothing is below its reorder level.'
+    for pattern in (_HAVE, _HOWMANY):
+        asked = pattern.match(raw)
+        reply = asked and _stock_reply(asked.group('q'))
+        if reply:
+            return reply
+    recall.surface(raw)       # side effect: a message that describes a known failure also pops the lesson up on the dashboard; the model still answers
     shown = _SHOW_PAGE.match(raw)
     page = shown and _PAGES.get(re.sub(r'\s+', ' ', shown.group('n').strip().lower()))
     if page:
