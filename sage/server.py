@@ -21,7 +21,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
-from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects, kaneo
+from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects, kaneo, bench
 
 STREAMS={}  # active streaming replies by id, so the Stop button can cancel them
 WALL_CACHE={'ollama_at':0.0,'ollama':{},'events_at':0.0,'events':[]}
@@ -920,13 +920,7 @@ class Handler(BaseHTTPRequestHandler):
                 if project_id and not db.rows('SELECT id FROM projects WHERE id=?',(project_id,)): return send_json(self,{'error':'Project not found'},404)
                 if image_name and not db.rows("SELECT id FROM engineering_assets WHERE stored_name=? AND extension IN ('.jpg','.jpeg','.png','.webp')",(image_name,)): return send_json(self,{'error':'Workshop photo not found'},404)
                 measurements=str(body.get('measurements','')).strip()[:4000]
-                entry_id=db.execute('INSERT INTO workshop_entries(project_id,note,measurements,image_name,created_at) VALUES(?,?,?,?,?)',(project_id,note,measurements,image_name,db.now()))
-                project=db.rows('SELECT name FROM projects WHERE id=?',(project_id,)) if project_id else []
-                parts=[f'# Workshop entry {entry_id}',f'\n{note}']
-                if project: parts.append(f"\nProject: [[Project {project_id}]] — {project[0]['name']}")
-                if measurements: parts.append('\n## Measurements\n'+measurements)
-                if image_name: parts.append(f'\n![Workshop photo](../engineering/photos/{image_name})')
-                (config.VAULT/f'Workshop Entry {entry_id}.md').write_text('\n'.join(parts)+'\n',encoding='utf-8')
+                entry_id=bench.log(note,project_id,measurements,image_name)
                 return send_json(self,{'id':entry_id})
             if path=='/api/inventory':
                 name=str(body.get('name','')).strip()[:200]

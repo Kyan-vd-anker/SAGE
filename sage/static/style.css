@@ -366,3 +366,13 @@ input[type=file]::file-selector-button:hover{border-color:color-mix(in srgb,var(
 
 main>header>.ringPanel{padding:0;gap:8px;flex:0 0 auto}
 main>header>.ringPanel .ringLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* presence: header ring as the orb, and the nudge bubble under it */
+main>header>.ringPanel{cursor:pointer;border-radius:50%;transition:transform .2s var(--ease)}
+main>header>.ringPanel:hover{transform:scale(1.08)}
+main>header>.ringPanel:focus-visible{outline:2px solid var(--ring-state);outline-offset:3px}
+.nudge{position:fixed;top:calc(var(--head-h) + 6px);right:16px;z-index:30;width:min(360px,calc(100vw - 32px));padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-raised);color:var(--text);box-shadow:var(--shadow-pop);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s var(--ease),transform .25s var(--ease)}
+.nudge.show{opacity:1;transform:none;pointer-events:auto}
+.nudge p{margin:0 0 10px;font-weight:550;line-height:1.45;text-wrap:pretty}
+.nudgeActions{display:flex;gap:8px;justify-content:flex-end}
+@media(prefers-reduced-motion:reduce){.nudge,main>header>.ringPanel{transition:none}}

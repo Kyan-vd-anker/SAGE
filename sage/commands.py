@@ -2,7 +2,7 @@
 Small local models are unreliable at tool calling, so the common requests are handled deterministically here."""
 import re
 
-from . import db, entities, memory, planner, reminders, trust, userprofile
+from . import bench, db, entities, events, memory, planner, reminders, trust, userprofile
 
 _SHOW_PROFILE = re.compile(r"^\W*(?:show|print|what(?:'s| is))\s+(?:me\s+)?(?:the\s+|my\s+)?(?:core\s+)?(?:profile|core profile)\s*[.?!]?$", re.I)
 _SHOW_TIERS = re.compile(r"^\W*(?:show|print)\s+(?:me\s+)?(?:the\s+|my\s+)?memory\s+(?:tiers|stats|overview)\s*[.?!]?$", re.I)
@@ -23,6 +23,42 @@ _AUTOPILOT_ON = re.compile(r"\b(?:resume|start|enable|turn on|switch on|continue
 _WINDOW = re.compile(r"\bonly\s+(?:work|run)\s+(?:between|from)\s+(?P<a>\d{1,2}(?::\d{2})?)\s*(?:and|to|-|until)\s*(?P<b>\d{1,2}(?::\d{2})?)\b", re.I)
 _MAKE_PLAN = re.compile(r"^(?:please\s+|can you\s+|could you\s+)?(?:make|create|draw up|write|draft|build|prepare)(?:\s+me)?(?:\s+out)?(?:\s+(?:a|the))?\s+(?:project\s+)?plan\s+(?:for|to|of|on)\s+(?P<goal>.{6,})$", re.I)
 _PLAN_OUT = re.compile(r"^(?:please\s+|can you\s+|could you\s+)?plan\s+out\s+(?:a\s+|the\s+)?(?:project\s+)?(?:for\s+|to\s+)?(?P<goal>.{6,})$", re.I)
+
+
+# "show me the BOM", "open the workshop": spoken name -> dashboard page id (the data-page ids in index.html).
+# shortcut: page level only ("show me the BOM for X" cannot jump to X), upgrade when pages take a project.
+_PAGES = {
+    'chat': 'chat', 'studio': 'studio', 'planner': 'planner', 'tasks': 'planner', 'briefing': 'briefing', 'brief': 'briefing', 'check ins': 'checkins',
+    'checkins': 'checkins', 'focus': 'focus', 'projects': 'projects', 'decisions': 'decisions', 'jobs': 'jobs', 'workshop': 'workshop',
+    'bench': 'bench', 'measurements': 'measurements', 'openscad': 'openscad', 'electronics': 'electronics', 'prototype': 'prototype',
+    'code lab': 'code-lab', 'calculations': 'calculations', 'verification': 'verification', 'inventory': 'inventory', 'assets': 'assets',
+    'bom': 'bom', 'bill of materials': 'bom', 'versions': 'versions', 'handoffs': 'handoffs', 'failures': 'failures',
+    'troubleshooting': 'troubleshooting', 'notebook': 'notebook-search', 'engineering knowledge': 'engineering-knowledge',
+    'vault': 'engineering-vault', 'research': 'research', 'learner': 'learner', 'imports': 'imports', 'memory': 'memory', 'memories': 'memory',
+    'knowledge': 'knowledge', 'system': 'system', 'backups': 'backups', 'plugins': 'plugins', 'tailscale': 'tailscale', 'logs': 'logs',
+}
+_SHOW_PAGE = re.compile(r"^\W*(?:please\s+)?(?:show\s+me|pull\s+up|bring\s+up|open|go\s+to|take\s+me\s+to|switch\s+to)\s+(?:the\s+|my\s+)?(?P<n>[a-z][a-z \-]{1,40}?)(?:\s+(?:page|tab|screen))?\s*[.?!]?$", re.I)
+
+_LOG_TO = re.compile(r"^\W*(?:please\s+)?(?:log|note|add)\s+(?:a\s+)?(?:(?:bench|workshop)\s+)?(?:note\s+)?(?:to|for|on|in)\s+(?P<p>.+?)\s*[:;,-]\s*(?P<n>.{3,})$", re.I)
+_LOG_IT = re.compile(r"^\W*(?P<n>.{3,}?),?\s+(?:and\s+)?(?:please\s+)?log\s+(?:it|that|this)(?:\s+(?:to|for|in|on)\s+(?P<p>.+?))?\s*[.!]?$", re.I)
+_LOG_PLAIN = re.compile(r"^\W*(?:bench\s+note|workshop\s+note|log\s+this|log)\s*[:;,-]\s*(?P<n>.{3,})$", re.I)
+
+
+def _log_note(project_name, note):
+    """Log a spoken bench note, to the named project when one is given."""
+    note = note.strip()
+    note = note[0].upper() + note[1:]
+    pid, label = None, ''
+    if project_name:
+        want = re.sub(r'^(?:the|my)\s+|\s+project$', '', project_name.strip().lower()).strip()
+        for row in db.rows("SELECT id,name FROM projects WHERE status!='deleted' ORDER BY id"):
+            if want and (want in row['name'].lower() or row['name'].lower() in want):
+                pid, label = row['id'], row['name']
+                break
+        if not pid:
+            return f'I do not have a project called "{project_name.strip()}", so I did not log it.'
+    bench.log(note, pid, bench.measurements_in(note))
+    return f'Logged to {label}: {note}' if label else f'Logged to the workshop log: {note}'
 
 
 def _hhmm(value):
@@ -61,6 +97,15 @@ def handle(text):
             if name in project['name'].lower() or project['name'].lower() in name:
                 return userprofile.state_text(project['id']) or f"I have not written a state of play for {project['name']} yet. I will after we talk about it."
         return f'I do not have a project called "{match.group("name")}".'
+    shown = _SHOW_PAGE.match(raw)
+    page = shown and _PAGES.get(re.sub(r'\s+', ' ', shown.group('n').strip().lower()))
+    if page:
+        events.publish('ui.navigate', f"Opening {shown.group('n').strip()}", '', 'info', {'page': page})
+        return f"Opening {shown.group('n').strip()}."
+    for pattern in (_LOG_TO, _LOG_IT, _LOG_PLAIN):
+        logged = pattern.match(raw)
+        if logged:
+            return _log_note(logged.groupdict().get('p'), logged.group('n'))
     window = _WINDOW.search(raw)
     if window:
         planner.set_autopilot(window='%s-%s' % (_hhmm(window.group('a')), _hhmm(window.group('b'))))
