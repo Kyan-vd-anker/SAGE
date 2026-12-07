@@ -78,6 +78,56 @@ class DeleteTask(Base):
         self.assertEqual(self.status(b)['depends_on'], '[]')
 
 
+class NeverBlocks(Base):
+    def finish(self, tid, status='blocked'):
+        job = db.rows('SELECT * FROM jobs WHERE id=?', (planner.queue_task(tid),))[0]
+        task = db.rows('SELECT * FROM tasks WHERE id=?', (tid,))[0]
+        project = db.rows('SELECT * FROM projects WHERE id=?', (self.pid,))[0]
+        planner._finish(job, task, project, status, 'summary', 'deliverable', 'reason')
+
+    def test_autonomous_redoes_then_gives_up(self):
+        planner.set_autonomous(self.pid, True)
+        tid = self.task('Hard one')
+        for expected in ('todo', 'todo', 'done'):
+            self.finish(tid)
+            self.assertEqual(self.status(tid)['status'], expected)
+        self.assertIn('Gave up', self.status(tid)['result_summary'])
+
+    def test_normal_project_still_blocks(self):
+        tid = self.task('Hard one')
+        self.finish(tid)
+        self.assertEqual(self.status(tid)['status'], 'blocked')
+
+
+class KaneoCards(Base):
+    def setUp(self):
+        super().setUp()
+        db.execute("UPDATE projects SET kaneo_project_id='b1' WHERE id=?", (self.pid,))
+        for target, value in (('configured', True),):
+            p = patch.object(kaneo, target, return_value=value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_card_created_then_moved(self):
+        tid = self.task('Write notes')
+        with patch.object(kaneo, 'create_task', return_value={'id': 'c1'}) as create, patch.object(kaneo, 'move_task') as move:
+            kaneo.sync_tasks()
+            create.assert_called_once()
+            self.assertEqual(self.status(tid)['kaneo_task_id'], 'c1')
+            kaneo.sync_tasks()
+            move.assert_not_called()
+            db.execute("UPDATE tasks SET status='doing' WHERE id=?", (tid,))
+            kaneo.sync_tasks()
+            move.assert_called_once_with('c1', 'in-progress')
+
+    def test_finished_task_without_card_is_not_added(self):
+        tid = self.task('Old')
+        db.execute("UPDATE tasks SET status='done' WHERE id=?", (tid,))
+        with patch.object(kaneo, 'create_task') as create:
+            kaneo.sync_tasks()
+        create.assert_not_called()
+
+
 class Deadlines(Base):
     def setUp(self):
         super().setUp()

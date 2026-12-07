@@ -210,6 +210,39 @@ def progress(project_id, wait=True):
     return result
 
 
+COLUMN = {'todo': 'to-do', 'doing': 'in-progress', 'blocked': 'in-review', 'done': 'done'}      # shortcut: Kaneo's default column slugs; edit here if your board uses other names
+_sync_lock = threading.Lock()
+
+
+def sync_tasks(limit=10):
+    """Mirror Sage's tasks onto their project's board: a card appears when a task is created and moves when its status changes. Only cards Sage made are ever touched."""
+    from . import planner
+    if not configured() or not _sync_lock.acquire(blocking=False):
+        return 0
+    done = 0
+    try:
+        for t in db.rows(
+                "SELECT t.id,t.title,t.description,t.priority,t.status,t.kaneo_task_id,p.kaneo_project_id AS kid FROM tasks t JOIN projects p ON p.id=t.project_id "
+                "WHERE p.status='active' AND p.kaneo_project_id IS NOT NULL AND p.kaneo_project_id!='' "
+                "AND (SELECT COUNT(*) FROM tasks x WHERE x.project_id=t.project_id)<=? "
+                "AND ((t.kaneo_task_id IS NULL AND t.status!='done') OR (t.kaneo_task_id IS NOT NULL AND COALESCE(t.kaneo_status,'')!=t.status)) ORDER BY t.id LIMIT ?",
+                (planner.MAX_PROJECT_TASKS, limit)):
+            try:
+                if t['kaneo_task_id']:
+                    move_task(t['kaneo_task_id'], COLUMN.get(t['status'], 'to-do'))
+                else:
+                    card = create_task(t['kid'], t['title'], t['description'], t['priority'] if t['priority'] in PRIORITIES else 'medium', COLUMN.get(t['status'], 'to-do'))
+                    db.execute('UPDATE tasks SET kaneo_task_id=? WHERE id=?', (str((card or {}).get('id') or ''), t['id']))
+                db.execute('UPDATE tasks SET kaneo_status=? WHERE id=?', (t['status'], t['id']))
+                done += 1
+            except Exception as exc:      # Kaneo down or a column name that does not exist: log and retry next pass
+                db.log_action('kaneo.sync_task', {'task_id': t['id']}, 'warning', str(exc)[:300])
+                break
+    finally:
+        _sync_lock.release()
+    return done
+
+
 def next_action(project_id, fallback='', wait=True):
     """The top open Kaneo task for display, or Sage's own next_action when Kaneo has nothing to say."""
     data = progress(project_id, wait)

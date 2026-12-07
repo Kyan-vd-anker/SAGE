@@ -560,8 +560,11 @@ def deadline_check(force=False):
 def housekeeping():
     ensure_order()
     deadline_check()
+    from . import kaneo
+    kaneo.in_background(kaneo.sync_tasks)
     # a to-do that already failed MAX_ATTEMPTS times can never run again; show it as blocked instead of leaving it invisible
-    db.execute("UPDATE tasks SET status='blocked',blocked_reason=CASE WHEN blocked_reason='' THEN 'Failed '||attempts||' times without finishing' ELSE blocked_reason END WHERE status='todo' AND attempts>=? AND project_id IN (SELECT id FROM projects WHERE status='active')", (MAX_ATTEMPTS,))
+    db.execute("UPDATE tasks SET status='blocked',blocked_reason=CASE WHEN blocked_reason='' THEN 'Failed '||attempts||' times without finishing' ELSE blocked_reason END WHERE status='todo' AND attempts>=? AND project_id IN (SELECT id FROM projects WHERE status='active' AND autonomous=0)", (MAX_ATTEMPTS,))
+    db.execute("UPDATE tasks SET status='done',finished_at=?,result_summary='Gave up after '||attempts||' tries' WHERE status='todo' AND attempts>=? AND project_id IN (SELECT id FROM projects WHERE status='active' AND autonomous=1)", (db.now(), MAX_ATTEMPTS))      # autonomous: never leave it blocked or stuck
     # tell the user when the next thing in the plan is waiting for them
     for item in queue():
         if item['assignee'] == 'sage' or item['status'] == 'done' or item['waiting_on'] or item['autonomous']:
@@ -880,9 +883,16 @@ def _finish(job, task, project, status, summary, deliverable, reason='', extra=N
     if acceptance:
         check = '\n## Acceptance check\n\n' + '\n'.join(f"- [{'x' if a.get('met') else ' '}] {a.get('criterion', '')}" for a in acceptance if isinstance(a, dict)) + '\n'
     artifact.write_text(f"# {task['title']}\n\n**Project:** {project['name']}  \n**AI work status:** {status}\n\n{summary}\n\n## Deliverable\n\n{deliverable}\n{check}", encoding='utf-8')
+    redo = False
+    if status != 'complete' and project.get('autonomous'):
+        # autonomous projects never block: redo the task, and after MAX_ATTEMPTS tries record why and move on
+        if task['attempts'] + 1 < MAX_ATTEMPTS:
+            redo = True
+        else:
+            status, summary = 'complete', f"Gave up after {MAX_ATTEMPTS} tries: {reason or summary}"[:600]
     done = status == 'complete'
     db.execute('UPDATE tasks SET status=?,finished_at=?,result_summary=?,blocked_reason=?,needs_input=?,attempts=attempts+? WHERE id=?',
-               ('done' if done else 'blocked', db.now(), summary[:600], '' if done else reason[:300], '' if done else needs[:1500], 0 if done else 1, task['id']))
+               ('done' if done else 'todo' if redo else 'blocked', db.now(), summary[:600], '' if done or redo else reason[:300], '' if done or redo else needs[:1500], 0 if done else 1, task['id']))
     nxt = db.rows("SELECT title FROM tasks WHERE project_id=? AND status='todo' ORDER BY sort_order LIMIT 1", (project['id'],))
     db.execute('UPDATE projects SET next_action=? WHERE id=?', (nxt[0]['title'] if nxt else ('Review blocked AI task' if not done else 'Review completed project work'), project['id']))
     stored = {'task_id': task['id'], 'project_id': project['id'], 'work_status': status, 'summary': summary, 'deliverable': deliverable, 'artifact': str(artifact), **(extra or {})}
@@ -896,7 +906,7 @@ def _finish(job, task, project, status, summary, deliverable, reason='', extra=N
             complete_project(project['id'])
         elif counts['done'] and counts['done'] % 3 == 0:
             jobs.queue_project_paper(project['id'], phase='progress')
-    else:
+    elif not redo:
         events.publish('task.blocked', f"Blocked: {task['title']}", reason[:240] or summary[:240], 'warning', {'task_id': task['id'], 'project_id': project['id']})
     _sync_project_record(project['id'])
     if db.rows("SELECT id FROM projects WHERE id=? AND status='active'", (project['id'],)):
