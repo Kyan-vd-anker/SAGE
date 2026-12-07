@@ -20,6 +20,13 @@ class OpenScadTests(unittest.TestCase):
         db.init()
         self.source = 'width = 20;\ncube([width, 10, 4], center=true);\n'
 
+    def test_error_context_shows_the_failing_line(self):
+        source = '\n'.join(f'line{i};' for i in range(1, 11))
+        context = openscad._error_context(source, "ERROR: syntax error in file x.scad, line 5\nCan't parse")
+        self.assertIn('5: line5;', context)
+        self.assertNotIn('9:', context)
+        self.assertEqual(openscad._error_context(source, 'no line here'), '')
+
     def test_created_and_edited_models_are_immutable_versions(self):
         with patch('sage.openscad._render', return_value=('preview.stl', '')):
             created = openscad.create_design('Mount', prompt='Make a small mount', source=self.source)
