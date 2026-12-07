@@ -380,6 +380,21 @@ def _project_paper_evidence(project_id):
     return evidence
 
 
+def _fit_evidence(evidence, budget):
+    """The evidence as JSON that fits the budget: job results repeat the task files, so drop them first, then shorten the long files evenly."""
+    text = lambda: json.dumps(evidence, ensure_ascii=False, default=str)
+    evidence['jobs'] = [{k: v for k, v in job.items() if k != 'result'} for job in evidence.get('jobs', [])]
+    limit = 20000
+    while len(text()) > budget and limit >= 200:
+        for key in ('task_artifacts', 'engineering_documents'):
+            for item in evidence.get(key, []):
+                field = 'content' if key == 'task_artifacts' else 'body'
+                if len(str(item.get(field) or '')) > limit:
+                    item[field] = str(item[field])[:limit] + ' [shortened]'
+        limit //= 2
+    return text()[:budget]      # last resort for evidence that is huge even with every file cut short
+
+
 def run_project_paper(job):
     try:
         context = json.loads(job.get('result', '') or '{}')
@@ -396,6 +411,7 @@ def run_project_paper(job):
     directory.relative_to(workspace)
     directory.mkdir(parents=True, exist_ok=True)
     plot = _measurement_plot(project_id, directory)
+    evidence_text = _fit_evidence(evidence, (config.NUM_CTX - 5000 - 1500) * 3)      # tokens are estimated at 3 characters; keep room for the answer and these instructions
     prompt = ('Write a serious, multiple-page technical project paper in Markdown, approximately 2,500-4,000 words. '
               'Use this exact structure: Abstract; 1. Introduction; 2. Research questions and method; 3. Project '
               'design and approach; 4. Work completed; 5. Results and recorded data; 6. Decisions and trade-offs; '
@@ -405,7 +421,7 @@ def run_project_paper(job):
               'Separate recorded facts from assumptions and never claim unrecorded tests, measurements, or physical '
               'work. Include the exact image link measurements.svg if a plot is listed in the supplied context. '
               'If evidence is incomplete, say so explicitly rather than filling gaps.\n\nEvidence:\n' +
-              json.dumps(evidence, ensure_ascii=False, default=str)[:90000])
+              evidence_text)
     body = llm.chat(
         [{'role': 'system', 'content': 'You are Sage Engineering, writing a careful project paper from recorded evidence.'},
          {'role': 'user', 'content': prompt}],
