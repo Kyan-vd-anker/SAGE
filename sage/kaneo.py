@@ -113,7 +113,7 @@ def create_task(project_id, title, description='', priority='medium', status=Non
 
 
 def set_due(task_id, date):
-    # shortcut: Kaneo's due-date route (PUT /task/due-date/{id}) is assumed from its API, not yet checked against a live board
+    # PUT /task/due-date/{id}; checked against a live Kaneo board (scripts/check_kaneo_due.py)
     return _request(f'/task/due-date/{urllib.parse.quote(str(task_id), safe="")}', 'PUT', {'dueDate': f'{date}T12:00:00.000Z'})
 
 
