@@ -1202,6 +1202,7 @@ def delete_task(task_id):
     for other in db.rows("SELECT id,depends_on FROM tasks WHERE depends_on LIKE '%'||?||'%'", (str(tid),)):
         deps = [d for d in _deps(other) if d != tid]
         db.execute('UPDATE tasks SET depends_on=? WHERE id=?', (json.dumps(deps), other['id']))
+    db.execute("UPDATE jobs SET status='cancelled',checkpoint='Task was deleted',updated_at=? WHERE kind='project_task' AND status IN ('queued','running','paused') AND result LIKE ?", (db.now(), f'%"task_id": {tid}%'))
     db.execute('DELETE FROM tasks WHERE id=?', (tid,))
     project_id = rows[0]['project_id']
     if project_id:

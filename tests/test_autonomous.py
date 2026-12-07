@@ -67,6 +67,17 @@ class Exhausted(Base):
         self.assertEqual(self.status(ok)['status'], 'todo')
 
 
+class DeleteTask(Base):
+    def test_delete_cancels_its_job_and_clears_dependencies(self):
+        a, b = self.task('A'), self.task('B')
+        db.execute('UPDATE tasks SET depends_on=? WHERE id=?', ('[%d]' % a, b))
+        jid = planner.queue_task(a)
+        planner.delete_task(a)
+        self.assertEqual(db.rows('SELECT status FROM jobs WHERE id=?', (jid,))[0]['status'], 'cancelled')
+        self.assertEqual(db.rows('SELECT id FROM tasks WHERE id=?', (a,)), [])
+        self.assertEqual(self.status(b)['depends_on'], '[]')
+
+
 class Deadlines(Base):
     def setUp(self):
         super().setUp()
