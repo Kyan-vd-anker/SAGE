@@ -23,6 +23,9 @@ def get(path, query):
     if path == '/api/offers':
         from . import offers
         return True, {'offers': offers.pending()}
+    if path == '/api/ideas':
+        from . import ideas
+        return True, {'ideas': ideas.approved_big()}
     handled, value = modules.route('GET', path, q)
     if handled:
         return True, value

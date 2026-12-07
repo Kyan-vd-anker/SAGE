@@ -217,5 +217,17 @@ class IdeaAnswers(Base):
         self.assertEqual(len(replies), 2)
 
 
+class IdeaRoute(Base):
+    def test_route_lists_only_approved_big_ideas(self):
+        seed(title='Wall display', status='approved')
+        seed(title='Declined one', status='declined', topic='x')
+        seed(kind='plugin', title='A plugin', status='approved', topic='y')
+        seed(title='Still pending', status='pending', topic='z')
+        from sage import routes
+        handled, value = routes.get('/api/ideas', {})
+        self.assertTrue(handled)
+        self.assertEqual([i['title'] for i in value['ideas']], ['Wall display'])
+
+
 if __name__ == '__main__':
     unittest.main()

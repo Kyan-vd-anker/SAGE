@@ -47,12 +47,14 @@
   async function loadPlan() {
     const v = await call('/api/plan');
     const offers = await call('/api/offers').then(r => r.offers).catch(() => []);
+    const approvedIdeas = await call('/api/ideas').then(r => r.ideas).catch(() => []);
     const blockedCount = v.needs_you.filter(i => i.status === 'blocked').length;
     let h = `<div class="card plannerBar"><label><input type="checkbox" id="apToggle" ${v.autopilot ? 'checked' : ''}> Autopilot</label><span class="meta">Work only between</span><input type="text" id="apWindow" value="${esc(v.window)}" placeholder="any time, or 22:00-07:00"><button class="softBtn" id="apSave">Save</button><span class="meta">${v.queue.length} queued · about ${mins(v.total_eta_minutes)} of work${v.autopilot && !v.in_window ? ' · outside the work window right now' : ''}</span></div>
       ${blockedCount ? `<div class="card plannerBar"><span class="meta">${blockedCount} blocked task${blockedCount === 1 ? '' : 's'}. Use this only after reviewing and approving their completed work.</span><button class="softBtn" id="approveBlockedPlanner">Mark all blocked tasks done</button></div>` : ''}
       <form id="planForm" class="formCard"><textarea name="goal" placeholder="State the outcome, what counts as finished, and any constraints. Sage drafts 3–7 major tasks, not micro-steps." required></textarea><button class="primary">Draft a plan</button></form>`;
     if (offers.length) h += `<div class="needBox"><b>Sage offers</b>${offers.map(o => `<p>${esc(o.text)} <button class="primary" data-offer="accept" data-id="${o.id}">Accept</button> <button class="softBtn" data-offer="decline" data-id="${o.id}">Decline</button></p>`).join('')}</div>`;
-    if (v.next_recommendation) h += `<div class="needBox"><b>Next priority pick</b><p>${esc(v.next_recommendation.title)} · ${esc(v.next_recommendation.project||'Project')}. Sage scores ready tasks using task and project priority, due dates, and how many tasks each one unlocks.</p></div>`;
+    if (approvedIdeas.length) h += `<div class="needBox"><b>Ideas you approved</b>${approvedIdeas.map(i => `<p>${esc(i.title)} <span class="meta">${esc(i.why)}</span></p>`).join('')}</div>`;
+    if (v.next_recommendation) h +=`<div class="needBox"><b>Next priority pick</b><p>${esc(v.next_recommendation.title)} · ${esc(v.next_recommendation.project||'Project')}. Sage scores ready tasks using task and project priority, due dates, and how many tasks each one unlocks.</p></div>`;
     if (v.scope_reviews.length) h += `<div class="needBox"><b>Project scope review</b>${v.scope_reviews.map(p => `<p>${esc(p.name)} has ${p.task_count} tasks. Sage paused automatic work for it and will not add more until you split or review the scope.</p>`).join('')}</div>`;
     if (v.running.length) h += `<h3 class="subhead2">Working on now</h3>` + v.running.map(i => `<article class="card"><strong>${esc(i.title)}</strong><div class="meta">${esc(i.project)} · started</div></article>`).join('');
     h += `<h3 class="subhead2">Sage's queue — drag to reorder, or use the buttons</h3>`;

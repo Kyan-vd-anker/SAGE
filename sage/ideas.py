@@ -189,6 +189,10 @@ def wait_for_builds():
         thread.join(30)
 
 
+def approved_big():
+    return db.rows("SELECT id,title,why,topic,answered_at FROM ideas WHERE kind='big' AND status='approved' ORDER BY id DESC LIMIT 50")
+
+
 def taste():
     """Titles you liked (approved or built) and disliked (declined), newest first, ten each."""
     def titles(statuses):
