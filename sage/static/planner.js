@@ -15,7 +15,7 @@
   #ringBanner{position:fixed;left:0;right:0;top:0;z-index:50;display:none;padding:10px 16px;background:#b3382c;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4)}
   #ringBanner .ring{display:flex;gap:12px;align-items:center;margin:4px 0}#ringBanner .ring b{flex:1}#ringBanner button{border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
   .subhead2{margin:22px 0 6px;font-size:15px;opacity:.8}.pill{opacity:.7;font-size:12px}
-  .needBox{background:rgba(255,188,76,.12);border-left:4px solid #ffbc4c;padding:8px 14px;border-radius:8px;margin:12px 0}.needBox p{margin:6px 0;line-height:1.5}
+  .needBox{background:rgba(255,188,76,.12);border:1px solid rgba(255,188,76,.55);padding:8px 14px;border-radius:8px;margin:12px 0}.needBox p{margin:6px 0;line-height:1.5}
   .qrow.open{cursor:pointer}.qrow.open:hover{outline:1px solid var(--accent,#4f8cff)}.qrow .ask{opacity:.85;font-size:13px;margin-top:2px}`;
   document.head.append(css);
   document.querySelector('#nav').insertAdjacentHTML('afterbegin', '<button data-page="planner">▶ <span>Planner</span></button>');

@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-06T11:34:58.705Z",
         "reason": "Claude: zone tape tag is the chosen signature move (user picked parts-bin direction); it sits inline left of the h1 in a flex row, not as a block above it"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "sage/static/index.html"
+        ],
+        "createdAt": "2026-12-07T09:31:58.985Z",
+        "reason": "assistant: hidden <img id=schematicPreview> gets its src from schematic.js at runtime; pre-existing, not shown until set"
       }
     ]
   }
