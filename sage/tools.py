@@ -323,6 +323,33 @@ def _audit(name,args,result):
     return result
 
 
+_BANNED_MODULES = {'subprocess', 'socket', 'urllib', 'http', 'requests', 'ftplib', 'smtplib', 'ctypes'}
+_BANNED_CALLS = {'eval', 'exec', 'compile', '__import__'}
+
+
+def check_plugin_code(tree):
+    """Reject generated plugin code that runs commands, opens the network or evaluates strings. Raises ValueError.
+    shortcut: syntax-tree check only, so dynamic tricks (getattr on builtins) pass; the per-run approval is the backstop."""
+    def refuse(what):
+        raise ValueError(f'Generated plugin uses {what}, which plugins may not use')
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.split('.')[0] in _BANNED_MODULES:
+                    refuse(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            if (node.module or '').split('.')[0] in _BANNED_MODULES:
+                refuse(node.module)
+            if node.module == 'os' and any(alias.name == 'system' for alias in node.names):
+                refuse('os.system')
+        elif isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name) and func.id in _BANNED_CALLS:
+                refuse(func.id)
+            if isinstance(func, ast.Attribute) and func.attr == 'system' and isinstance(func.value, ast.Name) and func.value.id == 'os':
+                refuse('os.system')
+
+
 def _create_plugin(args):
     requested=str(args.get('name','')).strip().lower()
     slug=re.sub(r'[^a-z0-9]+','_',requested).strip('_')[:48]
@@ -361,6 +388,7 @@ def _create_plugin(args):
     if not isinstance(code,str) or not code.strip():raise ValueError('Plugin generator returned no Python implementation')
     try:tree=ast.parse(code)
     except SyntaxError as exc:raise ValueError(f'Generated plugin has invalid Python syntax: {exc}') from exc
+    check_plugin_code(tree)
     run_function=next((node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='run'),None)
     if run_function is None or len(run_function.args.args)<2 or [arg.arg for arg in run_function.args.args[:2]]!=['arguments','context']:
         raise ValueError('Generated plugin must define run(arguments, context)')
