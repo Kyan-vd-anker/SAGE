@@ -85,7 +85,9 @@ def decode_json(text):
     if end is None: raise ValueError('Model response ended before the JSON object was complete')
     candidate=text[start:end]
     candidate=re.sub(r',\s*([}\]])',r'\1',candidate)
-    return json.loads(candidate)
+    try: return json.loads(candidate)
+    except json.JSONDecodeError:      # LaTeX such as 45^\circ is an invalid JSON escape; keep the backslash as text
+        return json.loads(re.sub(r'\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})',r'\\\\',candidate))
 
 def project_key(name):
     value=re.sub(r'[^a-z0-9 ]',' ',str(name).lower())
