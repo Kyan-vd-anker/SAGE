@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from . import config, db, jobs
+from . import config, db, events, jobs, llm, voice
 
 ALLOWED = ('.m4a', '.mp3', '.wav', '.aac', '.ogg', '.opus', '.flac', '.webm', '.mp4')
 MAX_BYTES = 2 * 1024 ** 3
@@ -99,3 +99,147 @@ def save_upload(reader, length, name, title='', kind='auto'):
         db.execute('DELETE FROM recordings WHERE id=?', (rid,))
         raise
     return rid
+
+
+# ---- transcribe and summarize -------------------------------------------------------------------------------------------
+
+def stamp(seconds):
+    seconds = int(max(0, seconds))
+    hours, rest = divmod(seconds, 3600)
+    return f'{hours}:{rest // 60:02d}:{rest % 60:02d}' if hours else f'{rest // 60}:{rest % 60:02d}'
+
+
+def chunks(segments, words=None):
+    """Group segments into parts of about `words` words, cutting only between segments."""
+    words = words or CHUNK_WORDS
+    parts, current, count = [], [], 0
+    for item in segments:
+        size = len(item['text'].split())
+        if current and count + size > words:
+            parts.append(current)
+            current, count = [], 0
+        current.append(item)
+        count += size
+    if current:
+        parts.append(current)
+    return parts
+
+
+def transcribe(path, on_progress=lambda fraction: None):
+    """Audio file -> ([{'start','end','text'}], duration seconds). The model lock is taken per segment, not for the whole file,
+    so the voice assistant keeps answering while a long recording is processed."""
+    if not voice.stt_available():
+        raise RuntimeError('Speech recognition is not installed. Run: pip install faster-whisper')
+    with voice._stt_lock:
+        generator, info = voice._load_stt().transcribe(str(path), beam_size=1, vad_filter=True, condition_on_previous_text=False)
+    duration = float(getattr(info, 'duration', 0) or 0)
+    if duration > MAX_SECONDS:
+        raise ValueError(f'Recordings can be at most {MAX_SECONDS // 3600} hours long')
+    segments, iterator = [], iter(generator)
+    while True:
+        with voice._stt_lock:
+            item = next(iterator, None)
+        if item is None:
+            break
+        text = str(item.text).strip()
+        if text:
+            segments.append({'start': float(item.start), 'end': float(item.end), 'text': text})
+        if duration:
+            on_progress(min(1.0, float(item.end) / duration))
+    return segments, duration
+
+
+def parse_result(reply):
+    text = str(reply or '')
+    start, end = text.find('{'), text.rfind('}')
+    if start < 0 or end <= start:
+        return None
+    try:
+        data = json.loads(text[start:end + 1])
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+_NOTES = ('You take notes from one part of a transcript. Reply with short bullet points, one per line, each starting with the [m:ss] '
+          'timestamp of the transcript line it comes from. Use only what the transcript says. Never guess or add anything.')
+_MEETING = ('From these notes write the minutes. Reply with one JSON object and nothing else: {"summary": "5-8 sentences", '
+            '"decisions": [{"text": "...", "at": "m:ss"}], "action_items": [{"text": "...", "owner": "name or empty", "at": "m:ss"}]}. '
+            'Use only what the notes say, keep their timestamps, and leave a list empty when nothing fits.')
+_LECTURE = ('From these notes write a study summary. Reply with one JSON object and nothing else: {"summary": "5-8 sentences", '
+            '"outline": [{"title": "section title", "points": ["key point"], "at": "m:ss"}]}. Use only what the notes say '
+            'and keep their timestamps.')
+
+
+def _lines(part):
+    return '\n'.join(f"[{stamp(item['start'])}] {item['text']}" for item in part)
+
+
+def _items(value, keys):
+    out = []
+    for entry in value if isinstance(value, list) else []:
+        if isinstance(entry, dict) and str(entry.get('text') or entry.get('title') or '').strip():
+            out.append({key: ([str(point) for point in entry.get(key, [])] if key == 'points' else str(entry.get(key, '')).strip()) for key in keys})
+    return out
+
+
+def _final(kind, notes):
+    system = _MEETING if kind == 'meeting' else _LECTURE
+    reply = ''
+    for _ in range(2):
+        reply = llm.chat([{'role': 'system', 'content': system}, {'role': 'user', 'content': notes}], timeout=300, max_tokens=1500, background=True)
+        data = parse_result(reply)
+        if data and str(data.get('summary', '')).strip():
+            result = {'kind': kind, 'summary': str(data['summary']).strip(), 'partial': False}
+            if kind == 'meeting':
+                result['decisions'] = _items(data.get('decisions'), ('text', 'at'))
+                result['action_items'] = _items(data.get('action_items'), ('text', 'owner', 'at'))
+            else:
+                result['outline'] = _items(data.get('outline'), ('title', 'points', 'at'))
+            return result
+    return {'kind': kind, 'summary': str(reply).strip(), 'partial': True}
+
+
+def run_job(job):
+    """The whole pipeline for one recording. BackgroundInterrupted propagates so the job queue requeues; the saved transcript is reused."""
+    try:
+        recording_id = int(json.loads(job.get('result') or '{}')['recording_id'])
+    except (KeyError, TypeError, ValueError):
+        raise ValueError('Recording job has no recording id')
+    row = get(recording_id)
+    path = audio_path(recording_id)
+    if not row or not path:
+        set_status(recording_id, 'failed', error='The audio file is missing')
+        return
+    try:
+        if not row['transcript_json']:
+            set_status(recording_id, 'transcribing', 0)
+            segments, duration = transcribe(path, lambda fraction: set_status(recording_id, 'transcribing', round(fraction * 0.5, 3)))
+            if duration > MAX_SECONDS:
+                raise ValueError(f'Recordings can be at most {MAX_SECONDS // 3600} hours long')
+            if not segments:
+                raise ValueError('No speech found in this recording')
+            db.execute('UPDATE recordings SET transcript_json=?,duration_s=?,updated_at=? WHERE id=?',
+                       (json.dumps({'segments': segments, 'duration': duration}, ensure_ascii=False), duration, db.now(), recording_id))
+            row = get(recording_id)
+        segments = json.loads(row['transcript_json'])['segments']
+        parts = chunks(segments)
+        set_status(recording_id, 'summarizing', 0.5)
+        kind = row['kind']
+        if kind == 'auto':
+            reply = llm.chat([{'role': 'system', 'content': 'Is this transcript a meeting (several people deciding things) or a lecture (one person teaching)? '
+                               'Reply with {"kind": "meeting"} or {"kind": "lecture"} only.'}, {'role': 'user', 'content': _lines(parts[0])[:6000]}],
+                             timeout=120, max_tokens=40, background=True)
+            kind = 'meeting' if (parse_result(reply) or {}).get('kind') == 'meeting' else 'lecture'
+        notes = []
+        for number, part in enumerate(parts, 1):
+            notes.append(llm.chat([{'role': 'system', 'content': _NOTES}, {'role': 'user', 'content': _lines(part)}], timeout=300, max_tokens=900, background=True).strip())
+            set_status(recording_id, 'summarizing', round(0.5 + 0.4 * number / len(parts), 3))
+        result = _final(kind, '\n'.join(notes))
+        db.execute("UPDATE recordings SET result_json=?,kind=?,status='done',progress=1,error='',updated_at=? WHERE id=?",
+                   (json.dumps(result, ensure_ascii=False), kind, db.now(), recording_id))
+        events.publish('recording.ready', f"Recording ready: {row['title']}", result['summary'][:240], 'success', {'recording_id': recording_id})
+    except llm.BackgroundInterrupted:
+        raise
+    except Exception as exc:
+        set_status(recording_id, 'failed', error=str(exc)[:500])

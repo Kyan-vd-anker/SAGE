@@ -82,5 +82,99 @@ class Upload(Base):
         self.assertFalse(items[0]['has_result'])
 
 
+def seg(start, text='word ' * 8):
+    return {'start': float(start), 'end': float(start) + 5, 'text': text.strip()}
+
+
+class Pipeline(Base):
+    def run_with(self, rid, segments, replies, duration=120.0):
+        job = {'id': 1, 'kind': 'recording', 'result': json.dumps({'recording_id': rid})}
+        with patch.object(recordings, 'transcribe', return_value=(segments, duration)) as tr, \
+                patch.object(recordings.llm, 'chat', side_effect=replies) as chat, patch.object(recordings, 'CHUNK_WORDS', 10):
+            recordings.run_job(job)
+        return tr, chat
+
+    def test_stamp_formats(self):
+        self.assertEqual((recordings.stamp(65), recordings.stamp(3723), recordings.stamp(0)), ('1:05', '1:02:03', '0:00'))
+
+    def test_chunks_split_on_segment_edges(self):
+        segments = [seg(i * 5, 'w ' * 300) for i in range(10)]
+        parts = recordings.chunks(segments, words=1000)
+        self.assertEqual([len(p) for p in parts], [3, 3, 3, 1])
+        self.assertEqual([s for p in parts for s in p], segments)
+        self.assertEqual(recordings.chunks([], 1000), [])
+
+    def test_meeting_run_saves_result_and_marks_done(self):
+        rid = upload(kind='auto')
+        final = json.dumps({'summary': 'We agreed the budget.', 'decisions': [{'text': 'Approve budget', 'at': '0:05'}],
+                            'action_items': [{'text': 'Send the invoice', 'owner': 'Sam', 'at': '0:05'}]})
+        _, chat = self.run_with(rid, [seg(0), seg(5)], ['{"kind":"meeting"}', '[0:00] opened', '[0:05] budget', final])
+        row = recordings.get(rid)
+        result = json.loads(row['result_json'])
+        self.assertEqual((row['status'], row['progress'], result['kind']), ('done', 1, 'meeting'))
+        self.assertEqual(result['action_items'][0], {'text': 'Send the invoice', 'owner': 'Sam', 'at': '0:05'})
+        self.assertEqual(chat.call_count, 4)
+        self.assertIn('recording.ready', [e['kind'] for e in events.recent(0, 50)])
+
+    def test_silent_audio_fails_cleanly(self):
+        rid = upload()
+        _, chat = self.run_with(rid, [], [], duration=12.0)
+        row = recordings.get(rid)
+        self.assertEqual(row['status'], 'failed')
+        self.assertIn('No speech found', row['error'])
+        chat.assert_not_called()
+
+    def test_bad_json_retries_once_then_falls_back(self):
+        rid = upload(kind='lecture')
+        _, chat = self.run_with(rid, [seg(0)], ['[0:00] intro', 'not json', 'still not json'])
+        result = json.loads(recordings.get(rid)['result_json'])
+        self.assertEqual(recordings.get(rid)['status'], 'done')
+        self.assertTrue(result['partial'])
+        self.assertEqual(result['summary'], 'still not json')
+        self.assertEqual(chat.call_count, 3)
+
+    def test_transcript_is_reused_after_an_interruption(self):
+        rid = upload(kind='lecture')
+        job = {'id': 1, 'kind': 'recording', 'result': json.dumps({'recording_id': rid})}
+        with patch.object(recordings, 'transcribe', return_value=([seg(0)], 30.0)), \
+                patch.object(recordings.llm, 'chat', side_effect=llm.BackgroundInterrupted()):
+            with self.assertRaises(llm.BackgroundInterrupted):
+                recordings.run_job(job)
+        self.assertTrue(recordings.get(rid)['transcript_json'])
+        final = json.dumps({'summary': 'S', 'outline': [{'title': 'Intro', 'points': ['a'], 'at': '0:00'}]})
+        with patch.object(recordings, 'transcribe', side_effect=AssertionError('transcribed twice')), \
+                patch.object(recordings.llm, 'chat', side_effect=['[0:00] intro', final]):
+            recordings.run_job(job)
+        self.assertEqual(recordings.get(rid)['status'], 'done')
+
+    def test_missing_speech_recognition_fails_with_install_hint(self):
+        rid = upload()
+        job = {'id': 1, 'kind': 'recording', 'result': json.dumps({'recording_id': rid})}
+        with patch.object(recordings.voice, 'stt_available', return_value=False):
+            recordings.run_job(job)
+        self.assertIn('faster-whisper', recordings.get(rid)['error'])
+        self.assertEqual(recordings.get(rid)['status'], 'failed')
+
+    def test_over_six_hours_is_refused(self):
+        rid = upload()
+        _, chat = self.run_with(rid, [seg(0)], [], duration=recordings.MAX_SECONDS + 1)
+        self.assertEqual(recordings.get(rid)['status'], 'failed')
+        self.assertIn('6 hours', recordings.get(rid)['error'])
+        chat.assert_not_called()
+
+    def test_job_runner_dispatches_recordings(self):
+        rid = upload()
+        job_id = db.rows("SELECT id FROM jobs WHERE kind='recording'")[0]['id']
+        job = db.rows('SELECT * FROM jobs WHERE id=?', (job_id,))[0]
+
+        def finish(_job):
+            recordings.set_status(rid, 'done', 1)
+        with patch.object(recordings, 'run_job', side_effect=finish) as run:
+            jobs.run_job(job)
+        run.assert_called_once()
+        self.assertEqual(db.rows('SELECT status FROM jobs WHERE id=?', (job_id,))[0]['status'], 'completed')
+        self.assertNotIn('job.completed', [e['kind'] for e in events.recent(0, 50)])
+
+
 if __name__ == '__main__':
     unittest.main()

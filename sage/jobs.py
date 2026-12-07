@@ -534,7 +534,7 @@ def run_job(job):
     _run_job(job)
     try:
         row=db.rows('SELECT title,status,checkpoint,kind FROM jobs WHERE id=?',(job['id'],))
-        if row and row[0]['kind'] not in ('reflection','project_plan','capture','memory_backfill','project_state','kb_index'):
+        if row and row[0]['kind'] not in ('reflection','project_plan','capture','memory_backfill','project_state','kb_index','recording'):
             if row[0]['status']=='failed':
                 events.publish('job.failed',f"Failed: {row[0]['title']}",row[0]['checkpoint'][:240],'warning',{'job_id':job['id']})
             elif row[0]['status']=='completed' and row[0]['kind']!='project_task':
@@ -560,6 +560,12 @@ def _run_job(job):
             run_session_summary(job); return
         if job['kind']=='project_paper':
             run_project_paper(job); return
+        if job['kind']=='recording':
+            from . import recordings
+            recordings.run_job(job)
+            current=recordings.get(json.loads(job.get('result') or '{}').get('recording_id',0))
+            failed=bool(current) and current['status']=='failed'
+            db.execute('UPDATE jobs SET status=?,checkpoint=?,updated_at=? WHERE id=?',('failed' if failed else 'completed',(current['error'] if failed else 'Recording processed')[:240],db.now(),job['id'])); return
         if job['kind']=='project_task':
             from . import planner
             try:
