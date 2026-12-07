@@ -57,6 +57,16 @@ class Guards(Base):
         self.assertEqual(planner.create_task('Buy glue', assignee='user', project_id=self.pid)['assignee'], 'user')
 
 
+class Exhausted(Base):
+    def test_todo_that_failed_three_times_becomes_blocked(self):
+        tid = self.task('Stuck')
+        db.execute('UPDATE tasks SET attempts=3 WHERE id=?', (tid,))
+        ok = self.task('Fine')
+        planner.housekeeping()
+        self.assertEqual(self.status(tid)['status'], 'blocked')
+        self.assertEqual(self.status(ok)['status'], 'todo')
+
+
 class Deadlines(Base):
     def setUp(self):
         super().setUp()

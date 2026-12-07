@@ -560,6 +560,8 @@ def deadline_check(force=False):
 def housekeeping():
     ensure_order()
     deadline_check()
+    # a to-do that already failed MAX_ATTEMPTS times can never run again; show it as blocked instead of leaving it invisible
+    db.execute("UPDATE tasks SET status='blocked',blocked_reason=CASE WHEN blocked_reason='' THEN 'Failed '||attempts||' times without finishing' ELSE blocked_reason END WHERE status='todo' AND attempts>=? AND project_id IN (SELECT id FROM projects WHERE status='active')", (MAX_ATTEMPTS,))
     # tell the user when the next thing in the plan is waiting for them
     for item in queue():
         if item['assignee'] == 'sage' or item['status'] == 'done' or item['waiting_on'] or item['autonomous']:
