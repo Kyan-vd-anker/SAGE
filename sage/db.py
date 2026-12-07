@@ -123,6 +123,7 @@ def init():
         CREATE TABLE IF NOT EXISTS chronicle_seen(key TEXT PRIMARY KEY, memory_id INTEGER, created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS offers(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, key TEXT NOT NULL, text TEXT NOT NULL, action TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', important INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, answered_at TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, why TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL DEFAULT '', plugin_name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, answered_at TEXT NOT NULL DEFAULT '');
+        CREATE TABLE IF NOT EXISTS recordings(id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'auto', status TEXT NOT NULL DEFAULT 'uploading', progress REAL NOT NULL DEFAULT 0, duration_s REAL NOT NULL DEFAULT 0, audio_name TEXT NOT NULL DEFAULT '', transcript_json TEXT NOT NULL DEFAULT '', result_json TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
         CREATE TRIGGER IF NOT EXISTS chronicle_workshop AFTER INSERT ON workshop_entries BEGIN
             INSERT INTO chronicle_queue(source,row_id,created_at) VALUES('workshop',NEW.id,strftime('%Y-%m-%dT%H:%M:%S+00:00','now')); END;
         CREATE TRIGGER IF NOT EXISTS chronicle_decision AFTER INSERT ON decision_log BEGIN
