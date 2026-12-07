@@ -99,6 +99,18 @@ Voice replies use the current utterance and, only when relevant, a small selecti
 4. To keep talking, wrap steps 1-3 in **Repeat** and use **If** on the dictionary value `listen` (stop when it is false), or say "Hey Siri, talk to Sage" each time.
    The response also contains `asleep`, `button` and `outcome`.
 
+### Send a recording from your iPhone (minutes and lecture summaries)
+
+Record in Voice Memos (or anything that makes an audio file), tap Share, and send it to Sage. Sage transcribes it, summarizes it in passes, and shows the result on the **Recordings** page: a summary, decisions and action items for a meeting, an outline with timestamps for a lecture, and the full transcript. Everything runs on your machine (`faster-whisper` plus the local model); it needs the speech recognizer installed as for the Talk page.
+
+Build the Shortcut once (it appears in the Share sheet):
+1. New Shortcut, tap the info button, turn on **Show in Share Sheet** and accept **Audio** and **Files**.
+2. **Ask for Input** (Text), prompt "Title (optional)".
+3. **Get Contents of URL**: `https://<your-pc>.<your-tailnet>.ts.net:8443/api/voice/phone/recording?name=<File Name, URL-encoded>&title=<Provided Input, URL-encoded>`, method POST, header `Authorization` = `Bearer <your phone token>`, Request Body **File** = Shortcut Input. Add `&kind=meeting` or `&kind=lecture` to skip the automatic guess.
+4. **Show Notification** "Sent to Sage".
+
+The same Shortcut works from the Files app. Voice Memos recordings are `.m4a`; Sage also takes mp3, wav, aac, ogg, opus, flac, webm and mp4. Limits: 2 GB and 6 hours per recording. Sage works on a recording only when it is idle (30 seconds without chat), and a long lecture can take about as long as it lasts on a CPU; set `SAGE_STT_MODEL=base` for speed. You can also upload a file on the Recordings page. Recording other people is your responsibility; Sage never records by itself.
+
 ### Kali/Linux setup
 
 1. Install `python3-venv` and `espeak-ng` from Kali's repositories, then create an isolated Python environment and install the speech recognizer:
