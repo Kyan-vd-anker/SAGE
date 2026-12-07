@@ -1079,7 +1079,13 @@ def run_task(job):
     try:
         data = jobs.decode_json(raw)
     except (ValueError, TypeError):
-        data = {'status': 'blocked', 'summary': 'Sage could not structure this result.', 'deliverable': raw}
+        # the model often answers with "key: value" lines or broken JSON: ask once for the same content as a single JSON object
+        try:
+            fixed = llm.chat(messages + [{'role': 'assistant', 'content': raw}, {'role': 'user', 'content': 'That was not a single valid JSON object. Send exactly the same content again as one JSON object with the keys status, summary, deliverable, acceptance, follow_ups, needs_user. Escape backslashes and newlines inside strings. Output only the JSON.'}],
+                             timeout=config.PROJECT_WORK_TIMEOUT, max_tokens=1500, background=True, model=model)
+            data = jobs.decode_json(fixed)
+        except (ValueError, TypeError):
+            data = {'status': 'blocked', 'summary': 'Sage could not structure this result.', 'deliverable': raw}
     acceptance = data.get('acceptance') if isinstance(data.get('acceptance'), list) else []
     unmet = [a for a in acceptance if isinstance(a, dict) and not a.get('met')]
     if data.get('status') == 'complete' and unmet and task['attempts'] < 2:

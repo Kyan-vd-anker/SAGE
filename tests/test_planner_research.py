@@ -37,5 +37,13 @@ class ResearchTaskTests(unittest.TestCase):
             self.assertNotIn('No usable search results', deliverable)
 
 
+    def test_reply_that_is_not_json_is_repaired_once(self):
+        good = json.dumps({'status': 'complete', 'summary': 'Compared.', 'deliverable': 'Motor A is lighter.', 'acceptance': [], 'follow_ups': [], 'needs_user': ''})
+        with patch('sage.jobs.is_idle', return_value=True), patch('sage.llm.chat', side_effect=['status: "complete" -- not json', good]) as model,                 patch('sage.research.search_with_config', return_value={}):
+            planner.run_task(self.job)
+        self.assertEqual(model.call_count, 2)
+        self.assertEqual(db.rows('SELECT status FROM tasks WHERE id=?', (self.task['id'],))[0]['status'], 'done')
+
+
 if __name__ == '__main__':
     unittest.main()
