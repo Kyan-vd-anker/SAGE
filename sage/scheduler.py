@@ -155,6 +155,9 @@ def build_brief(now=None):
     overdue = db.rows("SELECT title FROM tasks WHERE status!='done' AND due_date IS NOT NULL AND due_date!='' AND due_date<? LIMIT 4", (now.date().isoformat(),))
     if overdue:
         lines.append('\nOverdue: ' + '; '.join(t['title'] for t in overdue))
+    late = planner.deadline_report()
+    if late:
+        lines.append('\nProject deadlines: ' + '; '.join(f"{d['name']} {d['status'].replace('_', ' ')} (due {d['deadline']})" for d in late))
     try:
         from . import modules
         extra = modules.brief_lines(now)      # sections added by modules (for example the 3D printer)

@@ -528,6 +528,7 @@ class Handler(BaseHTTPRequestHandler):
                 p['task_count']=db.rows('SELECT COUNT(*) AS n FROM tasks WHERE project_id=?',(p['id'],))[0]['n']
                 p['tasks']=db.rows('SELECT * FROM tasks WHERE project_id=? ORDER BY id LIMIT 30',(p['id'],))
                 for task in p['tasks']: task['ai_work']=work_by_task.get(task['id'])
+                p['deadline']=planner.deadline_status(p['id']) if p['autonomous'] else None
             return send_json(self,projects)
         if path=='/api/completed-projects':
             return send_json(self, db.rows("SELECT cp.id,cp.project_id,cp.name,cp.completed_at FROM completed_projects cp JOIN projects p ON p.id=cp.project_id WHERE p.status='completed' ORDER BY cp.completed_at DESC,cp.id DESC"))
@@ -875,6 +876,11 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute('UPDATE projects SET autonomy_rules=? WHERE id=?',(rules,pid))
                 vault_projects.sync_project(pid)
                 return send_json(self,{'ok':True,'autonomy_rules':rules})
+            auto_match=re.fullmatch(r'/api/projects/(\d+)/autonomous',path)
+            if auto_match:
+                try: planner.set_autonomous(int(auto_match.group(1)),bool(body.get('enabled',True)),body.get('due_date'))
+                except ValueError as exc: return send_json(self,{'error':str(exc)},400)
+                return send_json(self,{'ok':True})
             delete_match=re.fullmatch(r'/api/projects/(\d+)/delete',path)
             if delete_match:
                 if body.get('confirmed') is not True:

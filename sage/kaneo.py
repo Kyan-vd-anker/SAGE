@@ -112,6 +112,11 @@ def create_task(project_id, title, description='', priority='medium', status=Non
     return _request(f'/task/{urllib.parse.quote(str(project_id), safe="")}', 'POST', body)
 
 
+def set_due(task_id, date):
+    # shortcut: Kaneo's due-date route (PUT /task/due-date/{id}) is assumed from its API, not yet checked against a live board
+    return _request(f'/task/due-date/{urllib.parse.quote(str(task_id), safe="")}', 'PUT', {'dueDate': f'{date}T12:00:00.000Z'})
+
+
 def move_task(task_id, status):
     return _request(f'/task/status/{urllib.parse.quote(str(task_id), safe="")}', 'PUT', {'status': str(status)})
 
@@ -197,9 +202,10 @@ def progress(project_id, wait=True):
         overdue += bool(due and due < today)
         nxt.append({'title': ' '.join(str(task.get('title') or '').split())[:240], 'status': status[:40],
                     'priority': str(task.get('priority') or 'no-priority')[:20], 'due': due, 'id': str(task.get('id') or '')})
+    dues = sorted((t['due'], t['id']) for t in nxt if t['due'])
     nxt.sort(key=lambda t: (-_RANK.get(t['priority'], 0), t['due'] or '9999'))
     done = sum(1 for t in tasks if t.get('_final') or str(t.get('status') or '').lower() in DONE)
-    result = {'columns': columns, 'open': len(tasks) - done, 'done': done, 'overdue': overdue, 'next': nxt[:5], 'stale': False, 'source': 'kaneo'}
+    result = {'columns': columns, 'open': len(tasks) - done, 'done': done, 'overdue': overdue, 'next': nxt[:5], 'dues': dues, 'stale': False, 'source': 'kaneo'}
     _cache[kid] = (time.time(), result)
     return result
 

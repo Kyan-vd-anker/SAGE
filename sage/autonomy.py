@@ -143,7 +143,7 @@ def run_event_job(job):
     if isinstance(candidate, dict) and str(candidate.get('title') or '').strip():
         from . import planner
         title = ' '.join(str(candidate['title']).split())[:240]
-        if title.casefold() not in all_task_titles and planner.remaining_task_slots(project_id) > 0:
+        if title.casefold() not in all_task_titles and planner.remaining_task_slots(project_id) > 0 and not (planner.is_autonomous(project_id) and planner._tidy_kind(candidate.get('kind'), title, candidate.get('description', '')) == 'physical'):
             kind = planner._tidy_kind(candidate.get('kind'), title, candidate.get('description', ''))
             assignee = 'user' if kind == 'physical' else 'sage'
             task_id = db.execute(

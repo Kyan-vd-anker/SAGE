@@ -19,6 +19,8 @@ _PRIORITIZE = [
 ]
 _NEEDS_QUERY = re.compile(r"\b(?:what\s+do\s+you\s+need\s+from\s+me|what\s+(?:are|is)\s+you\s+waiting\s+for|what(?:'s| is)\s+(?:blocking|stuck)|which\s+tasks\s+need\s+(?:my\s+)?(?:input|me|help)|wat\s+heb\s+je\s+van\s+me\s+nodig|waar\s+wacht\s+je\s+op)\b", re.I)
 _AUTOPILOT_OFF = re.compile(r"\b(?:pause|stop|disable|turn off|switch off)\b.*\b(?:autopilot|background work|working on (?:my )?(?:tasks|projects))\b", re.I)
+_AUTONOMOUS = re.compile(r"^(?:make|set)\s+(?:project\s+)?(?P<n>.+?)\s+(?:to be\s+|as\s+)?autonomous(?:\s+(?:with|by|until)\s+(?:a\s+)?(?:deadline\s+)?(?:of\s+)?(?P<d>\d{4}-\d{2}-\d{2}))?\W*$", re.I)
+_DEADLINE = re.compile(r"^(?:set|change|move)\s+(?:the\s+)?deadline\s+(?:of|for)\s+(?:project\s+)?(?P<n>.+?)\s+(?:to|at|on)\s+(?P<d>\d{4}-\d{2}-\d{2})\W*$", re.I)
 _AUTOPILOT_ON = re.compile(r"\b(?:resume|start|enable|turn on|switch on|continue)\b.*\b(?:autopilot|background work|working on (?:my )?(?:tasks|projects))\b", re.I)
 _WINDOW = re.compile(r"\bonly\s+(?:work|run)\s+(?:between|from)\s+(?P<a>\d{1,2}(?::\d{2})?)\s*(?:and|to|-|until)\s*(?P<b>\d{1,2}(?::\d{2})?)\b", re.I)
 _MAKE_PLAN = re.compile(r"^(?:please\s+|can you\s+|could you\s+)?(?:make|create|draw up|write|draft|build|prepare)(?:\s+me)?(?:\s+out)?(?:\s+(?:a|the))?\s+(?:project\s+)?plan\s+(?:for|to|of|on)\s+(?P<goal>.{6,})$", re.I)
@@ -82,6 +84,17 @@ def _hhmm(value):
     return value if ':' in value else f'{int(value):02d}:00'
 
 
+def _autonomous(name, due, on):
+    row = db.rows("SELECT id,name FROM projects WHERE lower(name)=lower(?) AND status='active'", (name.strip(),))
+    if not row:
+        return f'I could not find an active project called "{name.strip()}".'
+    try:
+        planner.set_autonomous(row[0]['id'], True, due) if on else planner.set_deadline(row[0]['id'], due)
+    except ValueError:
+        return 'That date is not valid. Use YYYY-MM-DD.'
+    return f"{row[0]['name']} " + ('is now autonomous: I will not hand it tasks or questions for you.' if on else 'deadline updated.') + (f' Deadline {due}.' if due else '')
+
+
 def handle(text):
     """Return a reply when `text` is one of the commands above, otherwise None."""
     raw = text.strip()
@@ -134,6 +147,10 @@ def handle(text):
         logged = pattern.match(raw)
         if logged:
             return _log_note(logged.groupdict().get('p'), logged.group('n'))
+    for pattern in (_AUTONOMOUS, _DEADLINE):
+        hit = pattern.match(raw.strip())
+        if hit:
+            return _autonomous(hit.group('n'), hit.group('d'), pattern is _AUTONOMOUS)
     window = _WINDOW.search(raw)
     if window:
         planner.set_autopilot(window='%s-%s' % (_hhmm(window.group('a')), _hhmm(window.group('b'))))

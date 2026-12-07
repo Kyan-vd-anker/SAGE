@@ -1,0 +1,2 @@
+# Autonomous projects — plan
+1. db: `projects.autonomous` column. 2. kaneo: `set_due`, `dues` in `progress`. 3. planner: `is_autonomous`, `set_autonomous`, `set_deadline`, guards (create/update/follow-ups/run_task/needs_you/housekeeping/unblock), assume-and-finish when stuck, `deadline_status/report/check`. 4. autonomy.py vault review guard. 5. scheduler brief line. 6. server `/api/projects/{id}/autonomous` + deadline in project list. 7. commands.py chat phrases. 8. app.js buttons and badge. 9. tests/test_autonomous.py, CHANGELOG. Done: full suite 16F/29E (baseline).
