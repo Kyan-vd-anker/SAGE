@@ -36,6 +36,7 @@ _PAGES = {
     'troubleshooting': 'troubleshooting', 'notebook': 'notebook-search', 'engineering knowledge': 'engineering-knowledge',
     'vault': 'engineering-vault', 'research': 'research', 'learner': 'learner', 'imports': 'imports', 'memory': 'memory', 'memories': 'memory',
     'knowledge': 'knowledge', 'system': 'system', 'backups': 'backups', 'plugins': 'plugins', 'tailscale': 'tailscale', 'logs': 'logs',
+    'recordings': 'recordings', 'recording': 'recordings', 'meetings': 'recordings',
 }
 _SHOW_PAGE = re.compile(r"^\W*(?:please\s+)?(?:show\s+me|pull\s+up|bring\s+up|open|go\s+to|take\s+me\s+to|switch\s+to)\s+(?:the\s+|my\s+)?(?P<n>[a-z][a-z \-]{1,40}?)(?:\s+(?:page|tab|screen))?\s*[.?!]?$", re.I)
 

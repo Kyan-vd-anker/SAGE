@@ -26,6 +26,11 @@ class ShowMe(Base):
         got = events.recent()
         self.assertEqual((got[0]['kind'], got[0]['data']['page']), ('ui.navigate', 'bom'))
 
+    def test_recordings_aliases_open_the_recordings_page(self):
+        for phrase in ('show me recordings', 'open the meetings', 'go to recording'):
+            commands.handle(phrase)
+            self.assertEqual(events.recent()[0]['data']['page'], 'recordings', phrase)
+
     def test_unknown_name_falls_through(self):
         self.assertIsNone(commands.handle('show me the sunset'))
 
