@@ -442,6 +442,9 @@ def _handle_callback(callback):
             from . import offers
             offers.accept(int(raw_id)) if action == 'of' else offers.decline(int(raw_id))
             answer = 'Okay, I will do that.' if action == 'of' else 'Okay, I will not do that.'
+        elif action in ('ia', 'id'):
+            from . import ideas
+            answer = ideas.approve(int(raw_id)) if action == 'ia' else ideas.decline(int(raw_id))
         else: raise ValueError('Unknown approval action')
         _answer_callback(callback.get('id',''), 'Decision received')
         _send(cid, answer)

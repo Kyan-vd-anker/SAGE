@@ -157,5 +157,65 @@ class DailyJob(Base):
         self.assertIn(('Daily ideas', 'daily@17:30', 'ideas', {'catchup_minutes': 120}), scheduler.DEFAULTS)
 
 
+class IdeaAnswers(Base):
+    def setUp(self):
+        super().setUp()
+        self.told = []
+        p = patch.object(telegram, 'notify_text', lambda text: self.told.append(text) or True)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_approve_big_sets_approved(self):
+        idea = seed(status='pending')
+        self.assertIn('list', ideas.approve(idea))
+        self.assertEqual(db.rows('SELECT status FROM ideas')[0]['status'], 'approved')
+
+    def test_decline_sets_declined_and_blocks_topic(self):
+        idea = seed(status='pending', topic='cad')
+        ideas.decline(idea)
+        self.assertEqual(db.rows('SELECT status FROM ideas')[0]['status'], 'declined')
+        self.assertTrue(ideas.is_blocked('zzzz yyyy', 'cad'))
+
+    def test_approve_plugin_builds_once_and_reports(self):
+        idea = seed(kind='plugin', title='unit convert', status='pending', topic='units', why='Convert mm to inches')
+        db.execute("UPDATE ideas SET plugin_name='unit_convert' WHERE id=?", (idea,))
+        with patch.object(tools, '_create_plugin', return_value={}) as build:
+            ideas.approve(idea)
+            with self.assertRaises(ValueError):
+                ideas.approve(idea)
+            ideas.wait_for_builds()
+        build.assert_called_once()
+        self.assertEqual(build.call_args[0][0]['name'], 'unit_convert')
+        self.assertEqual(db.rows('SELECT status FROM ideas')[0]['status'], 'built')
+        self.assertIn('Built and enabled unit_convert', self.told[-1])
+
+    def test_decline_after_approve_is_refused(self):
+        idea = seed(status='pending')
+        ideas.approve(idea)
+        with self.assertRaises(ValueError):
+            ideas.decline(idea)
+
+    def test_build_error_marks_failed_and_tells_you(self):
+        idea = seed(kind='plugin', status='pending', topic='units')
+        db.execute("UPDATE ideas SET plugin_name='unit_convert' WHERE id=?", (idea,))
+        with patch.object(tools, '_create_plugin', side_effect=ValueError("Plugin 'unit_convert' already exists")):
+            ideas.approve(idea)
+            ideas.wait_for_builds()
+        self.assertEqual(db.rows('SELECT status FROM ideas')[0]['status'], 'failed')
+        self.assertIn('already exists', self.told[-1])
+
+    def test_callback_routes_ia_and_id(self):
+        first, second = seed(status='pending'), seed(status='pending', topic='other', title='another thing')
+        replies = []
+        callback = lambda data: {'id': 'c', 'data': data, 'message': {'chat': {'id': 42, 'type': 'private'}}}
+        with patch.object(telegram, '_setting', lambda key, default='': '42'), patch.object(telegram, '_answer_callback', lambda *a: None), \
+                patch.object(telegram, '_send', lambda cid, text, markup=None: replies.append(text)):
+            telegram._handle_callback(callback(f'ia:{first}'))
+            telegram._handle_callback(callback(f'id:{second}'))
+        status = {r['id']: r['status'] for r in db.rows('SELECT id,status FROM ideas')}
+        self.assertEqual((status[first], status[second]), ('approved', 'declined'))
+        self.assertEqual(len(replies), 2)
+
+
 if __name__ == '__main__':
     unittest.main()

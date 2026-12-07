@@ -1,6 +1,7 @@
 """Daily ideas: Sage proposes one small plugin and a short list of big ideas through Telegram, learns from your answers,
 and does not repeat itself. Approve on a plugin builds and enables it; approve on a big idea only saves it for you."""
 import json
+import threading
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -137,6 +138,55 @@ def _deliver(text, buttons, ids):
         return 1
     db.execute('DELETE FROM ideas WHERE id IN (%s)' % ','.join('?' for _ in ids), tuple(ids))
     return 0
+
+
+_lock = threading.Lock()
+_builds = []
+
+
+def _answer(idea_id, status):
+    """Only the first answer to a pending idea counts."""
+    with _lock:
+        rows = db.rows('SELECT * FROM ideas WHERE id=?', (int(idea_id),))
+        if not rows:
+            raise ValueError('No such idea')
+        if rows[0]['status'] != 'pending':
+            raise ValueError(f"That idea was already {rows[0]['status']}")
+        set_status(rows[0]['id'], status)
+        return rows[0]
+
+
+def approve(idea_id):
+    """A big idea is saved for you. A plugin is built and enabled in the background; Telegram hears how it went."""
+    row = _answer(idea_id, 'approved')
+    if row['kind'] == 'big':
+        return 'Saved. It is on your list on the Planner page.'
+    thread = threading.Thread(target=_build, args=(row,), name='sage-ideas-build', daemon=True)
+    _builds.append(thread)
+    thread.start()
+    return f"Building {row['plugin_name']} now. I will tell you when it is ready."
+
+
+def decline(idea_id):
+    _answer(idea_id, 'declined')
+    return 'Okay. I will not suggest that kind of thing for a while.'
+
+
+def _build(row):
+    from . import telegram, tools
+    try:
+        tools._create_plugin({'name': row['plugin_name'], 'purpose': row['why']})
+    except Exception as exc:
+        set_status(row['id'], 'failed')
+        telegram.notify_text(f"I could not build {row['plugin_name']}: {str(exc)[:300]}")
+        return
+    set_status(row['id'], 'built')
+    telegram.notify_text(f"Built and enabled {row['plugin_name']}. It will still ask before each run.")
+
+
+def wait_for_builds():
+    for thread in list(_builds):
+        thread.join(30)
 
 
 def taste():
