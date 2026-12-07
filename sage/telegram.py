@@ -517,6 +517,17 @@ def _event_message(event):
     return message+'\n'+body if body else message
 
 
+# Task and plan progress is not sent: you hear about a project when it is finished, and about anything that needs you.
+_SILENT = ('task.done', 'task.started', 'plan.created')
+
+
+def should_send(event):
+    kind = str(event.get('kind', ''))
+    if kind in _SILENT or _event_category(kind) is None:
+        return False
+    return event.get('level') in ('success', 'warning', 'alert')
+
+
 def _notify_events():
     global _last_error
     saved=_setting('telegram_event_cursor'); since=int(saved) if saved.isdigit() else events.cursor()
@@ -525,9 +536,8 @@ def _notify_events():
             batch=events.wait_for(since,timeout=12,limit=100)
             for event in batch:
                 since=max(since,int(event['id'])); kind=str(event.get('kind',''))
-                should=(event.get('level') in ('success','warning','alert') or kind in {'task.started','plan.created'})
                 category=_event_category(kind)
-                should=should and category is not None
+                should=should_send(event)
                 chat_id=_setting('telegram_chat_id')
                 if should and chat_id and _enabled(category) and not _heard_on_speaker(category):
                     message=_event_message(event)
