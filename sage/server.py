@@ -21,7 +21,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
-from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects, kaneo, bench, recall, parts as parts_stock
+from . import config, db, llm, agent, plugins, jobs, memory, engineering, openscad, prototype, outlook, tools as tool_registry, events, routes, scheduler, planner, reminders, system_control, computer_tasks, telegram, vscode, vault_projects, kaneo, bench, recall, parts as parts_stock, recordings
 
 STREAMS={}  # active streaming replies by id, so the Stop button can cancel them
 WALL_CACHE={'ollama_at':0.0,'ollama':{},'events_at':0.0,'events':[]}
@@ -306,6 +306,28 @@ class Handler(BaseHTTPRequestHandler):
             metadata['sha256']=hashlib.sha256(content).hexdigest()
         asset_id=db.execute('INSERT INTO engineering_assets(project_id,name,stored_name,extension,size_bytes,sha256,metadata_json,created_at) VALUES(?,?,?,?,?,?,?,?)',(project_id,original,stored,extension,length,metadata.get('sha256',''),json.dumps(metadata,ensure_ascii=False),db.now()))
         return send_json(self,{'id':asset_id,'name':original,'stored_name':stored,'metadata':metadata,'url':f'/api/workshop/photos/{stored}' if category=='photos' else ''})
+    def serve_recording_audio(self,recording_id):
+        source=recordings.audio_path(recording_id)
+        if not source: return send_json(self,{'error':'Recording audio not found'},404)
+        size=source.stat().st_size; start,end=0,size-1; status=200
+        found=re.fullmatch(r'bytes=(\d*)-(\d*)',self.headers.get('Range','').strip())
+        if found and (found.group(1) or found.group(2)):
+            if found.group(1): start=int(found.group(1)); end=min(int(found.group(2)),size-1) if found.group(2) else size-1
+            else: start=max(0,size-int(found.group(2)))
+            if start>end or start>=size:
+                self.send_response(416); self.send_header('Content-Range',f'bytes */{size}'); self.send_header('Content-Length','0'); self.end_headers(); return
+            status=206
+        self.send_response(status); self.send_header('Content-Type',mimetypes.guess_type(source.name)[0] or 'application/octet-stream'); self.send_header('Accept-Ranges','bytes'); self.send_header('Content-Length',str(end-start+1)); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff')
+        if status==206: self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+        self.end_headers()
+        try:
+            with source.open('rb') as handle:
+                handle.seek(start); left=end-start+1
+                while left>0:
+                    block=handle.read(min(1<<20,left))
+                    if not block: break
+                    self.wfile.write(block); left-=len(block)
+        except OSError: return
     def events_stream(self, since):
         """Server-sent events: every new event is pushed to the browser the moment it happens."""
         self.send_response(200); self.send_header('Content-Type','text/event-stream; charset=utf-8'); self.send_header('Cache-Control','no-store'); self.send_header('X-Accel-Buffering','no'); self.end_headers()
@@ -353,6 +375,8 @@ class Handler(BaseHTTPRequestHandler):
             if source is None: return send_json(self,{'error':'This prototype version has no rendered preview'},404)
             data=source.read_bytes()
             self.send_response(200); self.send_header('Content-Type','model/stl'); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(data); return
+        match=re.fullmatch(r'/api/recordings/(\d+)/audio',path)
+        if match: return self.serve_recording_audio(int(match.group(1)))
         if path=='/': return self.serve_file(config.STATIC_DIR/'index.html')
         if path.startswith('/static/'): return self.serve_file(config.STATIC_DIR/unquote(path[len('/static/'):]))
         if path.startswith('/api/code-files/'):
@@ -629,6 +653,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             jobs.note_interaction()
             if path=='/api/engineering/assets': return self.upload_engineering_asset()
+            if path=='/api/recordings': return send_json(self,*recordings.upload_from_http(self))
             if path=='/api/ha/command':
                 if not config.HA_TOKEN: return send_json(self,{'error':'Home Assistant bridge is disabled; configure SAGE_HA_TOKEN'},503)
                 supplied=self.headers.get('Authorization','')

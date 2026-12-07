@@ -26,6 +26,13 @@ def get(path, query):
     if path == '/api/ideas':
         from . import ideas
         return True, {'ideas': ideas.approved_big()}
+    if path == '/api/recordings':
+        from . import recordings
+        return True, {'recordings': recordings.listing()}
+    match = re.fullmatch(r'/api/recordings/(\d+)', path)
+    if match:
+        from . import recordings
+        return True, recordings.view(int(match.group(1)))
     handled, value = modules.route('GET', path, q)
     if handled:
         return True, value
@@ -78,6 +85,14 @@ def post(path, body):
     handled, value = modules.route('POST', path, body)
     if handled:
         return True, value
+    m = re.fullmatch(r'/api/recordings/(\d+)/(delete|plan)', path)
+    if m:
+        from . import recordings
+        if m.group(2) == 'plan':
+            return True, {'task_id': recordings.plan_item(int(m.group(1)), (body or {}).get('index'))}
+        if not recordings.delete(int(m.group(1))):
+            raise ValueError('Recording not found')
+        return True, {'ok': True}
     m = re.fullmatch(r'/api/offers/(\d+)/(accept|decline)', path)
     if m:
         from . import offers

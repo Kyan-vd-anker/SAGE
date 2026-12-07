@@ -243,3 +243,47 @@ def run_job(job):
         raise
     except Exception as exc:
         set_status(recording_id, 'failed', error=str(exc)[:500])
+
+
+# ---- what the HTTP routes need ------------------------------------------------------------------------------------------
+
+def view(recording_id):
+    """One recording for the page: the row without raw JSON, with the parsed result and a transcript carrying m:ss stamps."""
+    row = get(recording_id)
+    if not row:
+        raise ValueError('Recording not found')
+    transcript = json.loads(row.pop('transcript_json') or '{}').get('segments', [])
+    result = json.loads(row.pop('result_json') or 'null')
+    row['transcript'] = [{'at': stamp(item['start']), 'start': item['start'], 'text': item['text']} for item in transcript]
+    row['result'] = result
+    return row
+
+
+def upload_from_http(handler):
+    """Shared by the dashboard and phone endpoints: ?name=&title=&kind= and a raw body. Returns (json, status)."""
+    from urllib.parse import parse_qs, urlparse
+    query = parse_qs(urlparse(handler.path).query)
+    try:
+        length = int(handler.headers.get('Content-Length', '0'))
+    except ValueError:
+        length = 0
+    kind = (query.get('kind') or ['auto'])[0]
+    try:
+        if kind not in ('auto', 'meeting', 'lecture'):
+            raise ValueError('kind must be auto, meeting or lecture')
+        rid = save_upload(handler.rfile, length, (query.get('name') or [''])[0], (query.get('title') or [''])[0], kind)
+    except ValueError as exc:
+        return {'error': str(exc)}, 413 if length > MAX_BYTES else 400
+    return {'id': rid}, 200
+
+
+def plan_item(recording_id, index):
+    """Turn one action item into a planner task."""
+    from . import planner
+    row = view(recording_id)
+    items = (row['result'] or {}).get('action_items') or []
+    if not isinstance(index, int) or not 0 <= index < len(items):
+        raise ValueError('Action item not found')
+    item = items[index]
+    task = planner.create_task(item['text'], f"From recording: {row['title']} at {item.get('at') or '0:00'}")
+    return task['id'] if isinstance(task, dict) else task

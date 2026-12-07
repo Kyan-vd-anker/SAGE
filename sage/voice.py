@@ -1178,6 +1178,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({'error': str(exc)}, 500)
 
     def do_POST(self):
+        if urlparse(self.path).path == '/api/voice/phone/recording':   # streamed to disk, so before _read_body
+            if self._authorize_phone():
+                from . import recordings
+                try:
+                    self._json(*recordings.upload_from_http(self))
+                except Exception as exc:
+                    _log('recording', exc)
+                    self._json({'error': 'Upload failed'}, 500)
+            return
         body = self._read_body()
         if body is None:
             return

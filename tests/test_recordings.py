@@ -1,11 +1,15 @@
 import io
 import json
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from sage import config, db, events, jobs, llm, recordings
+from sage import config, db, events, jobs, llm, planner, recordings, server, voice
 
 
 class Base(unittest.TestCase):
@@ -174,6 +178,77 @@ class Pipeline(Base):
         run.assert_called_once()
         self.assertEqual(db.rows('SELECT status FROM jobs WHERE id=?', (job_id,))[0]['status'], 'completed')
         self.assertNotIn('job.completed', [e['kind'] for e in events.recent(0, 50)])
+
+
+class Routes(Base):
+    def setUp(self):
+        super().setUp()
+        self.servers = {}
+        for name, handler in (('main', server.Handler), ('phone', voice.Handler)):
+            httpd = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            self.addCleanup(httpd.server_close)
+            self.addCleanup(httpd.shutdown)
+            self.servers[name] = httpd.server_address[1]
+        for target in (patch.object(config, 'PASSWORD', ''), patch.object(config, 'PHONE_TOKEN', 'secret')):
+            target.start()
+            self.addCleanup(target.stop)
+
+    def call(self, where, method, path, body=None, headers=None):
+        request = urllib.request.Request(f'http://127.0.0.1:{self.servers[where]}{path}', data=body, method=method, headers=headers or {})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, response.headers, response.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.headers, exc.read()
+
+    def test_list_and_get_after_upload(self):
+        status, _, raw = self.call('main', 'POST', '/api/recordings?name=a.mp3&title=Hi&kind=lecture', MP3)
+        self.assertEqual(status, 200)
+        rid = json.loads(raw)['id']
+        listed = json.loads(self.call('main', 'GET', '/api/recordings')[2])['recordings']
+        self.assertEqual([r['id'] for r in listed], [rid])
+        item = json.loads(self.call('main', 'GET', f'/api/recordings/{rid}')[2])
+        self.assertEqual((item['status'], item['title'], item['result']), ('uploaded', 'Hi', None))
+
+    def test_range_request_returns_partial_content(self):
+        rid = upload(b'ID3' + bytes(range(256)) * 4)
+        status, headers, data = self.call('main', 'GET', f'/api/recordings/{rid}/audio', headers={'Range': 'bytes=100-199'})
+        self.assertEqual((status, len(data), headers['Content-Range']), (206, 100, 'bytes 100-199/1027'))
+        status, headers, data = self.call('main', 'GET', f'/api/recordings/{rid}/audio')
+        self.assertEqual((status, len(data), headers['Accept-Ranges']), (200, 1027, 'bytes'))
+
+    def test_plan_button_creates_a_task(self):
+        rid = upload()
+        result = {'kind': 'meeting', 'summary': 's', 'action_items': [{'text': 'Send the invoice', 'owner': '', 'at': '1:05'}]}
+        db.execute("UPDATE recordings SET status='done',result_json=? WHERE id=?", (json.dumps(result), rid))
+        status, _, raw = self.call('main', 'POST', f'/api/recordings/{rid}/plan', json.dumps({'index': 0}).encode(), {'Content-Type': 'application/json'})
+        self.assertEqual(status, 200)
+        self.assertEqual(planner.task_detail(json.loads(raw)['task_id'])['title'], 'Send the invoice')
+        self.assertEqual(self.call('main', 'POST', f'/api/recordings/{rid}/plan', b'{"index": 5}', {'Content-Type': 'application/json'})[0], 400)
+
+    def test_delete_route(self):
+        rid = upload()
+        self.assertEqual(self.call('main', 'POST', f'/api/recordings/{rid}/delete', b'{}', {'Content-Type': 'application/json'})[0], 200)
+        self.assertIsNone(recordings.get(rid))
+        self.assertEqual(self.call('main', 'POST', f'/api/recordings/{rid}/delete', b'{}', {'Content-Type': 'application/json'})[0], 400)
+
+    def test_phone_upload_needs_the_token(self):
+        path = '/api/voice/phone/recording?name=a.m4a'
+        body = b'\0\0\0\x20ftypM4A ' + b'\0' * 100
+        self.assertEqual(self.call('phone', 'POST', path, body)[0], 403)
+        self.assertEqual(self.call('phone', 'POST', path, body, {'Authorization': 'Bearer wrong'})[0], 403)
+        self.assertEqual(list(recordings.audio_dir().iterdir()), [])
+        status, _, raw = self.call('phone', 'POST', path, body, {'Authorization': 'Bearer secret'})
+        self.assertEqual(status, 200)
+        self.assertTrue(recordings.get(json.loads(raw)['id']))
+        with patch.object(config, 'PHONE_TOKEN', ''):
+            self.assertEqual(self.call('phone', 'POST', path, body, {'Authorization': 'Bearer secret'})[0], 503)
+
+    def test_cross_site_upload_refused(self):
+        status, _, _ = self.call('main', 'POST', '/api/recordings?name=a.mp3', MP3, {'Origin': 'https://evil.example'})
+        self.assertEqual(status, 403)
+        self.assertEqual(db.rows('SELECT id FROM recordings'), [])
 
 
 if __name__ == '__main__':
