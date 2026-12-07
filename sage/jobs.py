@@ -87,7 +87,7 @@ def decode_json(text):
     candidate=re.sub(r',\s*([}\]])',r'\1',candidate)
     try: return json.loads(candidate)
     except json.JSONDecodeError:      # LaTeX such as 45^\circ is an invalid JSON escape; keep the backslash as text
-        return json.loads(re.sub(r'\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})',r'\\\\',candidate))
+        return json.loads(re.sub(r'\\(["\\/bfnrt]|u[0-9a-fA-F]{4})|\\',lambda m:m.group(0) if m.group(1) else '\\\\',candidate))
 
 def project_key(name):
     value=re.sub(r'[^a-z0-9 ]',' ',str(name).lower())
