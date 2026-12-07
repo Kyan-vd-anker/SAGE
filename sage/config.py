@@ -130,6 +130,7 @@ OCTOPRINT_STORAGE = os.getenv("SAGE_OCTOPRINT_STORAGE", "local").strip().lower()
 BRIEF_LOCATION = os.getenv("SAGE_BRIEF_LOCATION", "").strip()    # "lat,lon" or a place name: adds today's weather (Open-Meteo) to the daily brief; off while empty
 FILE_SEARCH_ROOTS = os.getenv("SAGE_FILE_SEARCH_ROOTS", "")
 ALLOWED_CLIENT_IPS = {item.strip() for item in os.getenv("SAGE_ALLOWED_CLIENT_IPS", "").split(",") if item.strip()}
+ALLOWED_HOSTS = {item.strip().lower() for item in os.getenv("SAGE_ALLOWED_HOSTS", "").split(",") if item.strip()}  # extra host names Sage answers to when no SAGE_PASSWORD is set (e.g. sage.lan)
 
 # Voice gateway for the ESP32-S3 speaker (see VOICE-GUIDE.md)
 _ON = ("1", "true", "yes", "on")

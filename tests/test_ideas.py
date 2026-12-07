@@ -34,7 +34,9 @@ class TelegramFilter(unittest.TestCase):
 class PluginCodeCheck(unittest.TestCase):
     BAD = ["eval('1')", "exec('x')", "compile('x','f','exec')", "__import__('os')", "import subprocess", "import subprocess as s",
            "from os import system", "import os\nos.system('x')", "import socket", "import urllib.request", "from http import client",
-           "import requests", "import ctypes", "import smtplib", "import ftplib"]
+           "import requests", "import ctypes", "import smtplib", "import ftplib", "import importlib", "import os\nos.popen('x')",
+           "import os\nx = os.environ", "from os import environ", "getattr(__builtins__, 'open')", "x = ().__class__.__bases__", "import sage.db",
+           "import sqlite3"]
 
     def test_banned_constructs_rejected(self):
         for source in self.BAD:

@@ -267,6 +267,18 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError: return False
         if address.is_loopback: return True
         return str(address) in config.ALLOWED_CLIENT_IPS
+    def request_trusted(self, method):
+        """Stops a web page you visit from steering Sage. A browser always sends Origin on a cross-site POST, so a POST whose Origin is not
+        this server is refused. Without a login, only IP addresses, localhost, this machine's own name, *.ts.net and SAGE_ALLOWED_HOSTS may
+        be used as the address (DNS rebinding needs a hostname the attacker controls)."""
+        host_header=self.headers.get('Host','')
+        host=(urlparse('//'+host_header).hostname or '').lower()
+        origin=self.headers.get('Origin')
+        if method=='POST' and origin is not None and (urlparse(origin).netloc or '').lower()!=host_header.lower(): return False
+        if config.PASSWORD: return True
+        try: ipaddress.ip_address(host); return True
+        except ValueError: pass
+        return host=='localhost' or host.endswith('.localhost') or host==config.HOST.lower() or host.endswith('.ts.net') or host in config.ALLOWED_HOSTS
     def upload_engineering_asset(self):
         params=parse_qs(urlparse(self.path).query)
         original=Path(params.get('name',[''])[0]).name
@@ -310,6 +322,7 @@ class Handler(BaseHTTPRequestHandler):
             return
     def do_GET(self):
         if not self.client_is_allowed(): return send_json(self,{'error':'This client IP is not allowed to access Sage'},403)
+        if not self.request_trusted('GET'): return send_json(self,{'error':'This address is not allowed. Add its name to SAGE_ALLOWED_HOSTS.'},403)
         path=urlparse(self.path).path
         if self.login_required(path,'GET'): return self.login_denied(path)
         if path.startswith(VSCODE_PREFIXES): return self.handle_vscode('GET',path)
@@ -605,6 +618,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(str(path))[0] or 'application/octet-stream'); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(data)
     def do_POST(self):
         if not self.client_is_allowed(): return send_json(self,{'error':'This client IP is not allowed to access Sage'},403)
+        if not self.request_trusted('POST'): return send_json(self,{'error':'Cross-site or unknown-host request refused'},403)
         path=urlparse(self.path).path
         if path=='/login': return self.handle_login()
         if path=='/logout': return self.handle_logout()
@@ -878,7 +892,7 @@ class Handler(BaseHTTPRequestHandler):
                 else: return send_json(self,{"error":"Unknown action"},400)
                 return send_json(self,{"ok":True})
             if path=='/api/plugins/run':
-                return send_json(self,plugins.call(body.get('name',''),body.get('arguments',{}),approved=body.get('approved') is True,dry_run=body.get('dry_run') is True))
+                return send_json(self,plugins.call_from_request(body))
             if path.startswith('/api/tool-approvals/'):
                 try:approval_id=int(path.rsplit('/',1)[1])
                 except ValueError:return send_json(self,{'error':'Invalid approval id'},400)

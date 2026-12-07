@@ -15,6 +15,7 @@ from pathlib import Path
 from . import config, vault_io
 
 _OUTPUT_LIMIT = 12_000
+_HIDDEN_HOME_FOLDERS = ('.ssh', '.gnupg', '.aws', '.kube', '.config/sage')
 
 # The engineering vault is read-only for Sage. These guards refuse changes before anything runs; the operating system (vault owned by root)
 # is the second, independent barrier. See vault_io.py and ENGINEERING-KNOWLEDGE.md.
@@ -115,6 +116,9 @@ def run_command(arguments, approved=False, cancel=None):
             try: nested = path != source_root and source_root in path.parents
             except (OSError, ValueError): nested = False
             if nested and path.exists(): isolated.append('--property=ReadWritePaths=' + str(path))
+        # Credential folders are hidden from ordinary agent commands ("-" ignores one that does not exist).
+        isolated += ['--property=NoNewPrivileges=yes']
+        isolated += ['--property=InaccessiblePaths=-' + str(Path.home() / folder) for folder in _HIDDEN_HOME_FOLDERS]
         isolated += [
                     '--working-directory=' + str(cwd), '/bin/bash', '-c', command]
         result = _run(isolated, timeout=timeout, cancel=cancel)

@@ -323,8 +323,11 @@ def _audit(name,args,result):
     return result
 
 
-_BANNED_MODULES = {'subprocess', 'socket', 'urllib', 'http', 'requests', 'ftplib', 'smtplib', 'ctypes'}
-_BANNED_CALLS = {'eval', 'exec', 'compile', '__import__'}
+_BANNED_MODULES = {'subprocess', 'socket', 'urllib', 'http', 'requests', 'ftplib', 'smtplib', 'ctypes', 'importlib', 'pty', 'multiprocessing',
+                   'webbrowser', 'telnetlib', 'asyncio', 'runpy', 'pickle', 'marshal', 'sqlite3', 'sage'}
+_BANNED_CALLS = {'eval', 'exec', 'compile', '__import__', 'getattr', 'setattr', 'delattr', 'globals', 'locals', 'vars', 'breakpoint'}
+_BANNED_ATTRS = {'system', 'popen', 'environ', 'environb', 'getenv', 'fork', 'forkpty', 'kill', 'killpg', 'execv', 'execve', 'execl', 'execle',
+                 'execlp', 'execvp', 'execvpe', 'spawnl', 'spawnv', 'spawnlp', 'spawnvp', 'startfile'}
 
 
 def check_plugin_code(tree):
@@ -340,14 +343,16 @@ def check_plugin_code(tree):
         elif isinstance(node, ast.ImportFrom):
             if (node.module or '').split('.')[0] in _BANNED_MODULES:
                 refuse(node.module)
-            if node.module == 'os' and any(alias.name == 'system' for alias in node.names):
-                refuse('os.system')
+            if node.module == 'os' and any(alias.name in _BANNED_ATTRS for alias in node.names):
+                refuse('a process or environment function from os')
         elif isinstance(node, ast.Call):
             func = node.func
             if isinstance(func, ast.Name) and func.id in _BANNED_CALLS:
                 refuse(func.id)
-            if isinstance(func, ast.Attribute) and func.attr == 'system' and isinstance(func.value, ast.Name) and func.value.id == 'os':
-                refuse('os.system')
+        if isinstance(node, ast.Attribute) and (node.attr in _BANNED_ATTRS or (node.attr.startswith('__') and node.attr.endswith('__') and node.attr not in ('__name__', '__doc__'))):
+            refuse('.' + node.attr)
+        elif isinstance(node, ast.Name) and node.id in ('__builtins__', '__loader__', '__spec__'):
+            refuse(node.id)
 
 
 def _create_plugin(args):

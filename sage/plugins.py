@@ -1,7 +1,66 @@
 import importlib.util
 import json
+import os
+import secrets
+import subprocess
+import sys
+import time
 from pathlib import Path
 from . import config, db
+
+# Plugins that ship with Sage run in-process. Anything else (for example a plugin Sage generated) runs in its own process.
+SHIPPED = frozenset({'calculator', 'export_plugin', 'fluid_properties', 'launch_app', 'password_generation',
+                     'pdf_reader', 'plot_maker', 'web_search', 'workspace_files', 'workspace_write'})
+_RUNNER = ("import importlib.util,json,sys\n"
+           "try:\n"
+           " s=importlib.util.spec_from_file_location('plugin',sys.argv[1]);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)\n"
+           " a,c=json.load(sys.stdin);out={'ok':json.loads(json.dumps(getattr(m,sys.argv[2])(a,c),default=str))}\n"
+           "except BaseException as e:\n"
+           " out={'error':str(e),'type':type(e).__name__}\n"
+           "sys.stdout.write('\\x00RESULT'+json.dumps(out))\n")
+_ENV_KEEP = ('PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL')
+
+
+def _run_isolated(module_path, function, arguments, timeout=30):
+    """Run a plugin in a separate Python process: no Sage secrets in its environment, workspace as its folder, hard time limit.
+    shortcut: this is process isolation, not a sandbox; it can still read files the Sage user can. Use a container for hostile code."""
+    workspace = Path(config.WORKSPACE); workspace.mkdir(parents=True, exist_ok=True)
+    env = {key: value for key, value in os.environ.items() if key in _ENV_KEEP}
+    try:
+        done = subprocess.run([sys.executable, '-E', '-c', _RUNNER, str(module_path), function],
+                              input=json.dumps([arguments, {'workspace': str(workspace)}]), capture_output=True, text=True,
+                              timeout=timeout, cwd=str(workspace), env=env, check=False)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f'Plugin exceeded its {timeout}-second limit') from None
+    marker = done.stdout.rfind('\x00RESULT')
+    if marker < 0:
+        raise RuntimeError('Plugin crashed: ' + (done.stderr or 'no output').strip()[-300:])
+    out = json.loads(done.stdout[marker + 7:])
+    if 'error' in out:
+        raise {'ValueError': ValueError, 'PermissionError': PermissionError}.get(out['type'], RuntimeError)(out['error'])
+    return out['ok']
+
+
+_ISSUED = {}   # one-time approval tokens: token -> (name+arguments, expiry)
+
+
+def call_from_request(body):
+    """The web API entry. approved=true only counts when it carries the one-time token the earlier pending_approval preview handed out
+    for these exact arguments, so one blind request can no longer approve and run a plugin."""
+    name, arguments = body.get('name', ''), body.get('arguments', {})
+    key = str(name) + json.dumps(arguments, sort_keys=True, default=str)
+    now = time.time()
+    for token in [t for t, (_, expiry) in _ISSUED.items() if expiry < now]: _ISSUED.pop(token, None)
+    approved = False
+    if body.get('approved') is True:
+        entry = _ISSUED.pop(str(body.get('approval_token', '')), None)
+        if not entry or entry[0] != key:
+            raise PermissionError('That approval has expired or does not match. Run the plugin again and approve the new preview.')
+        approved = True
+    result = call(name, arguments, approved=approved, dry_run=body.get('dry_run') is True)
+    if isinstance(result, dict) and result.get('status') == 'pending_approval':
+        token = secrets.token_urlsafe(16); _ISSUED[token] = (key, now + 300); result['approval_token'] = token
+    return result
 
 def discover():
     found = []
@@ -51,12 +110,15 @@ def call(name, arguments, approved=False, dry_run=False):
         return {"status": "dry_run", "preview": {"plugin": name, "arguments": arguments}}
     module_path = Path(meta['_manifest']).parent / meta['entrypoint'].split(':')[0]
     if module_path.suffix != '.py': module_path = module_path.with_suffix('.py')
-    spec = importlib.util.spec_from_file_location('sage_user_plugin_' + name, module_path)
-    if not spec or not spec.loader: raise ValueError('Plugin entrypoint cannot be loaded')
-    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    func = getattr(module, meta['entrypoint'].split(':')[1])
     try:
-        result = func(arguments, {"workspace": str(config.WORKSPACE)})
+        if name in SHIPPED:
+            spec = importlib.util.spec_from_file_location('sage_user_plugin_' + name, module_path)
+            if not spec or not spec.loader: raise ValueError('Plugin entrypoint cannot be loaded')
+            module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+            func = getattr(module, meta['entrypoint'].split(':')[1])
+            result = func(arguments, {"workspace": str(config.WORKSPACE)})
+        else:
+            result = _run_isolated(module_path, meta['entrypoint'].split(':')[1], arguments)
     except Exception as exc:
         db.log_action(name, arguments, 'failed', str(exc))
         raise
