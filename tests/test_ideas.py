@@ -92,5 +92,70 @@ class IdeaStore(Base):
         self.assertEqual(taste['liked'][0], 'liked 11')
 
 
+GOOD = ('{"small": {"name": "unit_convert", "purpose": "Convert mm to inches and back", "why": "You asked twice", "topic": "units"},'
+        ' "big": [{"title": "Voice CAD edits", "why": "hands free", "topic": "cad"}, {"title": "Parts scanner", "why": "faster stock", "topic": "scan"},'
+        ' {"title": "Wall display", "why": "glanceable", "topic": "wall"}, {"title": "Fourth idea", "why": "too many", "topic": "extra"}]}')
+
+
+class DailyJob(Base):
+    def setUp(self):
+        super().setUp()
+        self.sent = []
+        for target, value in (('can_notify_ideas', lambda: True), ('notify_ideas', lambda text, buttons: self.sent.append((text, buttons)) or True)):
+            p = patch.object(telegram, target, value, create=True)
+            p.start()
+            self.addCleanup(p.stop)
+        db.execute("INSERT INTO messages(role,content,created_at) VALUES('user','can you convert 25 mm to inches',?)", (db.now(),))
+
+    def run_with(self, reply):
+        with patch.object(ideas.llm, 'chat', return_value=reply):
+            return ideas.run_daily()
+
+    def test_valid_reply_stores_and_sends_one_plugin_and_big_list(self):
+        self.assertEqual(self.run_with(GOOD), 2)
+        kinds = [r['kind'] for r in db.rows('SELECT kind FROM ideas ORDER BY id')]
+        self.assertEqual(kinds, ['plugin', 'big', 'big', 'big'])
+        self.assertEqual(len(self.sent), 2)
+        self.assertEqual(len(self.sent[1][1]), 3)
+
+    def test_fenced_json_is_parsed(self):
+        self.assertEqual(ideas.parse('```json\n' + GOOD + '\n```')['small']['name'], 'unit_convert')
+
+    def test_prose_reply_stores_nothing(self):
+        self.assertEqual(self.run_with('Sorry, I have no ideas today.'), 0)
+        self.assertEqual(db.rows('SELECT id FROM ideas'), [])
+
+    def test_blocked_topic_dropped(self):
+        seed(topic='units', status='declined', created=3, title='old')
+        self.run_with(GOOD)
+        self.assertEqual([r['kind'] for r in db.rows("SELECT kind FROM ideas WHERE status='pending'")], ['big', 'big', 'big'])
+
+    def test_not_paired_or_quiet_calls_no_model_and_stores_nothing(self):
+        with patch.object(telegram, 'can_notify_ideas', lambda: False), patch.object(ideas.llm, 'chat') as chat:
+            self.assertEqual(ideas.run_daily(), 0)
+        chat.assert_not_called()
+        self.assertEqual(db.rows('SELECT id FROM ideas'), [])
+
+    def test_send_failure_removes_the_stored_ideas(self):
+        with patch.object(telegram, 'notify_ideas', lambda text, buttons: False):
+            self.assertEqual(self.run_with(GOOD), 0)
+        self.assertEqual(db.rows('SELECT id FROM ideas'), [])
+
+    def test_disabled_by_env(self):
+        with patch.object(ideas, 'ENABLED', False), patch.object(ideas.llm, 'chat') as chat:
+            self.assertEqual(ideas.run_daily(), 0)
+        chat.assert_not_called()
+
+    def test_small_plugin_needs_evidence(self):
+        db.execute('DELETE FROM messages')
+        self.run_with(GOOD)
+        self.assertNotIn('plugin', [r['kind'] for r in db.rows('SELECT kind FROM ideas')])
+
+    def test_scheduler_has_daily_ideas_entry(self):
+        from sage import scheduler
+        self.assertIn('ideas', scheduler.ACTIONS)
+        self.assertIn(('Daily ideas', 'daily@17:30', 'ideas', {'catchup_minutes': 120}), scheduler.DEFAULTS)
+
+
 if __name__ == '__main__':
     unittest.main()

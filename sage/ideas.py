@@ -1,13 +1,15 @@
 """Daily ideas: Sage proposes one small plugin and a short list of big ideas through Telegram, learns from your answers,
 and does not repeat itself. Approve on a plugin builds and enables it; approve on a big idea only saves it for you."""
+import json
 import os
 from datetime import datetime, timedelta, timezone
 
-from . import db, recall
+from . import db, llm, recall
 
 ENABLED = os.getenv('SAGE_IDEAS', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 BLOCK_DAYS = {'declined': 30, 'failed': 30, 'ignored': 14}      # how long a topic stays away after that outcome
 OPEN = ('pending', 'approved', 'built')                           # these never repeat
+MAX_BIG = 3
 SIMILAR = 0.6                                                     # share of significant words that makes two titles "the same idea"
 
 
@@ -55,6 +57,86 @@ def is_blocked(title, topic):
         if (topic and topic == row['topic']) or _similar(title, row['title']):
             return True
     return False
+
+
+def gather_evidence():
+    """What Sage can see of gaps: your recent chat messages, saved plugin requests and the tools it already has."""
+    from . import tools
+    since = (_now() - timedelta(days=14)).isoformat(timespec='seconds')
+    return {
+        'messages': [r['content'][:300] for r in db.rows("SELECT content FROM messages WHERE role='user' AND created_at>=? ORDER BY id DESC LIMIT 80", (since,))],
+        'requests': db.rows("SELECT capability,reason FROM plugin_requests WHERE status='proposed' ORDER BY id DESC LIMIT 20"),
+        'tools': sorted({d['function']['name'] for d in tools.definitions()}),
+    }
+
+
+def parse(reply):
+    """The model's reply as {'small': dict | None, 'big': [dict, ...]}. Anything unusable gives the empty result."""
+    empty = {'small': None, 'big': []}
+    text = str(reply or '')
+    start, end = text.find('{'), text.rfind('}')
+    if start < 0 or end <= start:
+        return empty
+    try:
+        data = json.loads(text[start:end + 1])
+    except ValueError:
+        return empty
+    if not isinstance(data, dict):
+        return empty
+    small = data.get('small')
+    keys = ('name', 'purpose', 'why', 'topic')
+    small = {k: str(small[k]).strip() for k in keys} if isinstance(small, dict) and all(str(small.get(k, '')).strip() for k in keys) else None
+    big = [{k: str(b.get(k, '')).strip() for k in ('title', 'why', 'topic')}
+           for b in (data.get('big') if isinstance(data.get('big'), list) else []) if isinstance(b, dict) and str(b.get('title', '')).strip()]
+    return {'small': small, 'big': big[:MAX_BIG]}
+
+
+PROMPT = """You help a maker's home AI assistant (Sage) decide what to add next. Reply with one JSON object and nothing else:
+{"small": {"name": "snake_case_name", "purpose": "what it does", "why": "the evidence", "topic": "one or two word tag"} or null,
+ "big": [{"title": "...", "why": "...", "topic": "tag"}]}
+small: ONE tiny plugin (a single Python file, standard library only, no network, no shell) that fixes something the user asked for and Sage could not do. Use null when the evidence shows no real gap. Never invent a need.
+big: up to 3 larger features or projects the USER would build themselves, based on what they work on and like.
+Lean towards what the user liked. Never propose anything similar to what they disliked, to the existing tools, or to a recent idea."""
+
+
+def run_daily():
+    """The daily job. Returns how many Telegram messages were sent (0 to 2)."""
+    from . import telegram
+    if not ENABLED or not telegram.can_notify_ideas():
+        return 0
+    expire_pending()
+    evidence = gather_evidence()
+    try:
+        reply = llm.chat([{'role': 'system', 'content': PROMPT},
+                          {'role': 'user', 'content': json.dumps({'evidence': evidence, 'taste': taste()}, ensure_ascii=False)}],
+                         max_tokens=1200, background=True, timeout=300)
+    except Exception:
+        return 0
+    found = parse(reply)
+    small = found['small'] if (evidence['messages'] or evidence['requests']) else None
+    if small and is_blocked(small['name'].replace('_', ' '), small['topic']):
+        small = None
+    big = [b for b in found['big'] if not is_blocked(b['title'], b['topic'])]
+    sent = 0
+    if small:
+        idea = add('plugin', small['name'].replace('_', ' '), small['purpose'] + ' | ' + small['why'], small['topic'], small['name'])
+        text = (f"Plugin idea: {small['name']}\n{small['purpose']}\nWhy: {small['why']}\n\n"
+                "Approve and I will build it and switch it on. It will still ask before each run.")
+        sent += _deliver(text, [(idea, '')], [idea])
+    if big:
+        ids = [add('big', b['title'], b['why'], b['topic']) for b in big]
+        lines = [f"{n}. {b['title']}: {b['why']}" for n, b in enumerate(big, 1)]
+        sent += _deliver('Big ideas for you to build:\n' + '\n'.join(lines), [(i, str(n)) for n, i in enumerate(ids, 1)], ids)
+    return sent
+
+
+def _deliver(text, buttons, ids):
+    """Send one message; if it cannot go out, forget those ideas so tomorrow does not think they were seen."""
+    from . import telegram
+    if telegram.notify_ideas(text, buttons):
+        return 1
+    db.execute('DELETE FROM ideas WHERE id IN (%s)' % ','.join('?' for _ in ids), tuple(ids))
+    return 0
 
 
 def taste():

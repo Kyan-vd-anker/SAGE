@@ -190,6 +190,26 @@ def notify_offer(offer_id, text):
     return True
 
 
+def can_notify_ideas():
+    """True when the daily ideas would reach the paired chat right now (paired, token set, not quiet hours)."""
+    return bool(_setting('telegram_chat_id') and config.TELEGRAM_BOT_TOKEN and _enabled('ideas'))
+
+
+def notify_ideas(text, buttons):
+    """Send one ideas message with an Approve and Decline row per (idea_id, label). True when it was sent."""
+    global _last_error
+    chat_id = _setting('telegram_chat_id')
+    if not can_notify_ideas(): return False
+    rows = [[{'text': f'Approve {label}'.strip(), 'callback_data': f'ia:{idea_id}'}, {'text': f'Decline {label}'.strip(), 'callback_data': f'id:{idea_id}'}]
+            for idea_id, label in buttons]
+    try:
+        _send(chat_id, text, {'inline_keyboard': rows})
+        return True
+    except TelegramError as exc:
+        _last_error = str(exc)
+        return False
+
+
 def notify_text(text):
     """Send a plain message (no buttons) to the paired chat. False when Telegram is not set up."""
     chat_id = _setting('telegram_chat_id')

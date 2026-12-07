@@ -254,7 +254,13 @@ def action_prompt(payload):
     return 'Prompt queued'
 
 
+def action_ideas(payload):
+    from . import ideas
+    return f'{ideas.run_daily()} idea message(s) sent'
+
+
 ACTIONS = {
+    'ideas': (action_ideas, 'Send the daily plugin idea and big-idea list to Telegram'),
     'morning_brief': (action_morning_brief, 'Post a brief with your calendar, reminders, Sage\'s overnight work and the plan'),
     'weekly_review': (action_weekly_review, 'Summarise the week and what is stuck'),
     'backup_db': (action_backup_db, 'Save a copy of the Sage database (keeps the last 14)'),
@@ -271,6 +277,7 @@ DEFAULTS = [
     ('Memory upkeep', 'daily@03:30', 'memory_maintenance', {'catchup_minutes': 100000}),
     ('Daily digest', 'daily@23:30', 'daily_digest', {'catchup_minutes': 300}),
     ('Engineering vault index', 'daily@04:00', 'kb_reindex', {'catchup_minutes': 100000}),
+    ('Daily ideas', 'daily@17:30', 'ideas', {'catchup_minutes': 120}),
 ]
 
 
