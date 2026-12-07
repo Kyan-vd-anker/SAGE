@@ -27,6 +27,16 @@ class OpenScadTests(unittest.TestCase):
         self.assertNotIn('9:', context)
         self.assertEqual(openscad._error_context(source, 'no line here'), '')
 
+    def test_each_version_saves_scad_and_stl_side_by_side(self):
+        meshes = config.DATA / 'engineering' / 'openscad' / 'meshes'
+        meshes.mkdir(parents=True)
+        (meshes / 'preview.stl').write_bytes(b'solid x')
+        with patch('sage.openscad._render', return_value=('preview.stl', '')):
+            design = openscad.create_design('Wall Mount!', prompt='mount', source=self.source)['design']
+        folder = config.DATA / 'engineering' / 'openscad' / 'files' / f"{design['id']}-wall-mount"
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ['v1.scad', 'v1.stl'])
+        self.assertEqual((folder / 'v1.scad').read_text(encoding='utf-8'), self.source)
+
     def test_created_and_edited_models_are_immutable_versions(self):
         with patch('sage.openscad._render', return_value=('preview.stl', '')):
             created = openscad.create_design('Mount', prompt='Make a small mount', source=self.source)

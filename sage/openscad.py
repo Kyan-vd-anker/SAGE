@@ -119,7 +119,22 @@ def _save_version(design_id, source, prompt='', notes=''):
         (design_id, version, str(prompt or '')[:4000], source, str(notes or '')[:2000], mesh_name, render_error, db.now()),
     )
     db.execute('UPDATE openscad_designs SET updated_at=? WHERE id=?', (db.now(), design_id))
+    _export_files(design_id, version, source, mesh_name)
     return _version(version_id)
+
+
+def _export_files(design_id, version, source, mesh_name):
+    """Keep plain model.scad and model.stl copies, side by side, under data/engineering/openscad/files/<design>/vN.*."""
+    try:
+        title = db.rows('SELECT title FROM openscad_designs WHERE id=?', (design_id,))[0]['title']
+        folder = config.DATA / 'engineering' / 'openscad' / 'files' / f"{design_id}-{re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')[:40] or 'design'}"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f'v{version}.scad').write_text(source, encoding='utf-8')
+        mesh = config.DATA / 'engineering' / 'openscad' / 'meshes' / mesh_name
+        if mesh_name and mesh.is_file():
+            shutil.copyfile(mesh, folder / f'v{version}.stl')
+    except OSError:
+        pass  # the database copy is the record; a full disk must not fail a design
 
 
 def _version(version_id):
