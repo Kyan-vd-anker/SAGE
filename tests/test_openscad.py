@@ -27,6 +27,18 @@ class OpenScadTests(unittest.TestCase):
         self.assertNotIn('9:', context)
         self.assertEqual(openscad._error_context(source, 'no line here'), '')
 
+    def test_a_syntax_error_is_repaired_with_the_lines_before_it(self):
+        broken = 'polygon([(0, 0), (1, 0)]);\ncube(5);\n'
+        errors = [('', "ERROR: Parser error: syntax error in file m.scad, line 2\nCan't parse"), ('mesh.stl', '')]
+        fixed = {'content': 'polygon(points=[[0, 0], [1, 0], [0, 1]]);'}
+        with patch('sage.openscad._render', return_value=('mesh.stl', '')), patch('sage.openscad.llm.chat_message', return_value=fixed) as model:
+            design_id = openscad.create_design('Fix', prompt='a triangle', source=self.source)['design']['id']
+        with patch('sage.openscad._render', side_effect=errors), patch('sage.openscad.llm.chat_message', return_value=fixed) as model:
+            version = openscad._render_generated(design_id, 'a triangle', broken)
+        self.assertEqual(version['render_error'], '')
+        self.assertIn('polygon(points=[[0, 0]', version['source'])
+        self.assertIn('1: polygon([(0, 0)', model.call_args.args[0][1]['content'])      # the lines before the reported one were shown to the model
+
     def test_each_version_saves_scad_and_stl_side_by_side(self):
         meshes = config.DATA / 'engineering' / 'openscad' / 'meshes'
         meshes.mkdir(parents=True)
@@ -47,7 +59,7 @@ class OpenScadTests(unittest.TestCase):
         self.assertEqual([item['version'] for item in openscad._design(created['design']['id'])['versions']], [2, 1])
 
     def test_ai_revision_uses_saved_source_and_creates_a_new_version(self):
-        with patch('sage.openscad._render', return_value=('', 'OpenSCAD missing')) as render, \
+        with patch('sage.openscad._render', return_value=('', 'OpenSCAD was not found.')) as render, \
                 patch('sage.openscad.llm.chat_message', return_value={'content': '```scad\ncube([24, 10, 4]);\n```'}) as model:
             created = openscad.create_design('Mount', prompt='Make a mount', source=self.source)
             result = openscad.revise_design(created['design']['id'], 'Make it wider')

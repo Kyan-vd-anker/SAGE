@@ -22,6 +22,11 @@ _SYNTAX_RULES = (
     'OpenSCAD is declarative, not C or Python: no return, no while loops, no parameter/var/let/int/float keywords, no assignments that change a variable after it is set, no classes. '
     'Modules draw geometry and cannot return values; only a function (function f(x) = expr;, using ternaries, not if statements) returns. Every statement ends with a semicolon. '
     'If the request is an analysis or calculation rather than a shape, still output a simple physical model of the object and put numbers in top-level variables and echo(). '
+    'Vectors and points are always square-bracketed lists, never parentheses or tuples: [x, y, z] and polygon(points=[[0,0],[10,0],[10,5]]). '
+    'polygon is its own statement (a child of linear_extrude, never an argument): linear_extrude(height=h) polygon(points=[[0,0],[10,0],[5,8]]); there is no close keyword. '
+    'cube([x,y,z]) takes one vector; cylinder takes only h, r, r1, r2, d, d1, d2, center and $fn (no angle); only rotate_extrude has angle. '
+    'Name your own variables in plain lowercase (arm_reach), never with a $ prefix: $ is for OpenSCAD special variables like $fn. Loops are for (i = [0:2]) or for (i = [-1, 1]). '
+    'Position parts with translate([x,y,z]) and rotate([x,y,z]) wrapped around the part, and avoid placing every instance at the same coordinates so parts do not overlap. '
 )
 _GENERATION_SYSTEM = (
     'You are a mechanical CAD modeler writing valid parametric OpenSCAD. Return only one complete OpenSCAD program, with no prose or Markdown. '
@@ -237,14 +242,14 @@ def _error_context(source, error):
     if not match:
         return ''
     lines, n = source.splitlines(), int(match.group(1))
-    return '\n'.join(f'{i}: {lines[i - 1]}' for i in range(max(1, n - 3), min(len(lines), n + 2) + 1))
+    return '\n'.join(f'{i}: {lines[i - 1]}' for i in range(max(1, n - 12), min(len(lines), n + 3) + 1))      # a parse error is often reported after the real mistake, so show more lines before it
 
 
 def _render_generated(design_id, prompt, source):
-    """Keep immutable design versions and make up to two compile-error repair attempts."""
-    for attempt in range(3):
+    """Keep immutable design versions and make up to four compile-error repair attempts."""
+    for attempt in range(5):
         version = _save_version(design_id, source, prompt, 'Automatic renderer repair' if attempt else '')
-        if (not version.get('render_error') or attempt == 2
+        if (not version.get('render_error') or attempt == 4
                 or 'openscad was not found' in str(version.get('render_error')).lower()):
             return version
         feedback = ('Original request:\n' + str(prompt)[:1500] +
