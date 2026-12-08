@@ -1,5 +1,42 @@
 # Sage
 
+**A local-first home-lab assistant that plans your projects, does the work, and draws the schematics and 3D models. Everything runs on your own machine.**
+
+Sage runs on your own hardware (a Linux box or a Windows PC), talks to a local model through [Ollama](https://ollama.com) or llama.cpp, and keeps everything in one SQLite file. No cloud account, no JavaScript build step, no Python packages needed for the core. The dashboard is plain HTML, CSS and JS.
+
+## What it does
+
+- **Plans and does project work on its own.** Give it a goal and it breaks it into tasks, works through them when it is idle, checks each result against acceptance criteria, and shows progress on a [Kaneo](https://kaneo.app) board. Mark a project **autonomous** and it never hands you a task or asks you a question: it records its assumptions, redoes failed work and keeps going. Deadlines come from the due dates you set in Kaneo, and Sage warns when a project is at risk.
+- **Draws electronics schematics.** Describe a circuit and get a clean SVG with right-angle wires that route around the parts ([Schemdraw](https://schemdraw.readthedocs.io)).
+- **Builds 3D models.** Describe a part and it writes parametric OpenSCAD, renders it, looks at the result and fixes compile errors on its own.
+- **Listens and talks.** Voice from your phone or a small ESP32 wearable, a wake word, and replies spoken by room.
+- **Records meetings and lectures.** Send audio from your iPhone, get a transcript, minutes with action items, or a lecture outline, all processed locally.
+- **Knows your workshop.** Bench notes, a parts inventory ("how many 10k resistors do I have?"), a printer connection (OctoPrint and Klipper), a webcam that notices what you are doing, and a daily brief on Telegram.
+- **Stays yours.** Plugins run only after you approve them, and your data stays in the folder you run it from.
+
+## Quick start
+
+```bash
+git clone https://github.com/Kyan-vd-anker/SAGE.git
+cd SAGE
+ollama pull qwen2.5-coder:7b   # and the chat model named in the README below
+python -m sage                 # then open http://127.0.0.1:8000
+```
+
+Details for Windows, Kali and Debian (systemd service that starts at boot), the model lanes and every optional feature are below. Sage is built for a home lab: it is a personal project that has grown a lot, so expect rough edges, and open an issue if something does not work.
+
+## Status
+
+Active, one maintainer, tested mostly on Windows and Kali Linux. See the [changelog](CHANGELOG.md) for what changed recently. Contributions and bug reports are welcome. Please do not send real credentials or personal data in issues.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+## About
+
 Sage is a local-first personal assistant built around the Ollama installation on this machine. It uses `deepseek-r1:7b` for ordinary chat and `qwen2.5-coder:7b` for coding requests by default, stores state in SQLite, and serves a small browser dashboard without requiring a JavaScript build step or Python packages.
 
 ## Run it

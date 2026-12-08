@@ -46,3 +46,6 @@ firmware/esp32-wearable/build/
 .claude
 .agents
 graphify-out
+
+# Firmware build output (large, and compiled firmware can embed Wi-Fi and setup passwords).
+firmware/*/build/
