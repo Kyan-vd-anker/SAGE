@@ -26,4 +26,9 @@ sudo apt-get install -y \
   xdotool \
   scrot \
   ffmpeg \
-  espeak-ng
+  espeak-ng \
+  nodejs \
+  npm
+
+# claykit is Sage's 3D modeller (needs Node 20 or newer); Sage also falls back to npx claykit
+if command -v npm >/dev/null 2>&1; then sudo npm install -g claykit || echo "claykit install failed; run: sudo npm install -g claykit" >&2; fi

@@ -55,7 +55,7 @@ COUNCIL_MAX_PASSES = max(1, min(5, int(os.getenv("SAGE_COUNCIL_MAX_PASSES", "3")
 COUNCIL_MAX_MINUTES = max(5, int(os.getenv("SAGE_COUNCIL_MAX_MINUTES", "60")))      # time spent inside seats before it stops with its best answer
 COUNCIL_SEAT_TOKENS = max(150, int(os.getenv("SAGE_COUNCIL_SEAT_TOKENS", "500")))   # reply budget of one seat (the Judge gets more)
 COUNCIL_LANES = os.getenv("SAGE_COUNCIL_LANES", "")                                  # per-seat model lane overrides, e.g. "solver_b=fast,chair=deep"
-OPENSCAD_PATH = os.getenv("SAGE_OPENSCAD_PATH", "openscad")
+CLAYKIT_PATH = os.getenv("SAGE_CLAYKIT_PATH", "claykit")      # the 3D modeller; if not found, Sage tries npx claykit
 EMBED_MODEL = os.getenv("SAGE_EMBED_MODEL", "nomic-embed-text")
 HOST = os.getenv("SAGE_HOST", "127.0.0.1")
 PORT = int(os.getenv("SAGE_PORT", "8000"))

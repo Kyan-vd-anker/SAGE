@@ -285,7 +285,7 @@ def _dismiss_route(body):
 
 def register(api):
     api.tool('show_on_screen',
-             'Put something on the user\'s laptop monitor, fullscreen: a map (place or lat/lon), a 3D model (OpenSCAD design_id), a schematic (design_id), '
+             'Put something on the user\'s laptop monitor, fullscreen: a map (place or lat/lon), a 3D model (3D modeller design_id), a schematic (design_id), '
              'a prototype (design_id), web search results (items with title/url/snippet), an image file in the workspace, or short text. Use it when '
              'seeing it genuinely helps (results the user is waiting for, a sketch, a map, the prototype just made) or when asked; never for small talk.',
              {"type": "object", "properties": {

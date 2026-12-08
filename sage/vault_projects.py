@@ -216,7 +216,7 @@ def _archive_design_history(vault, project_id, copied, unchanged):
                 (f'v{version["version"]}-firmware.txt', version['firmware'].encode('utf-8')),
                 (f'v{version["version"]}-schematic-spec.json', version['schematic_json'].encode('utf-8')),
                 (f'v{version["version"]}-schematic.svg', (version.get('schematic_svg') or '').encode('utf-8')),
-                (f'v{version["version"]}-model.scad', version['openscad_source'].encode('utf-8')),
+                (f'v{version["version"]}-model.clay', version['openscad_source'].encode('utf-8')),
             ]
             for name, content in artifacts:
                 if content.strip():
@@ -251,8 +251,8 @@ def _archive_design_history(vault, project_id, copied, unchanged):
         for version in versions:
             links = []
             path = _archive_bytes(vault, f'{_folder(project)}/{subdir}',
-                                  f'v{version["version"]}.scad', version['source'].encode('utf-8'), copied, unchanged)
-            if path: links.append((f'v{version["version"]}.scad', path))
+                                  f'v{version["version"]}.clay', version['source'].encode('utf-8'), copied, unchanged)
+            if path: links.append((f'v{version["version"]}.clay', path))
             if version.get('mesh_name'):
                 mesh = (mesh_root / Path(version['mesh_name']).name).resolve()
                 result = _archive_source(vault, _folder(project), subdir,
@@ -327,10 +327,10 @@ def archive_project(project_id):
         if artifact.exists():
             slug = re.sub(r'[^A-Za-z0-9]+', '-', task['title']).strip('-')[:70] or f'Task-{task["id"]}'
             save('Deliverables', f'Task {task["id"]} - {slug}.md', artifact)
-        model = workspace / 'projects' / str(project_id) / 'tasks' / f'task_{task["id"]}_model.scad'
+        model = workspace / 'projects' / str(project_id) / 'tasks' / f'task_{task["id"]}_model.clay'
         if model.exists():
             slug = re.sub(r'[^A-Za-z0-9]+', '-', task['title']).strip('-')[:70] or f'Task-{task["id"]}'
-            save('Code', f'Task {task["id"]} - {slug}.scad', model)
+            save('Code', f'Task {task["id"]} - {slug}.clay', model)
 
     code_root = (workspace / 'engineering' / 'code').resolve()
     for code in db.rows('SELECT id,name,directory FROM code_projects WHERE project_id=? ORDER BY id', (int(project_id),)):

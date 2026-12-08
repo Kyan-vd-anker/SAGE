@@ -102,7 +102,7 @@
     for(const match of matches){all.push(Number(match[1]),Number(match[2]),Number(match[3]));if(all.length>3_000_000)throw Error('STL preview contains too many vertices.')}
     const bounds=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
     for(let i=0;i<all.length;i+=3){for(let axis=0;axis<3;axis++){bounds[axis]=Math.min(bounds[axis],all[i+axis]);bounds[axis+3]=Math.max(bounds[axis+3],all[i+axis]);}}
-    if(!all.length)throw Error('OpenSCAD returned an unreadable STL preview.');
+    if(!all.length)throw Error('The modeller returned an unreadable STL preview.');
     const skip=Math.max(1,Math.ceil(all.length/3/40000)),vertices=[];
     for(let face=0;face<all.length/9;face+=skip)vertices.push(...all.slice(face*9,face*9+9));
     state.triangles=normalize(vertices,bounds);draw();
@@ -246,7 +246,7 @@
   $('openscadDownload').onclick=()=>{
     if(!state.version)return;
     const url=URL.createObjectURL(new Blob([$('openscadSource').value],{type:'text/plain;charset=utf-8'})),link=document.createElement('a');
-    link.href=url;link.download=`${state.design.title.replace(/[^\w.-]+/g,'_')}_v${state.version.version}.scad`;link.click();URL.revokeObjectURL(url);
+    link.href=url;link.download=`${state.design.title.replace(/[^\w.-]+/g,'_')}_v${state.version.version}.clay`;link.click();URL.revokeObjectURL(url);
   };
   $('openscadFit').onclick=()=>{state.yaw=.75;state.pitch=-.5;state.zoom=1;draw();};
   canvas.onpointerdown=event=>{state.drag=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);};
@@ -257,11 +257,11 @@
 
   async function openScadFromChat(source) {
     try {
-      const result=await call('/api/openscad/designs',{title:'Chat model',prompt:'OpenSCAD source created from a Chat response.',source,project_id:$('chatProject')?.value||null});
+      const result=await call('/api/openscad/designs',{title:'Chat model',prompt:'claykit source created from a Chat response.',source,project_id:$('chatProject')?.value||null});
       document.querySelector('#nav button[data-page="openscad"]')?.click();
       await loadOpenScad(result.design.id);
       if(result.version.render_error)setStatus(`Saved as version 1; preview unavailable: ${result.version.render_error}`,true);
-      else setStatus('OpenSCAD source from Chat saved and rendered as version 1.');
+      else setStatus('Model source from Chat saved and rendered as version 1.');
     } catch(error) { if(typeof toast==='function')toast(`Could not open model: ${error.message}`); }
   }
   window.loadOpenScad=loadOpenScad;
@@ -278,7 +278,7 @@
   function addScadButtons() {
     chatLog.querySelectorAll('.codeCard').forEach(card=>{
       const language=card.querySelector('.codeLanguage')?.textContent.trim().toLowerCase();
-      if((language==='scad'||language==='openscad')&&!card.querySelector('.openScadCode')){
+      if((language==='clay'||language==='claykit'||language==='scad'||language==='openscad')&&!card.querySelector('.openScadCode')){
         const button=document.createElement('button');button.type='button';button.className='softBtn openScadCode';button.textContent='Open in 3D modeller';
         card.querySelector('.codeButtons')?.append(button);
       }

@@ -655,7 +655,7 @@ def _tidy_kind(kind, title, description):
     if kind not in KINDS:
         kind = 'doc'
     text = f'{title} {description}'
-    if kind not in ('code', 'design') and re.search(r'(?i)\b(openscad|3d model|cad model|parametric model|model geometry)\b', text):
+    if kind not in ('code', 'design') and re.search(r'(?i)\b(openscad|claykit|3d model|cad model|parametric model|model geometry)\b', text):
         kind = 'design'
     elif kind == 'doc' and re.search(r'(?i)\b(write|create|build|implement|develop|make)\b.{0,50}\b(code|software|script|program|firmware|parser|application|tool)\b', text):
         kind = 'code'
@@ -674,7 +674,7 @@ def plan_prompt(goal, project=None):
     from . import memory
     notes = '; '.join(m['content'] for m in memory.relevant(goal, limit=5, track=False))
     return (f"Goal: {goal}\n{existing}\nWhat Sage knows about the user: {notes or 'nothing relevant'}\n\n"
-            f"Rules: create 3-7 tasks for a typical project, never more than {MAX_PLAN_TASKS}. Each task must be a meaningful deliverable or decision, not a micro-step or checklist item. Combine small related steps. Plan only the next useful stage of work; do not invent speculative follow-up work. State one concrete project outcome and how it will be considered finished. If the goal is too vague to choose that outcome, return one or two concise questions and no tasks. For research projects, use at most two substantial evidence-gathering tasks and one synthesis task. For actual CAD/OpenSCAD geometry, use kind design; for software, use code. Tasks Sage can do on a computer (writing, research, code, CAD models, calculations, design notes) "
+            f"Rules: create 3-7 tasks for a typical project, never more than {MAX_PLAN_TASKS}. Each task must be a meaningful deliverable or decision, not a micro-step or checklist item. Combine small related steps. Plan only the next useful stage of work; do not invent speculative follow-up work. State one concrete project outcome and how it will be considered finished. If the goal is too vague to choose that outcome, return one or two concise questions and no tasks. For research projects, use at most two substantial evidence-gathering tasks and one synthesis task. For actual CAD/3D-model (claykit) geometry, use kind design; for software, use code. Tasks Sage can do on a computer (writing, research, code, CAD models, calculations, design notes) "
             "get assignee sage; physical or personal actions get assignee user and kind physical. Estimate realistic time; prioritize deadline risk, project importance, and work that unblocks other tasks. Use high priority only for urgent or critical work, and give each task one acceptance sentence. Use dependencies only when needed.\n"
             f"Schema:\n{PLAN_SCHEMA}")
 
@@ -1038,15 +1038,15 @@ def run_task(job):
         result = openscad.create_design(title=task['title'], project_id=project['id'], prompt=model_prompt)
         version = result['version']
         if version.get('render_error'):
-            _finish(job, task, project, 'blocked', 'Sage drafted the OpenSCAD model, but it did not pass rendering.',
+            _finish(job, task, project, 'blocked', 'Sage drafted the 3D model, but it did not pass rendering.',
                     '## Render error\n\n' + version['render_error'] + '\n\nThe draft is saved in Sage 3D Models for revision.',
-                    reason='OpenSCAD model needs a render repair', extra={'design_id': result['design']['id'], 'version_id': version['id']})
+                    reason='3D model needs a repair', extra={'design_id': result['design']['id'], 'version_id': version['id']})
             return
         directory = (config.WORKSPACE / 'projects' / str(project['id']) / 'tasks').resolve()
         root = (config.WORKSPACE / 'projects').resolve()
         directory.relative_to(root)
         directory.mkdir(parents=True, exist_ok=True)
-        model_file = (directory / f"task_{task['id']}_model.scad").resolve()
+        model_file = (directory / f"task_{task['id']}_model.clay").resolve()
         model_file.relative_to(root)
         model_file.write_text(version['source'], encoding='utf-8')
         dims = version.get('dimensions_mm') or 'available in the 3D model preview'
@@ -1059,8 +1059,8 @@ def run_task(job):
             pass
         deliverable = (f"Model: Sage 3D Models design #{result['design']['id']}, version {version['version']}\n"
                        f"Source file: {model_file}\nPreview dimensions (mm): {dims}\n\n"
-                       'The generated geometry was rendered by OpenSCAD. Review the model visually and confirm fit-critical dimensions before fabrication.')
-        _finish(job, task, project, 'complete', f"Created and rendered an OpenSCAD model for '{task['title']}'.", deliverable,
+                       'The generated geometry was built and checked by claykit. Review the model visually and confirm fit-critical dimensions before fabrication.')
+        _finish(job, task, project, 'complete', f"Created and rendered a 3D model for '{task['title']}'.", deliverable,
                 extra={'design_id': result['design']['id'], 'version_id': version['id'], 'model_file': str(model_file)})
         return
     no_external_research = re.search(r'(?i)\b(no web|no internet|offline only|local sources only|do not browse|don.t use external sources)\b', str(project.get('autonomy_rules') or ''))

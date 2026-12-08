@@ -830,10 +830,10 @@ def respond(user_text,project_id=None,emit=None,cancel=None,computer_task_id=Non
         extras = [] if (smalltalk or voice_path or not config.SEMANTIC_MEMORY_ENABLED) else [line for line in (userprofile._projects_line(), userprofile._focus_line()) if line]
         system_text = SYSTEM + ('\n\n' + core_text if core_text else '') + llm.CACHE_BREAK + ('\n\n' + '\n\n'.join(extras + context_sections) if (extras or context_sections) else '')
     messages = [{"role":"system", "content": system_text}] + transcript
-    if re.search(r'(?i)\b(?:openscad|open\s?scad|3d\s+model|3d\s+print)\b', user_text) and re.search(r'(?i)\b(?:create|make|build|generate|design|model|revise|change|update)\b', user_text):
+    if re.search(r'(?i)\b(?:openscad|open\s?scad|claykit|3d\s+model|3d\s+print)\b', user_text) and re.search(r'(?i)\b(?:create|make|build|generate|design|model|revise|change|update)\b', user_text):
         messages[0]['content'] += (
-            '\nFor a request to create or revise an OpenSCAD model, provide a complete valid model in one '
-            '```scad``` code block. Use millimetres, expose important dimensions as parameters, and state briefly '
+            '\nFor a request to create or revise a 3D model, provide a complete valid model in one '
+            '```clay``` code block in the claykit language (a line per statement: let, part name = box(...) - cyl(...), assert). Use millimetres, put important dimensions in lets, and state briefly '
             'that the draft needs dimensional and printability review. Do not claim it was rendered or verified.'
         )
     if kb_items:messages[0]['content']+=knowledge.RULES
