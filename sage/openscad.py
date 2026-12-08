@@ -30,7 +30,9 @@ _SPEC_FALLBACK = (
 )
 _RULES = (
     'You write claykit scripts, a small line-based 3D language. It is not OpenSCAD, Python or JavaScript: no semicolons, no braces, no loops with bodies, no import(). '
-    'Every solid you want in the output is a line "part name = expression". A lone shape on a line is an error; chain methods or reassign. '
+    'The first line is exactly "units mm" (never "5mm"). Every solid you want in the output is a line "part name = expression"; a script with no part fails. A lone shape on a line is an error; chain methods or reassign. '
+    'Solids combine only with operators: a + b (union), a - b (difference), a & b (intersection). There is no .union(), .difference() or .translate(); use .move(x, y, z). '
+    'Define each name once with let or part; to change it later write "name = ..." without let (a second let is an error). Use a name only after it is defined. '
     'Put every important dimension in a "let" at the top, in millimetres, and build the shape from those names. '
     'Add assert lines that check your own work: assert name.closed, and assert on name.size.x / .y / .z for the requested overall dimensions, '
     'and on clearances between parts. The tool runs them and reports any that fail, so write asserts you believe are true of the requested object. '
@@ -269,6 +271,43 @@ def _images_context(images, prompt):
 
 
 
+_OPERATORS = {'union': '+', 'add': '+', 'difference': '-', 'subtract': '-', 'cut': '-', 'intersection': '&', 'intersect': '&'}
+
+
+def _fix_common_mistakes(source):
+    """Repair what local models keep getting wrong in claykit, so a compile error does not depend on the model fixing itself:
+    a bare "5mm" or "mm" line becomes "units mm"; a second `let name = ...` becomes `name = ...`; a.union(b) / .difference(b) / .intersection(b)
+    become (a + b) / (a - b) / (a & b); .translate( becomes .move(; and a script with no part gets `part result = <the last name assigned>`."""
+    lines, seen, last, has_part = [], set(), None, False
+    for number, line in enumerate(source.splitlines()):
+        code = line.split('#', 1)[0]
+        if re.fullmatch(r'\s*\d*\s*(mm|cm|m|in)\s*', code):
+            if not any(item.strip() and not item.strip().startswith('#') for item in lines):
+                lines.append('units ' + re.search(r'(mm|cm|m|in)', code).group(1))
+            continue
+        for _ in range(3):      # chained calls: a.union(b).union(c)
+            line = re.sub(r'\b([A-Za-z_]\w*)\.(union|add|difference|subtract|cut|intersection|intersect)\(([^()]*(?:\([^()]*\)[^()]*)*)\)',
+                          lambda m: f'({m.group(1)} {_OPERATORS[m.group(2)]} {m.group(3)})', line)
+        line = line.replace('.translate(', '.move(')
+        match = re.match(r'(\s*)(let|part|fn)\s+([A-Za-z_]\w*)', line)
+        if match:
+            keyword, name = match.group(2), match.group(3)
+            has_part = has_part or keyword == 'part'
+            if keyword == 'let' and name in seen:
+                line = line.replace('let ', '', 1)
+            if keyword != 'fn':
+                seen.add(name)
+                last = name
+        else:
+            assigned = re.match(r'\s*([A-Za-z_]\w*)\s*=[^=]', line)
+            if assigned and assigned.group(1) in seen:
+                last = assigned.group(1)
+        lines.append(line)
+    if not has_part and last:
+        lines.append(f'part result = {last}')
+    return '\n'.join(lines)
+
+
 def _generated_source(prompt, previous='', images=None):
     prompt = str(prompt or '').strip()
     if not prompt or len(prompt) > 4000:
@@ -289,7 +328,7 @@ def _generated_source(prompt, previous='', images=None):
     source = fenced[0] if fenced else content
     source = re.sub(r'^```[\w+-]*[ \t]*\r?\n?', '', source)
     source = re.sub(r'\r?\n?```$', '', source).strip()
-    return _validate_source(source)
+    return _validate_source(_fix_common_mistakes(source))
 
 
 def _error_context(source, error):
