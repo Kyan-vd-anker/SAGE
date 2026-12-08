@@ -1,4 +1,5 @@
 """Versioned circuit schematics generated as safe, declarative Schemdraw diagrams."""
+import sys
 import json
 import math
 import re
@@ -265,7 +266,7 @@ def _render_svg(spec):
         import schemdraw
         import schemdraw.elements as elements
     except ImportError as exc:
-        raise RuntimeError('Schemdraw is not installed. Install it with: python -m pip install -r requirements-schemdraw.txt') from exc
+        raise RuntimeError(f'Schemdraw could not be loaded by {sys.executable}: {type(exc).__name__}: {exc}. If it is not installed, run: {sys.executable} -m pip install -r requirements-schemdraw.txt') from exc
 
     diagram = schemdraw.Drawing(show=False)
     placed = {}
