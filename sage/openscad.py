@@ -213,6 +213,100 @@ def _images_context(images, prompt):
     return '\n\n'.join(descriptions)
 
 
+def _code_mask(source):
+    """True for every character that is real code, False inside // and /* */ comments and "strings"."""
+    mask, i, n = [True] * len(source), 0, len(source)
+    while i < n:
+        two = source[i:i + 2]
+        if two == '//':
+            j = source.find('\n', i)
+            j = n if j < 0 else j
+        elif two == '/*':
+            j = source.find('*/', i + 2)
+            j = n if j < 0 else j + 2
+        elif source[i] == '"':
+            j = i + 1
+            while j < n and source[j] != '"':
+                j += 2 if source[j] == '\\' else 1
+            j = min(n, j + 1)
+        else:
+            i += 1
+            continue
+        for k in range(i, j):
+            mask[k] = False
+        i = j
+    return mask
+
+
+def _call_args(source, mask, open_at):
+    """((start, end) span of each argument, index of the closing parenthesis) for the call whose ( is at open_at, or None."""
+    depth, spans, start = 0, [], open_at + 1
+    for i in range(open_at, len(source)):
+        if not mask[i]:
+            continue
+        c = source[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0:
+                if source[start:i].strip():
+                    spans.append((start, i))
+                return spans, i
+        elif c == ',' and depth == 1:
+            spans.append((start, i))
+            start = i + 1
+    return None
+
+
+_SHAPES = ('polygon', 'square', 'circle')
+
+
+def _fix_common_mistakes(source):
+    """Repair the Python-isms local models keep writing, so a compile error does not depend on the model fixing itself:
+    (x, y) points become [x, y], a polygon() passed as an argument of linear_extrude becomes its child, cube(a, b, c) becomes cube([a, b, c])."""
+    mask = _code_mask(source)
+    chars, stack = list(source), []      # stack entries: [index, has a comma at its own level, opening character]
+    for i, c in enumerate(source):
+        if not mask[i]:
+            continue
+        if c in '([{':
+            stack.append([i, False, c])
+        elif c == ',' and stack:
+            stack[-1][1] = True
+        elif c in ')]}' and stack:
+            start, comma, opener = stack.pop()
+            before = source[:start].rstrip()
+            # a comma-separated group in a value position is a tuple; after a name it is a call's argument list
+            if opener == '(' and comma and before and before[-1] in '[,(=' and not re.search(r'[\w$]\s*\($', source[:start + 1].rstrip()):
+                chars[start], chars[i] = '[', ']'
+    source = ''.join(chars)
+    for name in ('linear_extrude', 'rotate_extrude'):
+        while True:
+            mask, hit = _code_mask(source), None
+            for m in re.finditer(name + r'\s*\(', source):
+                found = _call_args(source, mask, m.end() - 1) if mask[m.start()] else None
+                if found and any(source[a:b].strip().startswith(_SHAPES) for a, b in found[0]):
+                    hit = (m, found)
+                    break
+            if not hit:
+                break
+            m, (spans, close) = hit
+            texts = [source[a:b].strip() for a, b in spans]
+            child = next(t for t in texts if t.startswith(_SHAPES))
+            rest = [t for t in texts if not t.startswith(_SHAPES)]
+            if rest and name == 'linear_extrude' and '=' not in rest[0]:
+                rest[0] = 'height=' + rest[0]
+            source = source[:m.start()] + f"{name}({', '.join(rest)}) {child}" + source[close + 1:]
+    mask = _code_mask(source)
+    for m in reversed([m for m in re.finditer(r'\bcube\s*\(', source) if mask[m.start()]]):
+        found = _call_args(source, mask, m.end() - 1)
+        if found and len(found[0]) == 3 and all('=' not in source[a:b] and not source[a:b].strip().startswith('[') for a, b in found[0]):
+            parts = [source[a:b].strip() for a, b in found[0]]
+            source = source[:m.start()] + f"cube([{', '.join(parts)}])" + source[found[1] + 1:]
+    return source
+
+
 def _generated_source(prompt, previous='', images=None):
     prompt = str(prompt or '').strip()
     if not prompt or len(prompt) > 4000:
@@ -233,7 +327,7 @@ def _generated_source(prompt, previous='', images=None):
     source = fenced[0] if fenced else content
     source = re.sub(r'^```(?:openscad|scad)?[ \t]*\r?\n?', '', source)
     source = re.sub(r'\r?\n?```$', '', source).strip()
-    return _validate_source(source)
+    return _validate_source(_fix_common_mistakes(source))
 
 
 def _error_context(source, error):

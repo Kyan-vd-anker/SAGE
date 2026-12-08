@@ -4,6 +4,7 @@ All notable changes to SAGE are documented here. Version numbers follow `MAJOR.M
 
 ## Unreleased
 
+- OpenSCAD models: before a generated model is compiled, Sage now repairs the mistakes local models keep making: `(x, y)` points become `[x, y]`, a `polygon()` passed as an argument of `linear_extrude` becomes its child, and `cube(a, b, c)` becomes `cube([a, b, c])`. Comments, strings and valid code are left alone.
 - OpenSCAD models: the model is now told the syntax it kept getting wrong (square-bracket vectors instead of tuples, polygon as its own statement, no made-up cylinder arguments, no `$` in your own variable names), the repair prompt shows 12 lines before the line OpenSCAD complained about, and a model that fails to compile gets four repair attempts instead of two.
 - Schematics: wires are now routed with right-angle turns instead of straight diagonal lines, keep clear of components they do not connect to, prefer long straight runs, and avoid lying on top of each other. Parts the model placed on top of each other are moved apart before wiring, IC pins get more spacing so labels no longer overlap, and the model's own routing points are ignored because they often sat inside components.
 - Project papers no longer overflow the model's context window: the evidence is fitted to the window (job results that repeat the task files are dropped, long files are shortened evenly) instead of cut off at a fixed 90,000 characters.
