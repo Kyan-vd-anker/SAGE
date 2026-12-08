@@ -49,3 +49,4 @@ graphify-out
 
 # Firmware build output (large, and compiled firmware can embed Wi-Fi and setup passwords).
 firmware/*/build/
+docs/media/daily/
