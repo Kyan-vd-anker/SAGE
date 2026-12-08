@@ -235,6 +235,21 @@ try {
     }
 
     if (-not $SkipDependencies) {
+        # claykit is the 3D modeller; a missing one only disables 3D models, so it never fails the install
+        try {
+            if (-not (Get-Command claykit -ErrorAction SilentlyContinue)) {
+                if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { Install-WingetPackage 'OpenJS.NodeJS.LTS' }
+                $npm = Find-Executable 'npm' @((Join-Path $env:ProgramFiles 'nodejs
+pm.cmd'))
+                if (-not $npm) { throw 'npm is not available yet.' }
+                & $npm install -g claykit
+                if ($LASTEXITCODE -ne 0) { throw "npm exit code $LASTEXITCODE" }
+            }
+        }
+        catch { Write-Warning "claykit was not installed ($($_.Exception.Message)). 3D models need it: install Node.js 20+, then run: npm install -g claykit" }
+    }
+
+    if (-not $SkipDependencies) {
         & $python -m compileall -q (Join-Path $InstallPath 'sage')
         if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed. The downloaded source remains installed; review the error above.' }
     }

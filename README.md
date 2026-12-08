@@ -24,6 +24,14 @@ Sage runs on your own hardware (a Linux box or a Windows PC), talks to a local m
 
 ## Quick start
 
+**Easy install.** On Kali, Debian or Ubuntu (systemd), one line installs Sage into `~/SAGE`, sets it up and starts it at boot:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Kyan-vd-anker/SAGE/main/install.sh | bash
+```
+
+On Windows 11, download the repository ZIP, unzip it, and double-click `install-sage-windows.bat`. It installs Git, Python, Ollama, Node.js and claykit with winget if they are missing, and downloads the models. Then start Sage with `start-sage.bat` and open http://127.0.0.1:8000. Manual steps:
+
 ```bash
 git clone https://github.com/Kyan-vd-anker/SAGE.git
 cd SAGE
