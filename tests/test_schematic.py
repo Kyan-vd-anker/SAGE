@@ -235,5 +235,16 @@ class WireRouting(unittest.TestCase):
         self.assertGreater(len(schematic._wire_paths(wires[:1], boxes)[0]), 2)      # it had to go around, not straight through
 
 
+class Spread(unittest.TestCase):
+    def test_overlapping_components_are_moved_apart(self):
+        from sage import schematic
+        boxes = {'A': (0, 0, 3, 3), 'B': (1, 1, 4, 4), 'C': (10, 10, 12, 12)}
+        off = schematic._spread(boxes)
+        moved = {n: (b[0] + off[n][0], b[1] + off[n][1], b[2] + off[n][0], b[3] + off[n][1]) for n, b in boxes.items()}
+        a, b = moved['A'], moved['B']
+        self.assertTrue(a[2] + 1 <= b[0] + 1e-6 or b[2] + 1 <= a[0] + 1e-6 or a[3] + 1 <= b[1] + 1e-6 or b[3] + 1 <= a[1] + 1e-6)
+        self.assertEqual(off['C'], (0.0, 0.0))
+
+
 if __name__ == '__main__':
     unittest.main()

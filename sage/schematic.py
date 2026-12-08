@@ -266,6 +266,34 @@ _TURN = 1.5         # cost of a 90-degree turn, so wires prefer long straight ru
 _SHARED = 2.0       # extra cost per unit of wire laid on top of an earlier wire
 
 
+_PIN_SPACING = 0.9      # distance between IC pins; the default is too tight for labels like GPIO21/SDA
+
+
+def _spread(boxes, gap=1.0):
+    """How far to move each component (dx, dy) so no two boxes overlap or sit closer than gap. Boxes are (xmin, ymin, xmax, ymax)."""
+    names = list(boxes)
+    rects = {name: list(boxes[name]) for name in names}
+    offsets = {name: [0.0, 0.0] for name in names}
+    for _ in range(300):
+        moved = False
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                ra, rb = rects[a], rects[b]
+                over_x = min(ra[2], rb[2]) - max(ra[0], rb[0]) + gap
+                over_y = min(ra[3], rb[3]) - max(ra[1], rb[1]) + gap
+                if over_x > 0 and over_y > 0:
+                    axis, amount = (0, over_x) if over_x <= over_y else (1, over_y)
+                    sign = 1 if ra[axis] + ra[axis + 2] <= rb[axis] + rb[axis + 2] else -1
+                    for name, move in ((a, -sign * amount / 2), (b, sign * amount / 2)):
+                        rects[name][axis] += move
+                        rects[name][axis + 2] += move
+                        offsets[name][axis] += move
+                    moved = True
+        if not moved:
+            break
+    return {name: tuple(value) for name, value in offsets.items()}
+
+
 def _inside(x, y, rect, eps=1e-6):
     return rect[0] + eps < x < rect[2] - eps and rect[1] + eps < y < rect[3] - eps
 
@@ -363,19 +391,29 @@ def _render_svg(spec):
     except ImportError as exc:
         raise RuntimeError(f'Schemdraw could not be loaded by {sys.executable}: {type(exc).__name__}: {exc}. If it is not installed, run: {sys.executable} -m pip install -r requirements-schemdraw.txt') from exc
 
-    diagram = schemdraw.Drawing(show=False)
-    placed = {}
-    for item in spec['components']:
-        if item['symbol'] == 'ic':
-            pins = [elements.IcPin(pin=pin['number'], name=pin['name'], side=pin['side'], anchorname=pin['anchor'])
-                    for pin in item['pins']]
-            element = elements.Ic(size=tuple(item['size']), pins=pins).at((item['x'], item['y'])).theta(item['angle'])
-        else:
-            class_name = _SYMBOLS[item['symbol']][0]
-            element = getattr(elements, class_name)().at((item['x'], item['y'])).theta(item['angle'])
-        label = item['id'] + (f': {item["label"]}' if item['label'] else '')
-        element.label(label)
-        placed[item['id']] = diagram.add(element)
+    def build(offsets):
+        diagram, placed = schemdraw.Drawing(show=False), {}
+        for item in spec['components']:
+            dx, dy = offsets.get(item['id'], (0.0, 0.0))
+            if item['symbol'] == 'ic':
+                pins = [elements.IcPin(pin=pin['number'], name=pin['name'], side=pin['side'], anchorname=pin['anchor'])
+                        for pin in item['pins']]
+                per_side = [sum(pin['side'] == side for pin in item['pins']) for side in 'LRTB']
+                width = max(item['size'][0], (max(per_side[2:]) + 1) * _PIN_SPACING)      # room for every pin label: the model's sizes are often too small
+                height = max(item['size'][1], (max(per_side[:2]) + 1) * _PIN_SPACING)
+                element = elements.Ic(size=(width, height), pins=pins, pinspacing=_PIN_SPACING).at((item['x'] + dx, item['y'] + dy)).theta(item['angle'])
+            else:
+                class_name = _SYMBOLS[item['symbol']][0]
+                element = getattr(elements, class_name)().at((item['x'] + dx, item['y'] + dy)).theta(item['angle'])
+            label = item['id'] + (f': {item["label"]}' if item['label'] else '')
+            element.label(label)
+            placed[item['id']] = diagram.add(element)
+        return diagram, placed
+
+    diagram, placed = build({})
+    offsets = _spread({name: tuple(element.get_bbox(transform=True, includetext=True)) for name, element in placed.items()})
+    if any(dx or dy for dx, dy in offsets.values()):
+        diagram, placed = build(offsets)      # the model put some parts on top of each other: move them apart and draw again
 
     boxes = {}
     for name, element in placed.items():
@@ -385,8 +423,8 @@ def _render_svg(spec):
     for wire in spec['wires']:
         start = placed[wire['from']['component']][wire['from']['anchor']]
         end = placed[wire['to']['component']][wire['to']['anchor']]
-        # the model's via points are waypoints; the router joins them with right angles that avoid the other components
-        points = [(round(float(point[0]), 4), round(float(point[1]), 4)) for point in (start, *[tuple(p) for p in wire['via']], end)]
+        # the model's via points are ignored: they often sit inside components, and the router finds a clear right-angle path itself
+        points = [(round(float(point[0]), 4), round(float(point[1]), 4)) for point in (start, end)]
         routed.append({'points': points, 'own': {wire['from']['component'], wire['to']['component']}})
     for path in _wire_paths(routed, boxes):
         for first, last in zip(path, path[1:]):
