@@ -14,6 +14,14 @@ Sage runs on your own hardware (a Linux box or a Windows PC), talks to a local m
 - **Knows your workshop.** Bench notes, a parts inventory ("how many 10k resistors do I have?"), a printer connection (OctoPrint and Klipper), a webcam that notices what you are doing, and a daily brief on Telegram.
 - **Stays yours.** Plugins run only after you approve them, and your data stays in the folder you run it from.
 
+![Sage demo](docs/images/demo.gif)
+
+| Planner | Projects |
+| --- | --- |
+| ![Planner](docs/images/planner.png) | ![Projects](docs/images/projects.png) |
+
+![Schematic](docs/images/schematic.png)
+
 ## Quick start
 
 ```bash
