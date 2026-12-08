@@ -4,6 +4,7 @@ All notable changes to SAGE are documented here. Version numbers follow `MAJOR.M
 
 ## Unreleased
 
+- Schematics: wires are now routed with right-angle turns instead of straight diagonal lines, keep clear of components they do not connect to, prefer long straight runs, and avoid lying on top of each other. The model's via points are still honoured as waypoints.
 - Project papers no longer overflow the model's context window: the evidence is fitted to the window (job results that repeat the task files are dropped, long files are shortened evenly) instead of cut off at a fixed 90,000 characters.
 - Autonomous projects never block: a task that fails is redone (up to 3 tries) and then recorded as "Gave up after 3 tries: why" so the rest of the project carries on. Kaneo cards from the start: every Sage task now gets a card on its project's Kaneo board when it is created (within about 30 seconds), and the card moves to in-progress / in-review (blocked) / done as the task changes. Only cards Sage made are touched; projects over 24 tasks and finished tasks without a card are skipped. Column names are `to-do`, `in-progress`, `in-review`, `done` (edit `COLUMN` in `sage/kaneo.py` if your board differs).
 - Delete tasks: every task on the Projects page now has a **Delete task** button (it used to appear only in projects over 24 tasks), as the Planner page already did. Deleting a task also cancels its queued or running job.

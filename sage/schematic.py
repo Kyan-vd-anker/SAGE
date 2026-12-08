@@ -261,6 +261,101 @@ def _validate_spec(spec, notes=None):
     }
 
 
+_MARGIN = 0.25      # clearance kept between a wire and any component it does not connect to
+_TURN = 1.5         # cost of a 90-degree turn, so wires prefer long straight runs
+_SHARED = 2.0       # extra cost per unit of wire laid on top of an earlier wire
+
+
+def _inside(x, y, rect, eps=1e-6):
+    return rect[0] + eps < x < rect[2] - eps and rect[1] + eps < y < rect[3] - eps
+
+
+def _route(start, end, rects, grid_x, grid_y, used):
+    """Shortest orthogonal path between two points that stays out of the rectangles; None when boxed in.
+    Moves only along the grid lines through every terminal and every obstacle edge (an escape graph), so each corner is a right angle."""
+    import heapq
+    xs, ys = sorted(set(grid_x)), sorted(set(grid_y))
+    ix = {round(v, 4): i for i, v in enumerate(xs)}
+    iy = {round(v, 4): i for i, v in enumerate(ys)}
+    goal = (ix[round(end[0], 4)], iy[round(end[1], 4)])
+    first = (ix[round(start[0], 4)], iy[round(start[1], 4)])
+    heap, best, came = [(0.0, 0.0, first, -1)], {}, {}
+    steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    while heap:
+        _, cost, node, heading = heapq.heappop(heap)
+        if node == goal:
+            path = [node]
+            key = (node, heading)
+            while key in came:
+                key = came[key]
+                path.append(key[0])
+            path.reverse()
+            return [(xs[a], ys[b]) for a, b in path]
+        if best.get((node, heading), 1e18) < cost:
+            continue
+        for number, (dx, dy) in enumerate(steps):
+            nx, ny = node[0] + dx, node[1] + dy
+            if not (0 <= nx < len(xs) and 0 <= ny < len(ys)):
+                continue
+            x0, y0, x1, y1 = xs[node[0]], ys[node[1]], xs[nx], ys[ny]
+            mid = ((x0 + x1) / 2, (y0 + y1) / 2)
+            if any(_inside(mid[0], mid[1], rect) for rect in rects):
+                continue
+            length = abs(x1 - x0) + abs(y1 - y0)
+            step = length + (_TURN if heading not in (-1, number) else 0) + (_SHARED * length if (node, (nx, ny)) in used else 0)
+            total = cost + step
+            if total < best.get(((nx, ny), number), 1e18):
+                best[((nx, ny), number)] = total
+                came[((nx, ny), number)] = (node, heading)
+                heapq.heappush(heap, (total + abs(xs[goal[0]] - x1) + abs(ys[goal[1]] - y1), total, (nx, ny), number))
+    return None
+
+
+def _simplify(points):
+    out = []
+    for point in points:
+        if out and out[-1] == point:
+            continue
+        if len(out) >= 2 and ((out[-2][0] == out[-1][0] == point[0]) or (out[-2][1] == out[-1][1] == point[1])):
+            out[-1] = point      # still on the same straight run
+        else:
+            out.append(point)
+    return out
+
+
+def _wire_paths(wires, boxes):
+    """Orthogonal point lists for each wire. boxes: component id -> (rect with its label, rect without). Wires keep clear of other components and of earlier wires."""
+    grid_x, grid_y, used, paths = [], [], set(), []
+    every = [rect for pair in boxes.values() for rect in pair]
+    for rect in every:
+        grid_x += [rect[0] - _MARGIN, rect[2] + _MARGIN]
+        grid_y += [rect[1] - _MARGIN, rect[3] + _MARGIN]
+    for wire in wires:
+        for point in wire['points']:
+            grid_x.append(point[0])
+            grid_y.append(point[1])
+    if grid_x:
+        grid_x += [min(grid_x) - 1, max(grid_x) + 1]
+        grid_y += [min(grid_y) - 1, max(grid_y) + 1]
+    for wire in wires:
+        rects = []
+        for name, (with_text, bare) in boxes.items():
+            rects.append(bare if name in wire['own'] else (with_text[0] - _MARGIN, with_text[1] - _MARGIN, with_text[2] + _MARGIN, with_text[3] + _MARGIN))
+        points = wire['points']
+        path = [points[0]]
+        for a, b in zip(points, points[1:]):
+            if a == b:
+                continue
+            leg = _route(a, b, rects, grid_x, grid_y, used) or [a, (b[0], a[1]), b]      # boxed in: a plain right-angle elbow beats a diagonal
+            path += leg[1:]
+        path = _simplify(path)
+        for a, b in zip(path, path[1:]):
+            used.add((a, b))
+            used.add((b, a))
+        paths.append(path)
+    return paths
+
+
 def _render_svg(spec):
     try:
         import schemdraw
@@ -282,14 +377,20 @@ def _render_svg(spec):
         element.label(label)
         placed[item['id']] = diagram.add(element)
 
+    boxes = {}
+    for name, element in placed.items():
+        box = element.get_bbox(transform=True, includetext=False)
+        boxes[name] = (tuple(element.get_bbox(transform=True, includetext=True)), tuple(box))
+    routed = []
     for wire in spec['wires']:
         start = placed[wire['from']['component']][wire['from']['anchor']]
         end = placed[wire['to']['component']][wire['to']['anchor']]
-        points = [start, *[tuple(point) for point in wire['via']], end]
-        for first, last in zip(points, points[1:]):
-            if tuple(first) == tuple(last):
-                continue      # two ends on the same spot (models do this): nothing to draw, and not worth losing the drawing
-            diagram.add(elements.Line().at(first).to(last))
+        # the model's via points are waypoints; the router joins them with right angles that avoid the other components
+        points = [(round(float(point[0]), 4), round(float(point[1]), 4)) for point in (start, *[tuple(p) for p in wire['via']], end)]
+        routed.append({'points': points, 'own': {wire['from']['component'], wire['to']['component']}})
+    for path in _wire_paths(routed, boxes):
+        for first, last in zip(path, path[1:]):
+            diagram.add(elements.Line().at(first).to(last))      # a wire whose two ends share a spot has a one-point path and draws nothing
     for junction in spec['junctions']:
         diagram.add(elements.Dot().at(tuple(junction)))
 

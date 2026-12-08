@@ -220,5 +220,20 @@ class SchematicTests(unittest.TestCase):
         self.assertEqual(version['spec']['components'][1]['id'], 'V1')
 
 
+class WireRouting(unittest.TestCase):
+    def test_wires_turn_at_right_angles_and_stay_out_of_other_components(self):
+        from sage import schematic
+        block = (3.0, -1.0, 5.0, 1.0)
+        boxes = {'A': ((0, -0.5, 0.5, 0.5), (0, -0.5, 0.5, 0.5)), 'B': ((8, -0.5, 8.5, 0.5), (8, -0.5, 8.5, 0.5)), 'X': (block, block)}
+        wires = [{'points': [(0.5, 0.0), (8.0, 0.0)], 'own': {'A', 'B'}}, {'points': [(0.5, 0.2), (8.0, 0.2)], 'own': {'A', 'B'}}]
+        for path in schematic._wire_paths(wires, boxes):
+            self.assertEqual((path[0], path[-1]) in (((0.5, 0.0), (8.0, 0.0)), ((0.5, 0.2), (8.0, 0.2))), True)
+            for a, b in zip(path, path[1:]):
+                self.assertTrue(a[0] == b[0] or a[1] == b[1], 'diagonal segment')
+                mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                self.assertFalse(schematic._inside(mid[0], mid[1], block), 'wire crosses a component')
+        self.assertGreater(len(schematic._wire_paths(wires[:1], boxes)[0]), 2)      # it had to go around, not straight through
+
+
 if __name__ == '__main__':
     unittest.main()
