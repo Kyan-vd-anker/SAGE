@@ -1,0 +1,5 @@
+# scope: app, tests, scripts only
+/*
+!/sage/
+!/tests/
+!/scripts/

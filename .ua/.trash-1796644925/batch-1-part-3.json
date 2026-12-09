@@ -1,0 +1,443 @@
+{
+  "nodes": [
+    {
+      "id": "file:tests/test_outlook_ics.py",
+      "type": "file",
+      "name": "test_outlook_ics.py",
+      "filePath": "tests/test_outlook_ics.py",
+      "summary": "Tests for Outlook ICS feed parsing and calendar behaviour.",
+      "tags": [
+        "test",
+        "calendar",
+        "parsing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_planner_research.py",
+      "type": "file",
+      "name": "test_planner_research.py",
+      "filePath": "tests/test_planner_research.py",
+      "summary": "Tests for planner research task handling.",
+      "tags": [
+        "test",
+        "planner",
+        "unit-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_presence.py",
+      "type": "file",
+      "name": "test_presence.py",
+      "filePath": "tests/test_presence.py",
+      "summary": "Tests for BLE presence reporting and presence commands.",
+      "tags": [
+        "test",
+        "presence",
+        "iot"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_screen.py",
+      "type": "file",
+      "name": "test_screen.py",
+      "filePath": "tests/test_screen.py",
+      "summary": "Tests for screen module state, the item builder and its routes.",
+      "tags": [
+        "test",
+        "display",
+        "api-handler"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_version.py",
+      "type": "file",
+      "name": "test_version.py",
+      "filePath": "tests/test_version.py",
+      "summary": "Tests for version and changelog helpers, including latest-tag parsing.",
+      "tags": [
+        "test",
+        "versioning",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_voice.py",
+      "type": "file",
+      "name": "test_voice.py",
+      "filePath": "tests/test_voice.py",
+      "summary": "Tests for voice utilities, trust policy and the voice gateway state.",
+      "tags": [
+        "test",
+        "voice",
+        "security"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_voice_gate.py",
+      "type": "file",
+      "name": "test_voice_gate.py",
+      "filePath": "tests/test_voice_gate.py",
+      "summary": "Tests for voice gate decisions and enrolment checks.",
+      "tags": [
+        "test",
+        "voice",
+        "security"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_voice_guest.py",
+      "type": "file",
+      "name": "test_voice_guest.py",
+      "filePath": "tests/test_voice_guest.py",
+      "summary": "Tests for voice access, guest replies and the blind-camera wake-word flow.",
+      "tags": [
+        "test",
+        "voice",
+        "access-control"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_voice_listen.py",
+      "type": "file",
+      "name": "test_voice_listen.py",
+      "filePath": "tests/test_voice_listen.py",
+      "summary": "Tests for listening after Sage asks a spoken question.",
+      "tags": [
+        "test",
+        "voice",
+        "speech"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_voiceprint.py",
+      "type": "file",
+      "name": "test_voiceprint.py",
+      "filePath": "tests/test_voiceprint.py",
+      "summary": "Tests for voiceprint enrolment, embedding and scoring.",
+      "tags": [
+        "test",
+        "voice",
+        "biometrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_vscode.py",
+      "type": "file",
+      "name": "test_vscode.py",
+      "filePath": "tests/test_vscode.py",
+      "summary": "Tests for the VS Code API endpoints: lanes, chat, inline completions, embeddings and HTTP handling.",
+      "tags": [
+        "test",
+        "api-handler",
+        "vscode"
+      ],
+      "complexity": "complex"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:tests/test_outlook_ics.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_outlook_ics.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_outlook_ics.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_outlook_ics.py",
+      "target": "file:sage/outlook.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_planner_research.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_planner_research.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_planner_research.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_planner_research.py",
+      "target": "file:sage/planner.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_presence.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_presence.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_presence.py",
+      "target": "file:sage/presence.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_presence.py",
+      "target": "file:sage/voice.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_screen.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_screen.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_screen.py",
+      "target": "file:sage/server.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_version.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_version.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice.py",
+      "target": "file:sage/voice_util.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_gate.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_gate.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_gate.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_gate.py",
+      "target": "file:sage/voice.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_gate.py",
+      "target": "file:sage/voiceprint.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_guest.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_guest.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_guest.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_guest.py",
+      "target": "file:sage/eyes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_guest.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_guest.py",
+      "target": "file:sage/voice.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_guest.py",
+      "target": "file:sage/voiceprint.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_listen.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voice_listen.py",
+      "target": "file:sage/voice.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voiceprint.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voiceprint.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_voiceprint.py",
+      "target": "file:sage/voiceprint.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_vscode.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_vscode.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_vscode.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_vscode.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_vscode.py",
+      "target": "file:sage/server.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_vscode.py",
+      "target": "file:sage/vscode.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    }
+  ]
+}

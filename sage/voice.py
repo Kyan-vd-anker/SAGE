@@ -1151,7 +1151,12 @@ class Handler(BaseHTTPRequestHandler):
             from . import voice_phone
             return self._send(200, voice_phone.PAGE.encode('utf-8'), 'text/html; charset=utf-8', {
                 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-                'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'"})
+                'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"})
+        if url.path in ('/phone/manifest.webmanifest', '/phone/icon-180.png', '/phone/icon-512.png'):   # installable on the iPhone Home Screen
+            from . import voice_phone
+            if url.path.endswith('.webmanifest'):
+                return self._send(200, voice_phone.MANIFEST.encode(), 'application/manifest+json')
+            return self._send(200, voice_phone.icon_png(int(url.path[-7:-4])), 'image/png')
         if not self._authorize():
             return
         query = parse_qs(url.query)

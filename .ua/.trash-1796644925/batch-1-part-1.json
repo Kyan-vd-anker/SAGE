@@ -1,0 +1,1564 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "sage/__init__.py",
+      "summary": "Package marker for the Sage local assistant; contains only a module docstring.",
+      "tags": [
+        "package-init",
+        "entry-point",
+        "metadata"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/ack.py",
+      "type": "file",
+      "name": "ack.py",
+      "filePath": "sage/ack.py",
+      "summary": "Speculative acknowledgement lines spoken while the slow reasoning lane is still working, so a voice reply is not silent.",
+      "tags": [
+        "voice",
+        "speech",
+        "latency-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/addons/eyes/module.py",
+      "type": "file",
+      "name": "module.py",
+      "filePath": "sage/addons/eyes/module.py",
+      "summary": "Add-on module exposing the webcam awareness tools from sage/eyes.py (quiet mode, face learning, camera switching, status).",
+      "tags": [
+        "plugin",
+        "addon",
+        "api-handler"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/addons/octoprint/module.py",
+      "type": "file",
+      "name": "module.py",
+      "filePath": "sage/addons/octoprint/module.py",
+      "summary": "OctoPrint add-on: a bounded REST client for the G-code file library and an explicitly requested print start, registered through register(api).",
+      "tags": [
+        "plugin",
+        "api-client",
+        "integration"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/addons/screen/module.py",
+      "type": "file",
+      "name": "module.py",
+      "filePath": "sage/addons/screen/module.py",
+      "summary": "Screen add-on that holds one current item for the laptop helper to show fullscreen, building map, model, search and image payloads.",
+      "tags": [
+        "plugin",
+        "display",
+        "api-handler"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/config.py",
+      "type": "file",
+      "name": "config.py",
+      "filePath": "sage/config.py",
+      "summary": "Central configuration module that resolves the project root and reads environment-driven flags such as SAGE_EYES.",
+      "tags": [
+        "configuration",
+        "environment",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/eyes.py",
+      "type": "file",
+      "name": "eyes.py",
+      "filePath": "sage/eyes.py",
+      "summary": "USB webcam awareness: OpenCV presence tracking plus rationed vision-model looks, with frames kept only in memory.",
+      "tags": [
+        "computer-vision",
+        "service",
+        "privacy"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/llamacpp.py",
+      "type": "file",
+      "name": "llamacpp.py",
+      "filePath": "sage/llamacpp.py",
+      "summary": "HTTP client and prompt-cache support for a local llama.cpp server, including route selection and speed metrics.",
+      "tags": [
+        "llm-client",
+        "caching",
+        "integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/outlook.py",
+      "type": "file",
+      "name": "outlook.py",
+      "filePath": "sage/outlook.py",
+      "summary": "Outlook calendar and mail connector using Microsoft Graph device-flow OAuth or published ICS feeds, with DPAPI token storage and an SSRF guard for ICS fetches.",
+      "tags": [
+        "integration",
+        "calendar",
+        "security"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/plugins.py",
+      "type": "file",
+      "name": "plugins.py",
+      "filePath": "sage/plugins.py",
+      "summary": "Discovers plugin modules on disk and dispatches calls into them.",
+      "tags": [
+        "plugin-loader",
+        "extensibility",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/presence.py",
+      "type": "file",
+      "name": "presence.py",
+      "filePath": "sage/presence.py",
+      "summary": "Room-level BLE presence tracking for authenticated voice devices, recording reports and answering where people are.",
+      "tags": [
+        "presence",
+        "iot",
+        "service"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/ack.py:pick",
+      "type": "function",
+      "name": "pick",
+      "filePath": "sage/ack.py",
+      "lineRange": [
+        25,
+        36
+      ],
+      "summary": "Chooses a speculative acknowledgement line for a spoken request, avoiding repeats.",
+      "tags": [
+        "voice",
+        "speech",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/addons/eyes/module.py:register",
+      "type": "function",
+      "name": "register",
+      "filePath": "sage/addons/eyes/module.py",
+      "lineRange": [
+        59,
+        76
+      ],
+      "summary": "Registers the eyes add-on tools and status route with the Sage plugin API.",
+      "tags": [
+        "plugin",
+        "api-handler",
+        "registration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:sage/addons/octoprint/module.py:_NoRedirect",
+      "type": "class",
+      "name": "_NoRedirect",
+      "filePath": "sage/addons/octoprint/module.py",
+      "lineRange": [
+        16,
+        18
+      ],
+      "summary": "Urllib redirect handler that refuses redirects so OctoPrint requests stay on the configured host.",
+      "tags": [
+        "security",
+        "http-client"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/addons/octoprint/module.py:_request",
+      "type": "function",
+      "name": "_request",
+      "filePath": "sage/addons/octoprint/module.py",
+      "lineRange": [
+        36,
+        65
+      ],
+      "summary": "Performs a bounded authenticated HTTP request against the OctoPrint REST API.",
+      "tags": [
+        "api-client",
+        "http-client",
+        "integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/addons/octoprint/module.py:status",
+      "type": "function",
+      "name": "status",
+      "filePath": "sage/addons/octoprint/module.py",
+      "lineRange": [
+        75,
+        94
+      ],
+      "summary": "Reads printer state and job progress from OctoPrint.",
+      "tags": [
+        "api-client",
+        "monitoring"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/addons/octoprint/module.py:start_print",
+      "type": "function",
+      "name": "start_print",
+      "filePath": "sage/addons/octoprint/module.py",
+      "lineRange": [
+        164,
+        190
+      ],
+      "summary": "Starts an explicitly requested G-code file print after validating the path.",
+      "tags": [
+        "api-client",
+        "validation",
+        "integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/addons/octoprint/module.py:brief_lines",
+      "type": "function",
+      "name": "brief_lines",
+      "filePath": "sage/addons/octoprint/module.py",
+      "lineRange": [
+        205,
+        234
+      ],
+      "summary": "Builds the short printer summary lines included in the morning brief.",
+      "tags": [
+        "utility",
+        "formatting"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/addons/octoprint/module.py:register",
+      "type": "function",
+      "name": "register",
+      "filePath": "sage/addons/octoprint/module.py",
+      "lineRange": [
+        237,
+        251
+      ],
+      "summary": "Registers the OctoPrint tools and status route with the Sage plugin API.",
+      "tags": [
+        "plugin",
+        "registration",
+        "api-handler"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/addons/screen/module.py:show",
+      "type": "function",
+      "name": "show",
+      "filePath": "sage/addons/screen/module.py",
+      "lineRange": [
+        27,
+        33
+      ],
+      "summary": "Sets the current item shown on the laptop screen helper.",
+      "tags": [
+        "display",
+        "api-handler"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/addons/screen/module.py:mesh_triangles",
+      "type": "function",
+      "name": "mesh_triangles",
+      "filePath": "sage/addons/screen/module.py",
+      "lineRange": [
+        81,
+        112
+      ],
+      "summary": "Converts a mesh into triangle data for the on-screen 3D view.",
+      "tags": [
+        "geometry",
+        "rendering",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/addons/screen/module.py:register",
+      "type": "function",
+      "name": "register",
+      "filePath": "sage/addons/screen/module.py",
+      "lineRange": [
+        286,
+        302
+      ],
+      "summary": "Registers the screen tools and long-poll routes with the Sage plugin API.",
+      "tags": [
+        "plugin",
+        "registration",
+        "api-handler"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:sage/eyes.py:Tracker",
+      "type": "class",
+      "name": "Tracker",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        22,
+        74
+      ],
+      "summary": "Tracks webcam presence and motion from OpenCV frames to decide who is in the room.",
+      "tags": [
+        "computer-vision",
+        "state-machine",
+        "privacy"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:sage/eyes.py:Looks",
+      "type": "class",
+      "name": "Looks",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        112,
+        136
+      ],
+      "summary": "Rations and records the vision-model looks the eyes subsystem may take.",
+      "tags": [
+        "rate-limiting",
+        "computer-vision"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/eyes.py:parse_look",
+      "type": "function",
+      "name": "parse_look",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        139,
+        162
+      ],
+      "summary": "Parses a vision model reply into a structured look result.",
+      "tags": [
+        "parsing",
+        "computer-vision",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/eyes.py:ensure_models",
+      "type": "function",
+      "name": "ensure_models",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        193,
+        209
+      ],
+      "summary": "Loads or downloads the face and vision models needed by the eyes subsystem.",
+      "tags": [
+        "ml-inference",
+        "setup"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/eyes.py:features",
+      "type": "function",
+      "name": "features",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        216,
+        231
+      ],
+      "summary": "Extracts face-feature vectors from a frame for enrolment and matching.",
+      "tags": [
+        "computer-vision",
+        "ml-inference"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/eyes.py:process",
+      "type": "function",
+      "name": "process",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        288,
+        299
+      ],
+      "summary": "Processes one camera frame through motion and presence checks.",
+      "tags": [
+        "computer-vision",
+        "pipeline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/eyes.py:run",
+      "type": "function",
+      "name": "run",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        336,
+        365
+      ],
+      "summary": "Runs the camera capture loop in a background thread.",
+      "tags": [
+        "service",
+        "background-worker",
+        "computer-vision"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/eyes.py:_do_look",
+      "type": "function",
+      "name": "_do_look",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        414,
+        428
+      ],
+      "summary": "Takes a single rationed look at the camera and asks the vision model about it.",
+      "tags": [
+        "computer-vision",
+        "llm-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/eyes.py:start",
+      "type": "function",
+      "name": "start",
+      "filePath": "sage/eyes.py",
+      "lineRange": [
+        473,
+        487
+      ],
+      "summary": "Starts the eyes subsystem and its capture thread.",
+      "tags": [
+        "service",
+        "lifecycle"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/llamacpp.py:route_for",
+      "type": "function",
+      "name": "route_for",
+      "filePath": "sage/llamacpp.py",
+      "lineRange": [
+        17,
+        34
+      ],
+      "summary": "Selects which llama.cpp route or model endpoint serves a request.",
+      "tags": [
+        "routing",
+        "llm-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/llamacpp.py:request_body",
+      "type": "function",
+      "name": "request_body",
+      "filePath": "sage/llamacpp.py",
+      "lineRange": [
+        87,
+        122
+      ],
+      "summary": "Builds the JSON request body for the llama.cpp completion API.",
+      "tags": [
+        "llm-client",
+        "serialization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/llamacpp.py:restore_cache",
+      "type": "function",
+      "name": "restore_cache",
+      "filePath": "sage/llamacpp.py",
+      "lineRange": [
+        137,
+        151
+      ],
+      "summary": "Restores a saved prompt cache on the llama.cpp server to speed up repeated prompts.",
+      "tags": [
+        "caching",
+        "llm-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:_public_ics_addresses",
+      "type": "function",
+      "name": "_public_ics_addresses",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        203,
+        223
+      ],
+      "summary": "Resolves an ICS feed host and rejects private or internal addresses (SSRF guard).",
+      "tags": [
+        "security",
+        "validation",
+        "network"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:_parse_ics_datetime",
+      "type": "function",
+      "name": "_parse_ics_datetime",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        262,
+        295
+      ],
+      "summary": "Parses ICS date and time values including time zones.",
+      "tags": [
+        "parsing",
+        "calendar"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:_recurrence_occurrences",
+      "type": "function",
+      "name": "_recurrence_occurrences",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        308,
+        382
+      ],
+      "summary": "Expands recurring ICS events into concrete occurrences.",
+      "tags": [
+        "calendar",
+        "parsing",
+        "algorithm"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/outlook.py:_parse_ics_events",
+      "type": "function",
+      "name": "_parse_ics_events",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        385,
+        441
+      ],
+      "summary": "Parses an ICS feed body into calendar event records.",
+      "tags": [
+        "parsing",
+        "calendar"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:_dpapi",
+      "type": "function",
+      "name": "_dpapi",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        54,
+        81
+      ],
+      "summary": "Protects or unprotects stored tokens with Windows DPAPI via ctypes.",
+      "tags": [
+        "security",
+        "windows",
+        "serialization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:poll_device_flow",
+      "type": "function",
+      "name": "poll_device_flow",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        523,
+        564
+      ],
+      "summary": "Polls the Microsoft Graph device-code flow until a token is granted.",
+      "tags": [
+        "oauth",
+        "integration",
+        "api-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:_graph_request",
+      "type": "function",
+      "name": "_graph_request",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        585,
+        619
+      ],
+      "summary": "Sends an authenticated request to the Microsoft Graph API with retries and refresh.",
+      "tags": [
+        "api-client",
+        "oauth",
+        "integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:draft_email_reply",
+      "type": "function",
+      "name": "draft_email_reply",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        744,
+        772
+      ],
+      "summary": "Drafts a reply to an email for the user to review.",
+      "tags": [
+        "email",
+        "llm-client",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/outlook.py:create_event",
+      "type": "function",
+      "name": "create_event",
+      "filePath": "sage/outlook.py",
+      "lineRange": [
+        780,
+        807
+      ],
+      "summary": "Creates a calendar event through Microsoft Graph.",
+      "tags": [
+        "calendar",
+        "api-client",
+        "integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/plugins.py:discover",
+      "type": "function",
+      "name": "discover",
+      "filePath": "sage/plugins.py",
+      "lineRange": [
+        6,
+        16
+      ],
+      "summary": "Finds plugin modules on disk.",
+      "tags": [
+        "plugin-loader",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/plugins.py:call",
+      "type": "function",
+      "name": "call",
+      "filePath": "sage/plugins.py",
+      "lineRange": [
+        18,
+        64
+      ],
+      "summary": "Loads a plugin module and calls it with the given arguments.",
+      "tags": [
+        "plugin-loader",
+        "dispatch"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/presence.py:report",
+      "type": "function",
+      "name": "report",
+      "filePath": "sage/presence.py",
+      "lineRange": [
+        24,
+        111
+      ],
+      "summary": "Records a BLE presence report from a voice device for a room.",
+      "tags": [
+        "presence",
+        "iot",
+        "validation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/presence.py:where",
+      "type": "function",
+      "name": "where",
+      "filePath": "sage/presence.py",
+      "lineRange": [
+        114,
+        130
+      ],
+      "summary": "Answers where a person is based on recent presence reports.",
+      "tags": [
+        "presence",
+        "query"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/presence.py:status",
+      "type": "function",
+      "name": "status",
+      "filePath": "sage/presence.py",
+      "lineRange": [
+        133,
+        155
+      ],
+      "summary": "Summarises current presence state across rooms.",
+      "tags": [
+        "presence",
+        "monitoring"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/ack.py",
+      "target": "function:sage/ack.py:pick",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/ack.py",
+      "target": "function:sage/ack.py:pick",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/eyes/module.py",
+      "target": "function:sage/addons/eyes/module.py:register",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/eyes/module.py",
+      "target": "function:sage/addons/eyes/module.py:register",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "class:sage/addons/octoprint/module.py:_NoRedirect",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "class:sage/addons/octoprint/module.py:_NoRedirect",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:_request",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:_request",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:status",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:status",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:start_print",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:start_print",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:brief_lines",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:brief_lines",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:register",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "function:sage/addons/octoprint/module.py:register",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "function:sage/addons/screen/module.py:show",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "function:sage/addons/screen/module.py:show",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "function:sage/addons/screen/module.py:mesh_triangles",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "function:sage/addons/screen/module.py:mesh_triangles",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "function:sage/addons/screen/module.py:register",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "function:sage/addons/screen/module.py:register",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "class:sage/eyes.py:Tracker",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "class:sage/eyes.py:Tracker",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "class:sage/eyes.py:Looks",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "class:sage/eyes.py:Looks",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:parse_look",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:parse_look",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:ensure_models",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:ensure_models",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:features",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:features",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:process",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:process",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:run",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:run",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:_do_look",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:_do_look",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:start",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "function:sage/eyes.py:start",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "function:sage/llamacpp.py:route_for",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "function:sage/llamacpp.py:route_for",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "function:sage/llamacpp.py:request_body",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "function:sage/llamacpp.py:request_body",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "function:sage/llamacpp.py:restore_cache",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "function:sage/llamacpp.py:restore_cache",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_public_ics_addresses",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_public_ics_addresses",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_parse_ics_datetime",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_parse_ics_datetime",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_recurrence_occurrences",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_recurrence_occurrences",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_parse_ics_events",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_parse_ics_events",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_dpapi",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_dpapi",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:poll_device_flow",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:poll_device_flow",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_graph_request",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:_graph_request",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:draft_email_reply",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:draft_email_reply",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:create_event",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "function:sage/outlook.py:create_event",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "function:sage/plugins.py:discover",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "function:sage/plugins.py:discover",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "function:sage/plugins.py:call",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "function:sage/plugins.py:call",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "function:sage/presence.py:report",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "function:sage/presence.py:report",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "function:sage/presence.py:where",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "function:sage/presence.py:where",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "function:sage/presence.py:status",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "function:sage/presence.py:status",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/ack.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/ack.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/eyes/module.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/eyes/module.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/eyes/module.py",
+      "target": "file:sage/eyes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/octoprint/module.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/addons/screen/module.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/ack.py",
+      "target": "file:tests/test_ack.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_ack.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_core.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "file:tests/test_core.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_eyes.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "file:tests/test_eyes.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_llamacpp.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/llamacpp.py",
+      "target": "file:tests/test_llamacpp.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_new_plugins.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/plugins.py",
+      "target": "file:tests/test_new_plugins.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_outlook_ics.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/outlook.py",
+      "target": "file:tests/test_outlook_ics.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_planner_research.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_presence.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/presence.py",
+      "target": "file:tests/test_presence.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_screen.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_version.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_voice_gate.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_voice_guest.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/eyes.py",
+      "target": "file:tests/test_voice_guest.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_voiceprint.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/config.py",
+      "target": "file:tests/test_vscode.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

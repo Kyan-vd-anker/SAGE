@@ -1,0 +1,207 @@
+{
+  "nodes": [
+    {
+      "id": "file:tests/sci_fixtures.py",
+      "type": "file",
+      "name": "sci_fixtures.py",
+      "filePath": "tests/sci_fixtures.py",
+      "summary": "Builds layout-aware PDF fixtures (two-column journal review, scanned and partly empty pages) used to test the scientific-reading PDF extraction.",
+      "tags": ["test", "fixture", "pdf", "test-data"],
+      "complexity": "moderate",
+      "languageNotes": "Generates PDF bytes by hand from raw object streams, so tests need no external PDF library or sample files."
+    },
+    {
+      "id": "file:tests/test_chat_rendering.js",
+      "type": "file",
+      "name": "test_chat_rendering.js",
+      "filePath": "tests/test_chat_rendering.js",
+      "summary": "Node test that loads the dashboard's assistantMarkup and stripPrivateThinking functions from app.js into a VM and checks that private thinking blocks are removed from rendered chat.",
+      "tags": ["test", "chat", "rendering", "javascript"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_ring_state.js",
+      "type": "file",
+      "name": "test_ring_state.js",
+      "filePath": "tests/test_ring_state.js",
+      "summary": "Node VM test for the ring-state dashboard script, using stubbed DOM, MutationObserver and fetch to verify that label updates do not re-trigger the observer loop.",
+      "tags": ["test", "ui-state", "javascript", "regression"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_screen_helper.py",
+      "type": "file",
+      "name": "test_screen_helper.py",
+      "filePath": "tests/test_screen_helper.py",
+      "summary": "unittest suite for the screen helper's monitor selection (auto, numbered, named, unknown) and the browser command that places the window on the chosen monitor.",
+      "tags": ["test", "unittest", "display", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_sheet_engine.js",
+      "type": "file",
+      "name": "test_sheet_engine.js",
+      "filePath": "tests/test_sheet_engine.js",
+      "summary": "Node assertion test for the spreadsheet engine covering arithmetic precedence, ranges, built-in functions, error codes, and circular references.",
+      "tags": ["test", "spreadsheet", "formula-engine", "javascript"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_static_syntax.py",
+      "type": "file",
+      "name": "test_static_syntax.py",
+      "filePath": "tests/test_static_syntax.py",
+      "summary": "unittest guard that runs node --check on every dashboard static JavaScript file so a syntax error fails the test suite before it ships.",
+      "tags": ["test", "syntax-check", "static-assets", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_voice_phone.js",
+      "type": "file",
+      "name": "test_voice_phone.js",
+      "filePath": "tests/test_voice_phone.js",
+      "summary": "Node test that extracts the phone voice page's inline script and helper functions, checking that the script parses and that chunked resampling and PCM conversion match whole-buffer results.",
+      "tags": ["test", "audio", "resampling", "javascript"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:_wrap",
+      "type": "function",
+      "name": "_wrap",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [49, 50],
+      "summary": "Wraps text to a given width using textwrap for fixture text layout.",
+      "tags": ["utility", "text-layout", "fixture"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:_esc",
+      "type": "function",
+      "name": "_esc",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [53, 54],
+      "summary": "Escapes backslashes and parentheses so text can be embedded in a PDF string literal.",
+      "tags": ["utility", "pdf", "escaping"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:layout_pdf",
+      "type": "function",
+      "name": "layout_pdf",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [57, 84],
+      "summary": "Assembles a minimal PDF document from pages of positioned, sized and optionally bold text runs, returning the raw PDF bytes.",
+      "tags": ["pdf", "generator", "fixture"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:_column_items",
+      "type": "function",
+      "name": "_column_items",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [87, 100],
+      "summary": "Lays out the content of one page's two columns as positioned text lines, drawing left and right lines row by row.",
+      "tags": ["layout", "fixture", "pdf"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:_two_column_page",
+      "type": "function",
+      "name": "_two_column_page",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [103, 111],
+      "summary": "Builds the positioned text items for a standard two-column journal page with running header and page number.",
+      "tags": ["layout", "fixture", "pdf"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:journal_review_pages",
+      "type": "function",
+      "name": "journal_review_pages",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [114, 137],
+      "summary": "Produces the page structure of a multi-page journal review: banner, title, authors, DOI, abstract, two-column body pages, and a reference page.",
+      "tags": ["fixture", "pdf", "test-data"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:journal_review_pdf",
+      "type": "function",
+      "name": "journal_review_pdf",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [140, 141],
+      "summary": "Returns the PDF bytes for the journal-style review fixture by rendering journal_review_pages.",
+      "tags": ["fixture", "pdf", "test-data"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:scanned_pdf",
+      "type": "function",
+      "name": "scanned_pdf",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [144, 146],
+      "summary": "Returns a PDF fixture of n pages containing no text at all, standing in for an image-only scan.",
+      "tags": ["fixture", "pdf", "test-data"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/sci_fixtures.py:partly_empty_pdf",
+      "type": "function",
+      "name": "partly_empty_pdf",
+      "filePath": "tests/sci_fixtures.py",
+      "lineRange": [149, 152],
+      "summary": "Returns the journal review fixture with one body page blanked out, for testing documents that contain a page without extractable text.",
+      "tags": ["fixture", "pdf", "test-data"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_screen_helper.py:MonitorTests",
+      "type": "class",
+      "name": "MonitorTests",
+      "filePath": "tests/test_screen_helper.py",
+      "lineRange": [13, 37],
+      "summary": "unittest TestCase grouping checks for monitor picking in the screen helper, including the browser launch command's window placement.",
+      "tags": ["test", "unittest", "display"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_static_syntax.py:StaticScriptSyntaxTests",
+      "type": "class",
+      "name": "StaticScriptSyntaxTests",
+      "filePath": "tests/test_static_syntax.py",
+      "lineRange": [10, 15],
+      "summary": "unittest TestCase that asserts every dashboard static JavaScript file passes node --check, skipped when node is absent.",
+      "tags": ["test", "syntax-check", "static-assets"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_wrap", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_esc", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:layout_pdf", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_column_items", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_two_column_page", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:journal_review_pages", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:journal_review_pdf", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:scanned_pdf", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:partly_empty_pdf", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_wrap", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_esc", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:layout_pdf", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_column_items", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:_two_column_page", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:journal_review_pages", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:journal_review_pdf", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:scanned_pdf", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/sci_fixtures.py", "target": "function:tests/sci_fixtures.py:partly_empty_pdf", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/test_screen_helper.py", "target": "class:tests/test_screen_helper.py:MonitorTests", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/test_screen_helper.py", "target": "class:tests/test_screen_helper.py:MonitorTests", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:tests/test_static_syntax.py", "target": "class:tests/test_static_syntax.py:StaticScriptSyntaxTests", "type": "contains", "direction": "forward", "weight": 1.0},
+    {"source": "file:tests/test_static_syntax.py", "target": "class:tests/test_static_syntax.py:StaticScriptSyntaxTests", "type": "exports", "direction": "forward", "weight": 0.8},
+    {"source": "file:sage/static/app.js", "target": "file:tests/test_chat_rendering.js", "type": "tested_by", "direction": "forward", "weight": 0.5},
+    {"source": "file:sage/static/ring-state.js", "target": "file:tests/test_ring_state.js", "type": "tested_by", "direction": "forward", "weight": 0.5},
+    {"source": "file:sage/static/sheet-engine.js", "target": "file:tests/test_sheet_engine.js", "type": "tested_by", "direction": "forward", "weight": 0.5},
+    {"source": "file:sage/voice_phone.py", "target": "file:tests/test_voice_phone.js", "type": "tested_by", "direction": "forward", "weight": 0.5},
+    {"source": "file:screen/sage_screen.py", "target": "file:tests/test_screen_helper.py", "type": "tested_by", "direction": "forward", "weight": 0.5}
+  ]
+}

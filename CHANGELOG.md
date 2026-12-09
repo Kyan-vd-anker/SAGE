@@ -4,6 +4,9 @@ All notable changes to SAGE are documented here. Version numbers follow `MAJOR.M
 
 ## Unreleased
 
+- Speculative decoding: set `SAGE_LLAMA_CPP_DRAFT_MODEL_PATH` in `llama.env` (for example the 3B GGUF for the 9B deep server) and `run-llamacpp.sh` starts llama.cpp with `--model-draft`. Output is unchanged; the draft must share the big model's tokenizer. Off by default.
+- Phone: the Talk page is now installable on the iPhone Home Screen with a proper name, icon and full-screen display (web manifest and generated icon served by the voice gateway).
+
 - 3D modeller: before a generated claykit script is built, Sage repairs the usual local-model mistakes: a bare `5mm` first line becomes `units mm`, a repeated `let name` becomes a reassignment, `.union()` / `.difference()` / `.intersection()` become `+` / `-` / `&`, and a script with no `part` gets one. The prompt now states these rules.
 - 3D modeller: OpenSCAD is replaced by claykit. Sage writes a short claykit script, builds it, runs the script's own `assert` lines and a closed-solid check, shows the model the measured sizes with a four-view render, and feeds compile errors and failed asserts back to the model for repair. Technical drawings come from `claykit drawing`. Install with `npm install -g claykit` (or set `SAGE_CLAYKIT_PATH`); `SAGE_OPENSCAD_PATH` is gone. Old `.scad` versions are kept but no longer build.
 - OpenSCAD models: before a generated model is compiled, Sage now repairs the mistakes local models keep making: `(x, y)` points become `[x, y]`, a `polygon()` passed as an argument of `linear_extrude` becomes its child, and `cube(a, b, c)` becomes `cube([a, b, c])`. Comments, strings and valid code are left alone.

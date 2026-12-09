@@ -1,0 +1,70 @@
+{
+  "projectRoot": "C:/Github Sage/SAGE",
+  "batchFiles": [
+    {
+      "path": "sage/static/chat-thoughts.css",
+      "language": "css",
+      "sizeLines": 13,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/index.html",
+      "language": "html",
+      "sizeLines": 108,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/openscad.css",
+      "language": "css",
+      "sizeLines": 12,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/prototype.css",
+      "language": "css",
+      "sizeLines": 26,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/prototype.html",
+      "language": "html",
+      "sizeLines": 46,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/screen.css",
+      "language": "css",
+      "sizeLines": 23,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/screen.html",
+      "language": "html",
+      "sizeLines": 14,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/studio.css",
+      "language": "css",
+      "sizeLines": 96,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "sage/static/style.css",
+      "language": "css",
+      "sizeLines": 378,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "sage/static/chat-thoughts.css": [],
+    "sage/static/index.html": [],
+    "sage/static/openscad.css": [],
+    "sage/static/prototype.css": [],
+    "sage/static/prototype.html": [],
+    "sage/static/screen.css": [],
+    "sage/static/screen.html": [],
+    "sage/static/studio.css": [],
+    "sage/static/style.css": []
+  }
+}

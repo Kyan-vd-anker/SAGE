@@ -1,0 +1,179 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/static/style.css",
+      "type": "file",
+      "name": "style.css",
+      "filePath": "sage/static/style.css",
+      "summary": "Base stylesheet for the Sage dashboard: CSS custom-property theme (light, dark and night modes), zone-coloured label tape, app shell layout, forms, chat, drawers and responsive breakpoints.",
+      "tags": ["configuration", "theme", "layout", "dashboard", "stylesheet"],
+      "complexity": "complex",
+      "languageNotes": "Theming is driven by CSS custom properties on :root with overrides for prefers-color-scheme, the html[data-sleep] night mode and per-zone body[data-zone] attributes."
+    },
+    {
+      "id": "file:sage/static/index.html",
+      "type": "file",
+      "name": "index.html",
+      "filePath": "sage/static/index.html",
+      "summary": "Main single-page dashboard shell: sidebar navigation, chat page, and the many page sections (studio, workshop, inventory, projects, research and others) that the front-end scripts toggle.",
+      "tags": ["entry-point", "dashboard", "html", "single-page-app", "navigation"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/static/studio.css",
+      "type": "file",
+      "name": "studio.css",
+      "filePath": "sage/static/studio.css",
+      "summary": "Stylesheet for the Studio document page: layout grid, a transparent-textarea-over-backdrop code editor with line highlight levels, spreadsheet grid, previews and the assistant panel.",
+      "tags": ["stylesheet", "editor", "studio", "layout", "ui-component"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/static/openscad.css",
+      "type": "file",
+      "name": "openscad.css",
+      "filePath": "sage/static/openscad.css",
+      "summary": "Stylesheet for the OpenSCAD 3D modeller page: two-column layout, technical drawing and schematic preview cards, and the styled image upload dropzone.",
+      "tags": ["stylesheet", "layout", "3d-modeller", "ui-component", "responsive"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/chat-thoughts.css",
+      "type": "file",
+      "name": "chat-thoughts.css",
+      "filePath": "sage/static/chat-thoughts.css",
+      "summary": "Small stylesheet for the collapsible agent thoughts panel in chat: step list, prompt payload blocks and explanation text.",
+      "tags": ["stylesheet", "chat", "ui-component", "disclosure"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/prototype.css",
+      "type": "file",
+      "name": "prototype.css",
+      "filePath": "sage/static/prototype.css",
+      "summary": "Stylesheet for the Prototype designer page: two-column layout, code textareas, a parts table and the 3D STL preview canvas.",
+      "tags": ["stylesheet", "layout", "prototype", "ui-component"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/prototype.html",
+      "type": "file",
+      "name": "prototype.html",
+      "filePath": "sage/static/prototype.html",
+      "summary": "HTML fragment for the Prototype designer page section, holding the brief form, design plan, firmware, schematic, mechanical model and version-save controls with a safety notice.",
+      "tags": ["markup", "prototype", "ui-component", "form", "page-fragment"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/screen.css",
+      "type": "file",
+      "name": "screen.css",
+      "filePath": "sage/static/screen.css",
+      "summary": "Stylesheet for the full-screen presentation view: dark full-viewport layout, centred panel and text areas, and a results list for search output.",
+      "tags": ["stylesheet", "fullscreen", "presentation", "dark-theme"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/screen.html",
+      "type": "file",
+      "name": "screen.html",
+      "filePath": "sage/static/screen.html",
+      "summary": "Minimal standalone HTML shell for the full-screen Sage display, with a title bar, a close button and a stage element populated by screen.js.",
+      "tags": ["entry-point", "markup", "fullscreen", "presentation", "html"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/static/index.html",
+      "target": "file:sage/static/style.css",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/index.html",
+      "target": "file:sage/static/studio.css",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/index.html",
+      "target": "file:sage/static/openscad.css",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/index.html",
+      "target": "file:sage/static/chat-thoughts.css",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/prototype.html",
+      "target": "file:sage/static/prototype.css",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/screen.html",
+      "target": "file:sage/static/screen.css",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/prototype.html",
+      "target": "file:sage/static/index.html",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/static/style.css",
+      "target": "file:sage/static/index.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/studio.css",
+      "target": "file:sage/static/index.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/openscad.css",
+      "target": "file:sage/static/index.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/chat-thoughts.css",
+      "target": "file:sage/static/index.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/prototype.css",
+      "target": "file:sage/static/prototype.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:sage/static/screen.css",
+      "target": "file:sage/static/screen.html",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+ "projectRoot": "C:/Github Sage/SAGE",
+ "batchFiles": [
+  {
+   "path": "tests/sci_fixtures.py",
+   "language": "python",
+   "sizeLines": 152,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_chat_rendering.js",
+   "language": "javascript",
+   "sizeLines": 18,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_ring_state.js",
+   "language": "javascript",
+   "sizeLines": 63,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_screen_helper.py",
+   "language": "python",
+   "sizeLines": 41,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_sheet_engine.js",
+   "language": "javascript",
+   "sizeLines": 35,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_static_syntax.py",
+   "language": "python",
+   "sizeLines": 19,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_voice_phone.js",
+   "language": "javascript",
+   "sizeLines": 33,
+   "fileCategory": "code"
+  }
+ ],
+ "batchImportData": {
+  "tests/sci_fixtures.py": [],
+  "tests/test_chat_rendering.js": [],
+  "tests/test_ring_state.js": [],
+  "tests/test_screen_helper.py": [],
+  "tests/test_sheet_engine.js": [],
+  "tests/test_static_syntax.py": [],
+  "tests/test_voice_phone.js": []
+ }
+}

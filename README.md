@@ -144,6 +144,7 @@ The provided Ollama blobs can be used as GGUF files if they have the `GGUF` head
    ```
    Do not change permissions on Ollama's original blob.
 2. Edit `~/.config/sage/llama.env`: point `SAGE_LLAMA_CPP_MODEL_PATH` at `/home/<user>/models/sage-9b-local.gguf`, use port `8080`, set `SAGE_LLAMA_CPP_CACHE_DIR=/home/<user>/SAGE/data/kv-cache-deep`, and set `SAGE_NUM_CTX=16384`.
+   Optional speed-up: set `SAGE_LLAMA_CPP_DRAFT_MODEL_PATH` to the 3B GGUF in this file (see the comments in `llama.env.example`). The 9B then drafts-and-verifies with the 3B (speculative decoding): same answers, usually noticeably faster. Both must be the same model family; it costs a little extra RAM.
 3. Configure the fast server:
    ```
    cp ~/SAGE/llama-fast.env.example ~/.config/sage/llama-fast.env

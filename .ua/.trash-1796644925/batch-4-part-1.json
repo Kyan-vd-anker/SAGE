@@ -1,0 +1,1572 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/autonomy.py",
+      "type": "file",
+      "name": "autonomy.py",
+      "filePath": "sage/autonomy.py",
+      "summary": "Autonomous background actions: queues vault change reviews, records project corrections, and runs event-triggered jobs.",
+      "tags": [
+        "autonomy",
+        "event-handler",
+        "background-jobs",
+        "vault"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/autonomy.py:queue_vault_change_reviews",
+      "type": "function",
+      "name": "queue_vault_change_reviews",
+      "filePath": "sage/autonomy.py",
+      "lineRange": [
+        8,
+        63
+      ],
+      "summary": "Queues review work for vault changes so they are checked before they take effect.",
+      "tags": [
+        "vault",
+        "review",
+        "background-jobs"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/autonomy.py:capture_project_correction",
+      "type": "function",
+      "name": "capture_project_correction",
+      "filePath": "sage/autonomy.py",
+      "lineRange": [
+        66,
+        89
+      ],
+      "summary": "Records a user correction against a project so later runs can learn from it.",
+      "tags": [
+        "learning",
+        "project-memory",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/autonomy.py:run_event_job",
+      "type": "function",
+      "name": "run_event_job",
+      "filePath": "sage/autonomy.py",
+      "lineRange": [
+        92,
+        168
+      ],
+      "summary": "Runs the autonomous job triggered by an event, dispatching on the event kind.",
+      "tags": [
+        "event-handler",
+        "background-jobs",
+        "autonomy"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/council.py",
+      "type": "file",
+      "name": "council.py",
+      "filePath": "sage/council.py",
+      "summary": "Multi-seat council that runs solver, skeptic, verifier and judge passes over a problem, checks computed claims, and writes a report; exposes start, cancel and describe entry points.",
+      "tags": [
+        "orchestration",
+        "llm-client",
+        "background-jobs",
+        "api-handler"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:sage/council.py:_Council",
+      "type": "class",
+      "name": "_Council",
+      "filePath": "sage/council.py",
+      "lineRange": [
+        236,
+        445
+      ],
+      "summary": "Holds one council run state and drives its seats through passes until the problem settles, stalls, or runs out of time.",
+      "tags": [
+        "orchestration",
+        "state-machine",
+        "llm-client"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/council.py:_evaluate",
+      "type": "function",
+      "name": "_evaluate",
+      "filePath": "sage/council.py",
+      "lineRange": [
+        104,
+        122
+      ],
+      "summary": "Combines the judge verdict and the computed checks to decide whether a pass is settled.",
+      "tags": [
+        "validation",
+        "llm-client",
+        "orchestration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/council.py:safe_eval",
+      "type": "function",
+      "name": "safe_eval",
+      "filePath": "sage/council.py",
+      "lineRange": [
+        125,
+        136
+      ],
+      "summary": "Evaluates plain arithmetic for calculator checks and rejects anything else.",
+      "tags": [
+        "validation",
+        "security",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/council.py:run_job",
+      "type": "function",
+      "name": "run_job",
+      "filePath": "sage/council.py",
+      "lineRange": [
+        448,
+        484
+      ],
+      "summary": "Background job entry point that runs a council to completion and saves its report.",
+      "tags": [
+        "background-jobs",
+        "orchestration",
+        "job-runner"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/council.py:start",
+      "type": "function",
+      "name": "start",
+      "filePath": "sage/council.py",
+      "lineRange": [
+        488,
+        508
+      ],
+      "summary": "Validates a council request and queues it as a background job.",
+      "tags": [
+        "api-handler",
+        "background-jobs",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/council.py:describe",
+      "type": "function",
+      "name": "describe",
+      "filePath": "sage/council.py",
+      "lineRange": [
+        532,
+        556
+      ],
+      "summary": "Builds the display description of a council run.",
+      "tags": [
+        "serialization",
+        "utility",
+        "orchestration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/jobs.py",
+      "type": "file",
+      "name": "jobs.py",
+      "filePath": "sage/jobs.py",
+      "summary": "Background job runner covering reflection, learning, research, code-project, paper and task jobs, plus a worker loop that dispatches queued work.",
+      "tags": [
+        "job-runner",
+        "worker",
+        "background-jobs",
+        "service"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/jobs.py:reflect",
+      "type": "function",
+      "name": "reflect",
+      "filePath": "sage/jobs.py",
+      "lineRange": [
+        96,
+        202
+      ],
+      "summary": "Runs a reflection pass over recent activity and writes what it learns back to memory.",
+      "tags": [
+        "learning",
+        "memory",
+        "background-jobs"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/jobs.py:run_project_paper",
+      "type": "function",
+      "name": "run_project_paper",
+      "filePath": "sage/jobs.py",
+      "lineRange": [
+        381,
+        446
+      ],
+      "summary": "Builds a project paper from gathered evidence and measurement plots as a background job.",
+      "tags": [
+        "documentation",
+        "background-jobs",
+        "data-pipeline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/jobs.py:run_code_project",
+      "type": "function",
+      "name": "run_code_project",
+      "filePath": "sage/jobs.py",
+      "lineRange": [
+        258,
+        294
+      ],
+      "summary": "Runs the code-project job that generates and tests code for a project.",
+      "tags": [
+        "code-generation",
+        "background-jobs",
+        "job-runner"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/jobs.py:run_learning",
+      "type": "function",
+      "name": "run_learning",
+      "filePath": "sage/jobs.py",
+      "lineRange": [
+        204,
+        231
+      ],
+      "summary": "Runs the learning job that extracts lessons from recent interactions.",
+      "tags": [
+        "learning",
+        "background-jobs",
+        "job-runner"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/jobs.py:_run_job",
+      "type": "function",
+      "name": "_run_job",
+      "filePath": "sage/jobs.py",
+      "lineRange": [
+        544,
+        620
+      ],
+      "summary": "Dispatches a queued job to its handler based on the job kind.",
+      "tags": [
+        "job-dispatch",
+        "background-jobs",
+        "orchestration"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/jobs.py:worker",
+      "type": "function",
+      "name": "worker",
+      "filePath": "sage/jobs.py",
+      "lineRange": [
+        622,
+        675
+      ],
+      "summary": "Long-running loop that pulls queued jobs and runs them.",
+      "tags": [
+        "worker",
+        "background-jobs",
+        "service"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/llm.py",
+      "type": "file",
+      "name": "llm.py",
+      "filePath": "sage/llm.py",
+      "summary": "Local LLM client layer for Ollama and llama.cpp: streaming chat, prompt assembly and context fitting, lane routing, speed statistics, and interruptible background requests.",
+      "tags": [
+        "llm-client",
+        "streaming",
+        "service",
+        "context-management"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/llm.py:chat_stream",
+      "type": "function",
+      "name": "chat_stream",
+      "filePath": "sage/llm.py",
+      "lineRange": [
+        570,
+        654
+      ],
+      "summary": "Streams a chat completion from the selected backend, yielding tokens and honouring cancellation.",
+      "tags": [
+        "llm-client",
+        "streaming",
+        "api-handler"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/llm.py:chat_message",
+      "type": "function",
+      "name": "chat_message",
+      "filePath": "sage/llm.py",
+      "lineRange": [
+        701,
+        781
+      ],
+      "summary": "Sends a chat request and returns the complete assistant message, including any tool calls.",
+      "tags": [
+        "llm-client",
+        "tool-use",
+        "api-handler"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/llm.py:_llamacpp_stream",
+      "type": "function",
+      "name": "_llamacpp_stream",
+      "filePath": "sage/llm.py",
+      "lineRange": [
+        347,
+        436
+      ],
+      "summary": "Streams completions from a llama.cpp server and parses its incremental output.",
+      "tags": [
+        "streaming",
+        "llm-client",
+        "parser"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/llm.py:_background_request",
+      "type": "function",
+      "name": "_background_request",
+      "filePath": "sage/llm.py",
+      "lineRange": [
+        481,
+        535
+      ],
+      "summary": "Runs low-priority background LLM requests that yield to interactive chat.",
+      "tags": [
+        "llm-client",
+        "background-jobs",
+        "scheduling"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/llm.py:_fit_conversation",
+      "type": "function",
+      "name": "_fit_conversation",
+      "filePath": "sage/llm.py",
+      "lineRange": [
+        41,
+        67
+      ],
+      "summary": "Trims conversation history so it fits the model context window.",
+      "tags": [
+        "context-management",
+        "llm-client",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/llm.py:status",
+      "type": "function",
+      "name": "status",
+      "filePath": "sage/llm.py",
+      "lineRange": [
+        795,
+        849
+      ],
+      "summary": "Reports backend, model and speed status for the dashboard.",
+      "tags": [
+        "monitoring",
+        "serialization",
+        "llm-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:sage/llm.py:StreamCancel",
+      "type": "class",
+      "name": "StreamCancel",
+      "filePath": "sage/llm.py",
+      "lineRange": [
+        547,
+        567
+      ],
+      "summary": "Cooperative cancellation flag for an in-flight streamed response.",
+      "tags": [
+        "concurrency",
+        "utility",
+        "streaming"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/openscad.py",
+      "type": "file",
+      "name": "openscad.py",
+      "filePath": "sage/openscad.py",
+      "summary": "OpenSCAD design service: generates and revises .scad models, renders STL and preview images, runs visual review loops, and produces dimensioned technical drawings as versioned saves.",
+      "tags": [
+        "cad",
+        "code-generation",
+        "service",
+        "versioning"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/openscad.py:_render",
+      "type": "function",
+      "name": "_render",
+      "filePath": "sage/openscad.py",
+      "lineRange": [
+        63,
+        94
+      ],
+      "summary": "Runs the OpenSCAD executable to produce the STL and preview output for a model version.",
+      "tags": [
+        "cad",
+        "subprocess",
+        "build-system"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/openscad.py:_visual_review",
+      "type": "function",
+      "name": "_visual_review",
+      "filePath": "sage/openscad.py",
+      "lineRange": [
+        258,
+        293
+      ],
+      "summary": "Asks a vision-capable model to review rendered views of a model and report problems.",
+      "tags": [
+        "cad",
+        "llm-client",
+        "review"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/openscad.py:_review_and_revise",
+      "type": "function",
+      "name": "_review_and_revise",
+      "filePath": "sage/openscad.py",
+      "lineRange": [
+        296,
+        317
+      ],
+      "summary": "Runs review and revise cycles on a generated model, saving each result as a new version.",
+      "tags": [
+        "cad",
+        "review",
+        "versioning"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/openscad.py:create_design",
+      "type": "function",
+      "name": "create_design",
+      "filePath": "sage/openscad.py",
+      "lineRange": [
+        320,
+        338
+      ],
+      "summary": "Creates a new OpenSCAD design from a prompt and saves it as the first version.",
+      "tags": [
+        "cad",
+        "code-generation",
+        "api-handler"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/openscad.py:revise_design",
+      "type": "function",
+      "name": "revise_design",
+      "filePath": "sage/openscad.py",
+      "lineRange": [
+        341,
+        362
+      ],
+      "summary": "Revises an existing design from a prompt and saves the result as a new immutable version.",
+      "tags": [
+        "cad",
+        "versioning",
+        "code-generation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/openscad.py:create_technical_drawing",
+      "type": "function",
+      "name": "create_technical_drawing",
+      "filePath": "sage/openscad.py",
+      "lineRange": [
+        462,
+        525
+      ],
+      "summary": "Produces an orthographic technical drawing with dimensions for a model version.",
+      "tags": [
+        "cad",
+        "documentation",
+        "drawing"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/prototype.py",
+      "type": "file",
+      "name": "prototype.py",
+      "filePath": "sage/prototype.py",
+      "summary": "Prototype package builder: an LLM-generated plan is validated, then turned into schematic, OpenSCAD and firmware artifacts saved as immutable versions.",
+      "tags": [
+        "prototyping",
+        "code-generation",
+        "validation",
+        "service"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/prototype.py:_validate_plan",
+      "type": "function",
+      "name": "_validate_plan",
+      "filePath": "sage/prototype.py",
+      "lineRange": [
+        44,
+        108
+      ],
+      "summary": "Validates a generated prototype plan for duplicate references, quantities and structure.",
+      "tags": [
+        "validation",
+        "prototyping",
+        "data-model"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/prototype.py:_generate_package",
+      "type": "function",
+      "name": "_generate_package",
+      "filePath": "sage/prototype.py",
+      "lineRange": [
+        169,
+        197
+      ],
+      "summary": "Generates the schematic, CAD and firmware artifacts for a validated prototype plan.",
+      "tags": [
+        "code-generation",
+        "prototyping",
+        "orchestration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/prototype.py:_prepare_artifacts",
+      "type": "function",
+      "name": "_prepare_artifacts",
+      "filePath": "sage/prototype.py",
+      "lineRange": [
+        200,
+        221
+      ],
+      "summary": "Prepares the generated outputs into the artifact package stored for a version.",
+      "tags": [
+        "prototyping",
+        "serialization",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/prototype.py:create_design",
+      "type": "function",
+      "name": "create_design",
+      "filePath": "sage/prototype.py",
+      "lineRange": [
+        282,
+        296
+      ],
+      "summary": "Creates a prototype package from a request and saves its first version.",
+      "tags": [
+        "prototyping",
+        "api-handler",
+        "versioning"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/prototype.py:revise_design",
+      "type": "function",
+      "name": "revise_design",
+      "filePath": "sage/prototype.py",
+      "lineRange": [
+        299,
+        319
+      ],
+      "summary": "Revises a prototype package and saves the result as a new version.",
+      "tags": [
+        "prototyping",
+        "versioning",
+        "code-generation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/research.py",
+      "type": "file",
+      "name": "research.py",
+      "filePath": "sage/research.py",
+      "summary": "Web search and page text fetching, with a small HTML parser for search results and a relevance filter for the returned pages.",
+      "tags": [
+        "research",
+        "web-search",
+        "web-scraping",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:sage/research.py:SearchParser",
+      "type": "class",
+      "name": "SearchParser",
+      "filePath": "sage/research.py",
+      "lineRange": [
+        9,
+        23
+      ],
+      "summary": "HTMLParser subclass that pulls result links and snippets out of search-engine HTML.",
+      "tags": [
+        "web-scraping",
+        "parser",
+        "research"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/research.py:search",
+      "type": "function",
+      "name": "search",
+      "filePath": "sage/research.py",
+      "lineRange": [
+        25,
+        41
+      ],
+      "summary": "Runs a web search and returns the parsed result entries.",
+      "tags": [
+        "research",
+        "web-search",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/research.py:search_with_config",
+      "type": "function",
+      "name": "search_with_config",
+      "filePath": "sage/research.py",
+      "lineRange": [
+        76,
+        95
+      ],
+      "summary": "Runs search using the configured endpoint and relevance filter.",
+      "tags": [
+        "research",
+        "configuration",
+        "web-search"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/research.py:fetch_text",
+      "type": "function",
+      "name": "fetch_text",
+      "filePath": "sage/research.py",
+      "lineRange": [
+        52,
+        58
+      ],
+      "summary": "Downloads a page and extracts its readable text.",
+      "tags": [
+        "web-scraping",
+        "research",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/routes.py",
+      "type": "file",
+      "name": "routes.py",
+      "filePath": "sage/routes.py",
+      "summary": "HTTP route table: GET and POST handlers that dispatch API requests to the feature modules.",
+      "tags": [
+        "api-handler",
+        "routing",
+        "entry-point",
+        "http"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/routes.py:get",
+      "type": "function",
+      "name": "get",
+      "filePath": "sage/routes.py",
+      "lineRange": [
+        18,
+        74
+      ],
+      "summary": "Handles GET API routes, dispatching each path to the feature module that serves it.",
+      "tags": [
+        "api-handler",
+        "routing",
+        "entry-point"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/routes.py:post",
+      "type": "function",
+      "name": "post",
+      "filePath": "sage/routes.py",
+      "lineRange": [
+        77,
+        186
+      ],
+      "summary": "Handles POST API routes, dispatching writes to their feature modules.",
+      "tags": [
+        "api-handler",
+        "routing",
+        "http"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "function:sage/autonomy.py:queue_vault_change_reviews",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "function:sage/autonomy.py:queue_vault_change_reviews",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "function:sage/autonomy.py:capture_project_correction",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "function:sage/autonomy.py:capture_project_correction",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "function:sage/autonomy.py:run_event_job",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "function:sage/autonomy.py:run_event_job",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "class:sage/council.py:_Council",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:_evaluate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:safe_eval",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:safe_eval",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:run_job",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:run_job",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:start",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:start",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:describe",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "function:sage/council.py:describe",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:reflect",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:reflect",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:run_project_paper",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:run_project_paper",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:run_code_project",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:run_code_project",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:run_learning",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:run_learning",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:_run_job",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:worker",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "function:sage/jobs.py:worker",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:chat_stream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:chat_stream",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:chat_message",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:chat_message",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:_llamacpp_stream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:_background_request",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:_fit_conversation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:status",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "function:sage/llm.py:status",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "class:sage/llm.py:StreamCancel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "class:sage/llm.py:StreamCancel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:_render",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:_visual_review",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:_review_and_revise",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:create_design",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:create_design",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:revise_design",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:revise_design",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:create_technical_drawing",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "function:sage/openscad.py:create_technical_drawing",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "function:sage/prototype.py:_validate_plan",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "function:sage/prototype.py:_generate_package",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "function:sage/prototype.py:_prepare_artifacts",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "function:sage/prototype.py:create_design",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "function:sage/prototype.py:create_design",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "function:sage/prototype.py:revise_design",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "function:sage/prototype.py:revise_design",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "class:sage/research.py:SearchParser",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "class:sage/research.py:SearchParser",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "function:sage/research.py:search",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "function:sage/research.py:search",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "function:sage/research.py:search_with_config",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "function:sage/research.py:search_with_config",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "function:sage/research.py:fetch_text",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/research.py",
+      "target": "function:sage/research.py:fetch_text",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "function:sage/routes.py:get",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "function:sage/routes.py:get",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "function:sage/routes.py:post",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "function:sage/routes.py:post",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "file:sage/jobs.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/autonomy.py",
+      "target": "file:sage/vault_io.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:sage/jobs.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:sage/library.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:sage/research.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "file:sage/engineering.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/jobs.py",
+      "target": "file:sage/research.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "file:sage/llamacpp.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "file:sage/openscad.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "file:sage/schematic.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/council.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/knowledge.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/modules.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/openscad.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/planner.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/prototype.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/scheduler.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/schematic.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/routes.py",
+      "target": "file:sage/studio.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/council.py",
+      "target": "file:tests/test_council.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/openscad.py",
+      "target": "file:tests/test_openscad.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/prototype.py",
+      "target": "file:tests/test_prototype.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/llm.py",
+      "target": "file:tests/test_routing_eval.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

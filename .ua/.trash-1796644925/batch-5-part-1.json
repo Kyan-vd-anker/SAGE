@@ -1,0 +1,1680 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/agent.py",
+      "type": "file",
+      "name": "agent.py",
+      "filePath": "sage/agent.py",
+      "summary": "Core chat agent that routes each user message through context selection, model rounds, a tool-call loop and approval gates before replying.",
+      "tags": [
+        "agent",
+        "chat",
+        "tool-loop",
+        "context-management",
+        "approval-gate"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/agent.py:explain_answer",
+      "type": "function",
+      "name": "explain_answer",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        105,
+        136
+      ],
+      "summary": "Builds a concise explanation of a chat exchange from the model reply.",
+      "tags": [
+        "explanation",
+        "chat"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/agent.py:web_search_query",
+      "type": "function",
+      "name": "web_search_query",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        154,
+        164
+      ],
+      "summary": "Derives a web search query from the user's message.",
+      "tags": [
+        "search",
+        "query-building"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:update_context_pins",
+      "type": "function",
+      "name": "update_context_pins",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        209,
+        224
+      ],
+      "summary": "Updates the context items the user has pinned for later turns.",
+      "tags": [
+        "context-management",
+        "pins"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_is_smalltalk",
+      "type": "function",
+      "name": "_is_smalltalk",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        177,
+        187
+      ],
+      "summary": "Detects greetings and social check-ins so they skip tools and context lookup.",
+      "tags": [
+        "routing",
+        "smalltalk"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_context_item",
+      "type": "function",
+      "name": "_context_item",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        192,
+        201
+      ],
+      "summary": "Formats one context entry (pin, memory or message) for the prompt.",
+      "tags": [
+        "context-management",
+        "formatting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_fit_context_content",
+      "type": "function",
+      "name": "_fit_context_content",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        231,
+        244
+      ],
+      "summary": "Trims context content to fit the remaining character budget.",
+      "tags": [
+        "context-management",
+        "budget"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_relevant_context",
+      "type": "function",
+      "name": "_relevant_context",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        246,
+        321
+      ],
+      "summary": "Selects the memories and past messages most relevant to the current question within a character budget.",
+      "tags": [
+        "context-selection",
+        "retrieval",
+        "budget"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/agent.py:_queue_approval",
+      "type": "function",
+      "name": "_queue_approval",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        323,
+        339
+      ],
+      "summary": "Queues a tool action that needs the user's approval before it runs.",
+      "tags": [
+        "approval-gate",
+        "queue"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_tool_result_reply",
+      "type": "function",
+      "name": "_tool_result_reply",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        341,
+        357
+      ],
+      "summary": "Turns a tool result into the reply text shown to the user.",
+      "tags": [
+        "tool-loop",
+        "reply"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:project_context",
+      "type": "function",
+      "name": "project_context",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        359,
+        387
+      ],
+      "summary": "Assembles project-related context (tasks, assets, records) for a question.",
+      "tags": [
+        "context-management",
+        "projects"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_text_tool_calls",
+      "type": "function",
+      "name": "_text_tool_calls",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        389,
+        415
+      ],
+      "summary": "Parses tool calls that the model wrote as plain text instead of structured calls.",
+      "tags": [
+        "tool-loop",
+        "parsing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_recover_invalid_tool_response",
+      "type": "function",
+      "name": "_recover_invalid_tool_response",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        417,
+        430
+      ],
+      "summary": "Recovers a usable reply when the model returns an invalid tool response.",
+      "tags": [
+        "tool-loop",
+        "error-recovery"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_direct_reply",
+      "type": "function",
+      "name": "_direct_reply",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        432,
+        441
+      ],
+      "summary": "Produces a reply without tools for simple messages.",
+      "tags": [
+        "reply",
+        "routing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_stream_gate",
+      "type": "function",
+      "name": "_stream_gate",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        455,
+        466
+      ],
+      "summary": "Decides whether streamed model output may be shown before a risky step is cleared.",
+      "tags": [
+        "streaming",
+        "safety-gate"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_model_round",
+      "type": "function",
+      "name": "_model_round",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        468,
+        477
+      ],
+      "summary": "Runs one model call round and returns its output for the tool loop.",
+      "tags": [
+        "llm",
+        "tool-loop"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_started_tainted",
+      "type": "function",
+      "name": "_started_tainted",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        481,
+        498
+      ],
+      "summary": "Checks whether this turn already read outside text, which marks later risky actions for approval.",
+      "tags": [
+        "untrusted-input",
+        "taint"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_tool_loop",
+      "type": "function",
+      "name": "_tool_loop",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        500,
+        664
+      ],
+      "summary": "Runs the model-tool loop: executes requested tools, feeds results back and stops at approval gates or limits.",
+      "tags": [
+        "tool-loop",
+        "orchestration",
+        "approval-gate"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/agent.py:_window_start",
+      "type": "function",
+      "name": "_window_start",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        666,
+        675
+      ],
+      "summary": "Computes the transcript window start in whole blocks so the prompt prefix stays stable between turns.",
+      "tags": [
+        "prompt-caching",
+        "context-window"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_transcript",
+      "type": "function",
+      "name": "_transcript",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        678,
+        706
+      ],
+      "summary": "Builds the conversation messages sent to the model from the windowed history.",
+      "tags": [
+        "context-window",
+        "transcript"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:_respond_with_documents",
+      "type": "function",
+      "name": "_respond_with_documents",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        709,
+        725
+      ],
+      "summary": "Answers a question using the documents attached to the conversation.",
+      "tags": [
+        "documents",
+        "reply"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/agent.py:respond",
+      "type": "function",
+      "name": "respond",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        727,
+        891
+      ],
+      "summary": "Main chat-turn entry point: classifies the message, gathers context, runs model rounds and the tool loop, then returns the reply.",
+      "tags": [
+        "entry-point",
+        "orchestration",
+        "chat"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/agent.py:resolve_tool_approval",
+      "type": "function",
+      "name": "resolve_tool_approval",
+      "filePath": "sage/agent.py",
+      "lineRange": [
+        893,
+        938
+      ],
+      "summary": "Applies the user's approve or decline decision to a pending tool action.",
+      "tags": [
+        "approval-gate",
+        "tool-loop"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/code_output.py",
+      "type": "file",
+      "name": "code_output.py",
+      "filePath": "sage/code_output.py",
+      "summary": "Helpers that extract fenced code blocks from a model answer and save the answer's code output.",
+      "tags": [
+        "code-extraction",
+        "output",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/code_output.py:extract_blocks",
+      "type": "function",
+      "name": "extract_blocks",
+      "filePath": "sage/code_output.py",
+      "lineRange": [
+        17,
+        26
+      ],
+      "summary": "Pulls fenced code blocks out of a model answer.",
+      "tags": [
+        "code-extraction",
+        "parsing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/code_output.py:save_answer",
+      "type": "function",
+      "name": "save_answer",
+      "filePath": "sage/code_output.py",
+      "lineRange": [
+        29,
+        51
+      ],
+      "summary": "Saves the code blocks of an answer to files.",
+      "tags": [
+        "code-extraction",
+        "file-output"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/computer_tasks.py",
+      "type": "file",
+      "name": "computer_tasks.py",
+      "filePath": "sage/computer_tasks.py",
+      "summary": "Tracks multi-step computer-control tasks: creation, step progress, status changes and recovery after an interrupted run.",
+      "tags": [
+        "task-tracking",
+        "state-management",
+        "recovery",
+        "automation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/computer_tasks.py:_label",
+      "type": "function",
+      "name": "_label",
+      "filePath": "sage/computer_tasks.py",
+      "lineRange": [
+        13,
+        39
+      ],
+      "summary": "Builds a readable label for a computer task.",
+      "tags": [
+        "formatting",
+        "task-tracking"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/computer_tasks.py:get",
+      "type": "function",
+      "name": "get",
+      "filePath": "sage/computer_tasks.py",
+      "lineRange": [
+        51,
+        64
+      ],
+      "summary": "Returns one computer task by id.",
+      "tags": [
+        "task-tracking",
+        "lookup"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/computer_tasks.py:finish_step",
+      "type": "function",
+      "name": "finish_step",
+      "filePath": "sage/computer_tasks.py",
+      "lineRange": [
+        80,
+        89
+      ],
+      "summary": "Marks a task step as finished and records its result.",
+      "tags": [
+        "task-tracking",
+        "state-management"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/computer_tasks.py:recover_on_startup",
+      "type": "function",
+      "name": "recover_on_startup",
+      "filePath": "sage/computer_tasks.py",
+      "lineRange": [
+        102,
+        113
+      ],
+      "summary": "Finds tasks left unfinished by an earlier run and marks them recoverable.",
+      "tags": [
+        "recovery",
+        "startup"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/computer_tasks.py:recovery_context",
+      "type": "function",
+      "name": "recovery_context",
+      "filePath": "sage/computer_tasks.py",
+      "lineRange": [
+        131,
+        146
+      ],
+      "summary": "Builds the context text used to resume a recoverable task.",
+      "tags": [
+        "recovery",
+        "context"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/engineering.py",
+      "type": "file",
+      "name": "engineering.py",
+      "filePath": "sage/engineering.py",
+      "summary": "Engineering calculation and asset-metadata helpers used by the agent's engineering tools.",
+      "tags": [
+        "engineering",
+        "calculations",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/engineering.py:calculate",
+      "type": "function",
+      "name": "calculate",
+      "filePath": "sage/engineering.py",
+      "lineRange": [
+        26,
+        58
+      ],
+      "summary": "Runs an engineering calculation from the given inputs.",
+      "tags": [
+        "engineering",
+        "calculations"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/engineering.py:asset_metadata",
+      "type": "function",
+      "name": "asset_metadata",
+      "filePath": "sage/engineering.py",
+      "lineRange": [
+        61,
+        111
+      ],
+      "summary": "Collects metadata describing an engineering asset.",
+      "tags": [
+        "engineering",
+        "metadata"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/file_search.py",
+      "type": "file",
+      "name": "file_search.py",
+      "filePath": "sage/file_search.py",
+      "summary": "Searches the allowed local folder roots for files whose names match a query.",
+      "tags": [
+        "file-search",
+        "utility",
+        "local-files"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/file_search.py:search_files",
+      "type": "function",
+      "name": "search_files",
+      "filePath": "sage/file_search.py",
+      "lineRange": [
+        37,
+        96
+      ],
+      "summary": "Walks the allowed roots and returns files whose names match the query.",
+      "tags": [
+        "file-search",
+        "filesystem"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/modules.py",
+      "type": "file",
+      "name": "modules.py",
+      "filePath": "sage/modules.py",
+      "summary": "Module loader: discovers built-in and user modules and registers their tools, routes, actions, brief lines and offer rules, with a disable switch.",
+      "tags": [
+        "plugin-system",
+        "module-loader",
+        "registry",
+        "extensibility"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/modules.py:_import",
+      "type": "function",
+      "name": "_import",
+      "filePath": "sage/modules.py",
+      "lineRange": [
+        121,
+        132
+      ],
+      "summary": "Imports a module entry file from a module folder.",
+      "tags": [
+        "plugin-system",
+        "import"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/modules.py:_load_one",
+      "type": "function",
+      "name": "_load_one",
+      "filePath": "sage/modules.py",
+      "lineRange": [
+        143,
+        180
+      ],
+      "summary": "Loads one module, registers its tools, routes and actions, and records the error for a broken module.",
+      "tags": [
+        "plugin-system",
+        "registry",
+        "error-isolation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/modules.py:load",
+      "type": "function",
+      "name": "load",
+      "filePath": "sage/modules.py",
+      "lineRange": [
+        183,
+        195
+      ],
+      "summary": "Loads all enabled modules from the module roots.",
+      "tags": [
+        "plugin-system",
+        "loader"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/modules.py:brief_lines",
+      "type": "function",
+      "name": "brief_lines",
+      "filePath": "sage/modules.py",
+      "lineRange": [
+        280,
+        289
+      ],
+      "summary": "Returns brief-section lines contributed by modules.",
+      "tags": [
+        "plugin-system",
+        "brief"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/modules.py:offer_candidates",
+      "type": "function",
+      "name": "offer_candidates",
+      "filePath": "sage/modules.py",
+      "lineRange": [
+        291,
+        300
+      ],
+      "summary": "Returns offer candidates produced by module offer rules.",
+      "tags": [
+        "plugin-system",
+        "offers"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:sage/modules.py:Module",
+      "type": "class",
+      "name": "Module",
+      "filePath": "sage/modules.py",
+      "lineRange": [
+        40,
+        60
+      ],
+      "summary": "Base class for a loadable module, exposing its summary.",
+      "tags": [
+        "plugin-system",
+        "base-class"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:sage/modules.py:API",
+      "type": "class",
+      "name": "API",
+      "filePath": "sage/modules.py",
+      "lineRange": [
+        63,
+        103
+      ],
+      "summary": "Registration API handed to modules to add tools, routes, actions, brief sections, offer rules and guards.",
+      "tags": [
+        "plugin-system",
+        "api",
+        "registry"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/tools.py",
+      "type": "file",
+      "name": "tools.py",
+      "filePath": "sage/tools.py",
+      "summary": "Built-in tool registry and executor: selects tool definitions for a query, validates arguments, decides permissions, guards untrusted-input risks and creates plugins.",
+      "tags": [
+        "tool-registry",
+        "permission-check",
+        "validation",
+        "plugin-system",
+        "security"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/tools.py:definitions",
+      "type": "function",
+      "name": "definitions",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        83,
+        98
+      ],
+      "summary": "Lists the tool definitions visible to the model.",
+      "tags": [
+        "tool-registry",
+        "definitions"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/tools.py:_validate_schema_value",
+      "type": "function",
+      "name": "_validate_schema_value",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        102,
+        129
+      ],
+      "summary": "Checks one argument value against its schema type.",
+      "tags": [
+        "validation",
+        "schema"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/tools.py:explicit_tool_names",
+      "type": "function",
+      "name": "explicit_tool_names",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        148,
+        157
+      ],
+      "summary": "Finds tool names the user mentioned explicitly in a message.",
+      "tags": [
+        "tool-registry",
+        "matching"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/tools.py:definitions_for_query",
+      "type": "function",
+      "name": "definitions_for_query",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        159,
+        262
+      ],
+      "summary": "Selects the tool definitions relevant to a user query.",
+      "tags": [
+        "tool-registry",
+        "selection"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/tools.py:permission",
+      "type": "function",
+      "name": "permission",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        276,
+        294
+      ],
+      "summary": "Returns the permission level required for a tool call.",
+      "tags": [
+        "permission-check",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/tools.py:check_plugin_code",
+      "type": "function",
+      "name": "check_plugin_code",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        330,
+        350
+      ],
+      "summary": "Scans generated plugin code for disallowed patterns before it is used.",
+      "tags": [
+        "security",
+        "validation",
+        "plugin-system"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/tools.py:_create_plugin",
+      "type": "function",
+      "name": "_create_plugin",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        353,
+        424
+      ],
+      "summary": "Writes a new plugin from generated code after the safety checks.",
+      "tags": [
+        "plugin-system",
+        "code-generation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/tools.py:execute",
+      "type": "function",
+      "name": "execute",
+      "filePath": "sage/tools.py",
+      "lineRange": [
+        427,
+        987
+      ],
+      "summary": "Executes a tool call and returns its result.",
+      "tags": [
+        "tool-execution",
+        "dispatch"
+      ],
+      "complexity": "complex"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:explain_answer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:explain_answer",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:web_search_query",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:update_context_pins",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:update_context_pins",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_is_smalltalk",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_context_item",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_fit_context_content",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_relevant_context",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_queue_approval",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_tool_result_reply",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:project_context",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:project_context",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_text_tool_calls",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_recover_invalid_tool_response",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_direct_reply",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_stream_gate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_model_round",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_started_tainted",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_tool_loop",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_window_start",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_transcript",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:_respond_with_documents",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:respond",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:respond",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:resolve_tool_approval",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "function:sage/agent.py:resolve_tool_approval",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/code_output.py",
+      "target": "function:sage/code_output.py:extract_blocks",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/code_output.py",
+      "target": "function:sage/code_output.py:extract_blocks",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/code_output.py",
+      "target": "function:sage/code_output.py:save_answer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/code_output.py",
+      "target": "function:sage/code_output.py:save_answer",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:_label",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:get",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:get",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:finish_step",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:finish_step",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:recover_on_startup",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:recover_on_startup",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:recovery_context",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "function:sage/computer_tasks.py:recovery_context",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/engineering.py",
+      "target": "function:sage/engineering.py:calculate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/engineering.py",
+      "target": "function:sage/engineering.py:calculate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/engineering.py",
+      "target": "function:sage/engineering.py:asset_metadata",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/engineering.py",
+      "target": "function:sage/engineering.py:asset_metadata",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/file_search.py",
+      "target": "function:sage/file_search.py:search_files",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/file_search.py",
+      "target": "function:sage/file_search.py:search_files",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:_import",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:_load_one",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:load",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:load",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:brief_lines",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:brief_lines",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:offer_candidates",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "function:sage/modules.py:offer_candidates",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "class:sage/modules.py:Module",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "class:sage/modules.py:Module",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "class:sage/modules.py:API",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "class:sage/modules.py:API",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:definitions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:definitions",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:_validate_schema_value",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:explicit_tool_names",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:explicit_tool_names",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:definitions_for_query",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:definitions_for_query",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:permission",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:permission",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:check_plugin_code",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:check_plugin_code",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:_create_plugin",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:execute",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "function:sage/tools.py:execute",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/capture.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/code_output.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/commands.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/computer_tasks.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/docqa.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/entities.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/knowledge.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/modules.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/outlook.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/plugins.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/tools.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/trust.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:sage/userprofile.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/code_output.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/computer_tasks.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/file_search.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/engineering.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/extra_tools.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/file_search.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/jobs.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/kaneo.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/knowledge.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/modules.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/outlook.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/plugins.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/system_control.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/trust.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:sage/vault_projects.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:tests/test_agent_tools.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:tests/test_chat_explanation.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:tests/test_prompt_cache.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/agent.py",
+      "target": "file:tests/test_untrusted_input.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:tests/test_agent_tools.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/tools.py",
+      "target": "file:tests/test_untrusted_input.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "file:tests/test_modules.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/modules.py",
+      "target": "file:tests/test_offers.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

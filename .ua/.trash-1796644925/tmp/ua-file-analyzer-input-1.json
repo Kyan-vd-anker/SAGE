@@ -1,0 +1,362 @@
+{
+ "projectRoot": "C:/Github Sage/SAGE",
+ "batchFiles": [
+  {
+   "path": "sage/__init__.py",
+   "language": "python",
+   "sizeLines": 1,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/ack.py",
+   "language": "python",
+   "sizeLines": 36,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/addons/eyes/module.py",
+   "language": "python",
+   "sizeLines": 76,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/addons/octoprint/module.py",
+   "language": "python",
+   "sizeLines": 251,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/addons/screen/module.py",
+   "language": "python",
+   "sizeLines": 302,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/config.py",
+   "language": "python",
+   "sizeLines": 186,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/eyes.py",
+   "language": "python",
+   "sizeLines": 491,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/llamacpp.py",
+   "language": "python",
+   "sizeLines": 191,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/outlook.py",
+   "language": "python",
+   "sizeLines": 807,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/plugins.py",
+   "language": "python",
+   "sizeLines": 64,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/presence.py",
+   "language": "python",
+   "sizeLines": 155,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/trust.py",
+   "language": "python",
+   "sizeLines": 67,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/voice.py",
+   "language": "python",
+   "sizeLines": 1476,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/voice_util.py",
+   "language": "python",
+   "sizeLines": 210,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/voiceprint.py",
+   "language": "python",
+   "sizeLines": 162,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/vscode.py",
+   "language": "python",
+   "sizeLines": 719,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_ack.py",
+   "language": "python",
+   "sizeLines": 96,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_core.py",
+   "language": "python",
+   "sizeLines": 291,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_eyes.py",
+   "language": "python",
+   "sizeLines": 364,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_llamacpp.py",
+   "language": "python",
+   "sizeLines": 128,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_llm.py",
+   "language": "python",
+   "sizeLines": 402,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_new_plugins.py",
+   "language": "python",
+   "sizeLines": 106,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_outlook_ics.py",
+   "language": "python",
+   "sizeLines": 226,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_planner_research.py",
+   "language": "python",
+   "sizeLines": 41,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_presence.py",
+   "language": "python",
+   "sizeLines": 154,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_screen.py",
+   "language": "python",
+   "sizeLines": 183,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_version.py",
+   "language": "python",
+   "sizeLines": 65,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_voice.py",
+   "language": "python",
+   "sizeLines": 257,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_voice_gate.py",
+   "language": "python",
+   "sizeLines": 157,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_voice_guest.py",
+   "language": "python",
+   "sizeLines": 122,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_voice_listen.py",
+   "language": "python",
+   "sizeLines": 48,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_voiceprint.py",
+   "language": "python",
+   "sizeLines": 61,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_vscode.py",
+   "language": "python",
+   "sizeLines": 541,
+   "fileCategory": "code"
+  }
+ ],
+ "batchImportData": {
+  "sage/__init__.py": [],
+  "sage/ack.py": [
+   "sage/config.py",
+   "sage/llm.py"
+  ],
+  "sage/addons/eyes/module.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/eyes.py"
+  ],
+  "sage/addons/octoprint/module.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py"
+  ],
+  "sage/addons/screen/module.py": [
+   "sage/__init__.py",
+   "sage/config.py"
+  ],
+  "sage/config.py": [],
+  "sage/eyes.py": [
+   "sage/config.py",
+   "sage/db.py"
+  ],
+  "sage/llamacpp.py": [
+   "sage/config.py"
+  ],
+  "sage/outlook.py": [
+   "sage/config.py",
+   "sage/db.py"
+  ],
+  "sage/plugins.py": [
+   "sage/config.py",
+   "sage/db.py"
+  ],
+  "sage/presence.py": [
+   "sage/config.py",
+   "sage/db.py"
+  ],
+  "sage/trust.py": [],
+  "sage/voice.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/events.py",
+   "sage/reminders.py",
+   "sage/trust.py",
+   "sage/voice_util.py"
+  ],
+  "sage/voice_util.py": [],
+  "sage/voiceprint.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/memory.py"
+  ],
+  "sage/vscode.py": [
+   "sage/config.py"
+  ],
+  "tests/test_ack.py": [
+   "sage/__init__.py",
+   "sage/ack.py",
+   "sage/config.py",
+   "sage/voice.py"
+  ],
+  "tests/test_core.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/jobs.py",
+   "sage/plugins.py",
+   "sage/scheduler.py",
+   "sage/telegram.py"
+  ],
+  "tests/test_eyes.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/eyes.py"
+  ],
+  "tests/test_llamacpp.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/llamacpp.py"
+  ],
+  "tests/test_llm.py": [
+   "sage/__init__.py",
+   "sage/llm.py"
+  ],
+  "tests/test_new_plugins.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/plugins.py"
+  ],
+  "tests/test_outlook_ics.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/outlook.py"
+  ],
+  "tests/test_planner_research.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/planner.py"
+  ],
+  "tests/test_presence.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/presence.py",
+   "sage/voice.py"
+  ],
+  "tests/test_screen.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/server.py"
+  ],
+  "tests/test_version.py": [
+   "sage/__init__.py",
+   "sage/config.py"
+  ],
+  "tests/test_voice.py": [
+   "sage/__init__.py",
+   "sage/voice_util.py"
+  ],
+  "tests/test_voice_gate.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/voice.py",
+   "sage/voiceprint.py"
+  ],
+  "tests/test_voice_guest.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/eyes.py",
+   "sage/memory.py",
+   "sage/voice.py",
+   "sage/voiceprint.py"
+  ],
+  "tests/test_voice_listen.py": [
+   "sage/__init__.py",
+   "sage/voice.py"
+  ],
+  "tests/test_voiceprint.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/voiceprint.py"
+  ],
+  "tests/test_vscode.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/llm.py",
+   "sage/server.py",
+   "sage/vscode.py"
+  ]
+ }
+}

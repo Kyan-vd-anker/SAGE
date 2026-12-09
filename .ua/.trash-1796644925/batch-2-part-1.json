@@ -1,0 +1,497 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/__main__.py",
+      "type": "file",
+      "name": "__main__.py",
+      "filePath": "sage/__main__.py",
+      "summary": "Package entry point that starts the Sage server when the package is run as a module.",
+      "tags": [
+        "entry-point",
+        "bootstrap",
+        "cli"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/bench.py",
+      "type": "file",
+      "name": "bench.py",
+      "filePath": "sage/bench.py",
+      "summary": "Workshop measurement helpers that parse measurement values and write bench log entries for a project.",
+      "tags": [
+        "utility",
+        "measurements",
+        "data-logging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/commands.py",
+      "type": "file",
+      "name": "commands.py",
+      "filePath": "sage/commands.py",
+      "summary": "Chat command dispatcher that maps typed commands (stock, notes, times, presence phrases) to the modules that handle them.",
+      "tags": [
+        "command-handler",
+        "dispatcher",
+        "chat"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/events.py",
+      "type": "file",
+      "name": "events.py",
+      "filePath": "sage/events.py",
+      "summary": "Persistent event log that publishes events to SQLite, reads recent events, supports cursor polling and prunes old rows.",
+      "tags": [
+        "event-bus",
+        "persistence",
+        "pubsub"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/extra_tools.py",
+      "type": "file",
+      "name": "extra_tools.py",
+      "filePath": "sage/extra_tools.py",
+      "summary": "Extra agent tool handlers for tasks, positions, parts and memory, with a run() dispatcher that executes a named tool.",
+      "tags": [
+        "tool-handler",
+        "agent-tools",
+        "dispatcher"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/ideas.py",
+      "type": "file",
+      "name": "ideas.py",
+      "filePath": "sage/ideas.py",
+      "summary": "Daily idea workflow: asks the model for ideas, filters blocked topics, stores pending ideas, delivers them and builds approved plugins.",
+      "tags": [
+        "service",
+        "ideas",
+        "llm-workflow"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/nudges.py",
+      "type": "file",
+      "name": "nudges.py",
+      "filePath": "sage/nudges.py",
+      "summary": "Proactive nudge rules (finished print, upcoming event, long session, low stock) evaluated on a tick, silenced during quiet hours.",
+      "tags": [
+        "notifications",
+        "proactive",
+        "rules"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/commands.py:handle",
+      "type": "function",
+      "name": "handle",
+      "filePath": "sage/commands.py",
+      "lineRange": [
+        84,
+        169
+      ],
+      "summary": "Parses a chat command line and dispatches it to the matching Sage handler, returning the reply text.",
+      "tags": [
+        "command-handler",
+        "dispatcher",
+        "chat"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/extra_tools.py:run",
+      "type": "function",
+      "name": "run",
+      "filePath": "sage/extra_tools.py",
+      "lineRange": [
+        96,
+        194
+      ],
+      "summary": "Executes a named extra agent tool with its arguments and returns the result of the matching action.",
+      "tags": [
+        "tool-dispatch",
+        "agent-tools",
+        "dispatcher"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/ideas.py:run_daily",
+      "type": "function",
+      "name": "run_daily",
+      "filePath": "sage/ideas.py",
+      "lineRange": [
+        103,
+        131
+      ],
+      "summary": "Runs the daily idea job: asks the model for ideas, drops blocked topics, stores pending ideas and sends them.",
+      "tags": [
+        "scheduled-job",
+        "ideas",
+        "llm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/nudges.py:long_session",
+      "type": "function",
+      "name": "long_session",
+      "filePath": "sage/nudges.py",
+      "lineRange": [
+        56,
+        75
+      ],
+      "summary": "Fires a nudge after a long continuous work session, based on the current time.",
+      "tags": [
+        "nudge",
+        "rule",
+        "proactive"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/nudges.py:tick",
+      "type": "function",
+      "name": "tick",
+      "filePath": "sage/nudges.py",
+      "lineRange": [
+        87,
+        106
+      ],
+      "summary": "Evaluates the nudge rules in order and delivers the ones that fire, unless quiet hours apply.",
+      "tags": [
+        "nudge",
+        "scheduler-hook",
+        "notifications"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/commands.py",
+      "target": "function:sage/commands.py:handle",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "function:sage/commands.py:handle",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "function:sage/extra_tools.py:run",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "function:sage/extra_tools.py:run",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/ideas.py",
+      "target": "function:sage/ideas.py:run_daily",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/ideas.py",
+      "target": "function:sage/ideas.py:run_daily",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "function:sage/nudges.py:long_session",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "function:sage/nudges.py:long_session",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "function:sage/nudges.py:tick",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "function:sage/nudges.py:tick",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/__main__.py",
+      "target": "file:sage/server.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/bench.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/bench.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/bench.py",
+      "target": "file:sage/recall.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/bench.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/entities.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/parts.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/planner.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/recall.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/trust.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:sage/userprofile.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/events.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "file:sage/council.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "file:sage/planner.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/extra_tools.py",
+      "target": "file:sage/scheduler.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/ideas.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/ideas.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/ideas.py",
+      "target": "file:sage/recall.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "file:sage/offers.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "file:sage/parts.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/ideas.py",
+      "target": "file:tests/test_ideas.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/commands.py",
+      "target": "file:tests/test_presence_commands.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/events.py",
+      "target": "file:tests/test_presence_commands.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/nudges.py",
+      "target": "file:tests/test_presence_commands.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

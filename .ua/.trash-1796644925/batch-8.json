@@ -1,0 +1,292 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/configure-telegram.sh",
+      "type": "file",
+      "name": "configure-telegram.sh",
+      "filePath": "scripts/configure-telegram.sh",
+      "summary": "Prompts privately for a Telegram bot token, validates its format, stores it in a user-only env file wired into the Sage systemd user service, and restarts Sage.",
+      "tags": [
+        "configuration",
+        "security",
+        "ci-cd",
+        "telegram"
+      ],
+      "complexity": "simple",
+      "languageNotes": "Reads the secret with read -s and writes the env file under umask 077 so the token never appears in output or shell history."
+    },
+    {
+      "id": "file:scripts/install-kali-dependencies.sh",
+      "type": "file",
+      "name": "install-kali-dependencies.sh",
+      "filePath": "scripts/install-kali-dependencies.sh",
+      "summary": "Installs the apt packages Sage needs on Kali (Python venv tooling, poppler, xdotool, scrot, ffmpeg, espeak-ng) after checking for sudo and apt-get.",
+      "tags": [
+        "installation",
+        "build-system",
+        "dependencies",
+        "shell"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/install-kali.sh",
+      "type": "file",
+      "name": "install-kali.sh",
+      "filePath": "scripts/install-kali.sh",
+      "summary": "Top-level Kali installer that runs the dependency and runtime setup scripts, enables linger, and enables the sage systemd user service so it starts at boot.",
+      "tags": [
+        "installation",
+        "entry-point",
+        "deployment",
+        "systemd"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/install-update-windows.ps1",
+      "type": "file",
+      "name": "install-update-windows.ps1",
+      "filePath": "scripts/install-update-windows.ps1",
+      "summary": "Windows installer and updater that installs or fast-forwards a SAGE checkout, provisions Git, Python and Ollama via winget, pulls the default Ollama models from config, and validates the Python sources.",
+      "tags": [
+        "installation",
+        "deployment",
+        "windows",
+        "updater"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Reads default model names from sage/config.py with regex rather than importing Python, and copies release files while preserving user data and plugins."
+    },
+    {
+      "id": "file:scripts/publish-release.ps1",
+      "type": "file",
+      "name": "publish-release.ps1",
+      "filePath": "scripts/publish-release.ps1",
+      "summary": "Maintainer release script that bumps VERSION, updates CHANGELOG.md, stages a clean copy excluding private data, and pushes a commit and version tag to GitHub atomically.",
+      "tags": [
+        "ci-cd",
+        "release",
+        "deployment",
+        "versioning"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:scripts/run-llamacpp.sh",
+      "type": "file",
+      "name": "run-llamacpp.sh",
+      "filePath": "scripts/run-llamacpp.sh",
+      "summary": "Launches a llama.cpp llama-server instance for a GGUF model with configurable host, port, context size, threads and a private KV-cache directory.",
+      "tags": [
+        "llm-runtime",
+        "deployment",
+        "configuration",
+        "shell"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/setup-kali-python.sh",
+      "type": "file",
+      "name": "setup-kali-python.sh",
+      "filePath": "scripts/setup-kali-python.sh",
+      "summary": "Empty placeholder script with no commands; it currently contributes nothing to the Kali setup flow.",
+      "tags": [
+        "installation",
+        "placeholder",
+        "shell"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/setup-kali-runtime.sh",
+      "type": "file",
+      "name": "setup-kali-runtime.sh",
+      "filePath": "scripts/setup-kali-runtime.sh",
+      "summary": "Creates Sage's Python virtual environment, installs Schemdraw into it, and writes the systemd user unit or drop-in that runs Sage with that interpreter.",
+      "tags": [
+        "installation",
+        "systemd",
+        "configuration",
+        "python"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Generates the systemd unit through an embedded Python heredoc, with a systemd-quoting helper for paths."
+    },
+    {
+      "id": "file:scripts/update-kali.sh",
+      "type": "file",
+      "name": "update-kali.sh",
+      "filePath": "scripts/update-kali.sh",
+      "summary": "Kali updater that backs up data, fast-forwards the Git checkout from origin, recompiles sources, and restarts the service, rolling back code and restarting on failure.",
+      "tags": [
+        "updater",
+        "deployment",
+        "rollback",
+        "shell"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Uses a rollback trap-like pattern (rollback_code and restore_service) so a failed update restores the previous revision and service state."
+    },
+    {
+      "id": "function:scripts/install-update-windows.ps1:Get-Git",
+      "type": "function",
+      "name": "Get-Git",
+      "filePath": "scripts/install-update-windows.ps1",
+      "lineRange": [
+        35,
+        49
+      ],
+      "summary": "Locates git.exe in standard install paths or on PATH, installing it via winget if missing.",
+      "tags": [
+        "prerequisites",
+        "windows",
+        "git"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/install-update-windows.ps1:Find-Python",
+      "type": "function",
+      "name": "Find-Python",
+      "filePath": "scripts/install-update-windows.ps1",
+      "lineRange": [
+        56,
+        71
+      ],
+      "summary": "Searches known Python 3.10 to 3.13 install folders and PATH entries for a working interpreter.",
+      "tags": [
+        "prerequisites",
+        "windows",
+        "python"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/install-update-windows.ps1:Copy-ReleaseFiles",
+      "type": "function",
+      "name": "Copy-ReleaseFiles",
+      "filePath": "scripts/install-update-windows.ps1",
+      "lineRange": [
+        73,
+        101
+      ],
+      "summary": "Recursively copies release files into the install folder while skipping data, secrets, databases and local startup settings, and never overwriting existing plugins.",
+      "tags": [
+        "file-sync",
+        "windows",
+        "data-preservation",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/publish-release.ps1:Update-Changelog",
+      "type": "function",
+      "name": "Update-Changelog",
+      "filePath": "scripts/publish-release.ps1",
+      "lineRange": [
+        32,
+        44
+      ],
+      "summary": "Inserts a new release section into CHANGELOG.md under Unreleased, folding in pending notes and skipping if the header already exists.",
+      "tags": [
+        "changelog",
+        "release",
+        "text-processing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/publish-release.ps1:Copy-SourceTree",
+      "type": "function",
+      "name": "Copy-SourceTree",
+      "filePath": "scripts/publish-release.ps1",
+      "lineRange": [
+        54,
+        70
+      ],
+      "summary": "Recursively copies the source tree into the staging repository while excluding VCS folders, virtualenvs, data and credential-like files.",
+      "tags": [
+        "file-sync",
+        "release",
+        "data-protection",
+        "utility"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:scripts/install-kali.sh",
+      "target": "file:scripts/install-kali-dependencies.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:scripts/install-kali.sh",
+      "target": "file:scripts/setup-kali-runtime.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:scripts/update-kali.sh",
+      "target": "file:scripts/setup-kali-runtime.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:scripts/publish-release.ps1",
+      "target": "file:scripts/install-update-windows.ps1",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/install-update-windows.ps1",
+      "target": "file:scripts/update-kali.sh",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/install-update-windows.ps1",
+      "target": "function:scripts/install-update-windows.ps1:Get-Git",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/install-update-windows.ps1",
+      "target": "function:scripts/install-update-windows.ps1:Find-Python",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/install-update-windows.ps1",
+      "target": "function:scripts/install-update-windows.ps1:Copy-ReleaseFiles",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/publish-release.ps1",
+      "target": "function:scripts/publish-release.ps1:Update-Changelog",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/publish-release.ps1",
+      "target": "function:scripts/publish-release.ps1:Copy-SourceTree",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    }
+  ]
+}

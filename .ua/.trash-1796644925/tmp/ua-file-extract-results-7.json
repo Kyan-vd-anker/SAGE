@@ -1,0 +1,28 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 0,
+  "filesSkipped": [
+    "sage/static/chat-thoughts.css",
+    "sage/static/index.html",
+    "sage/static/openscad.css",
+    "sage/static/prototype.css",
+    "sage/static/prototype.html",
+    "sage/static/screen.css",
+    "sage/static/screen.html",
+    "sage/static/studio.css",
+    "sage/static/style.css"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 0,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": []
+}

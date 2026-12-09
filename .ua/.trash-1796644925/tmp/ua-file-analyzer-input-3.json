@@ -1,0 +1,223 @@
+{
+  "projectRoot": "C:/Github Sage/SAGE",
+  "batchFiles": [
+    {
+      "path": "sage/addons/kaneo/module.py",
+      "language": "python",
+      "sizeLines": 133,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/capture.py",
+      "language": "python",
+      "sizeLines": 213,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/chronicle.py",
+      "language": "python",
+      "sizeLines": 275,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/db.py",
+      "language": "python",
+      "sizeLines": 180,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/entities.py",
+      "language": "python",
+      "sizeLines": 271,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/evals.py",
+      "language": "python",
+      "sizeLines": 412,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/feedback.py",
+      "language": "python",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/kaneo.py",
+      "language": "python",
+      "sizeLines": 231,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/knowledge.py",
+      "language": "python",
+      "sizeLines": 1032,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/library.py",
+      "language": "python",
+      "sizeLines": 503,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/memory.py",
+      "language": "python",
+      "sizeLines": 845,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/system_control.py",
+      "language": "python",
+      "sizeLines": 393,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/userprofile.py",
+      "language": "python",
+      "sizeLines": 212,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/vault_io.py",
+      "language": "python",
+      "sizeLines": 355,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/vault_projects.py",
+      "language": "python",
+      "sizeLines": 491,
+      "fileCategory": "code"
+    },
+    {
+      "path": "sage/weather.py",
+      "language": "python",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_kaneo.py",
+      "language": "python",
+      "sizeLines": 343,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_kb.py",
+      "language": "python",
+      "sizeLines": 411,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_memory_v2.py",
+      "language": "python",
+      "sizeLines": 313,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "sage/addons/kaneo/module.py": [
+      "sage/__init__.py",
+      "sage/db.py",
+      "sage/kaneo.py",
+      "sage/modules.py"
+    ],
+    "sage/capture.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/entities.py",
+      "sage/memory.py",
+      "sage/userprofile.py"
+    ],
+    "sage/chronicle.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/memory.py"
+    ],
+    "sage/db.py": [
+      "sage/config.py"
+    ],
+    "sage/entities.py": [
+      "sage/config.py",
+      "sage/db.py"
+    ],
+    "sage/evals.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/entities.py",
+      "sage/memory.py",
+      "sage/userprofile.py"
+    ],
+    "sage/feedback.py": [
+      "sage/db.py"
+    ],
+    "sage/kaneo.py": [
+      "sage/config.py",
+      "sage/db.py"
+    ],
+    "sage/knowledge.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/library.py",
+      "sage/memory.py",
+      "sage/vault_io.py"
+    ],
+    "sage/library.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/memory.py"
+    ],
+    "sage/memory.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/entities.py"
+    ],
+    "sage/system_control.py": [
+      "sage/config.py",
+      "sage/vault_io.py"
+    ],
+    "sage/userprofile.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/entities.py"
+    ],
+    "sage/vault_io.py": [
+      "sage/config.py",
+      "sage/db.py"
+    ],
+    "sage/vault_projects.py": [
+      "sage/config.py",
+      "sage/db.py",
+      "sage/kaneo.py",
+      "sage/vault_io.py"
+    ],
+    "sage/weather.py": [
+      "sage/config.py",
+      "sage/memory.py"
+    ],
+    "tests/test_kaneo.py": [
+      "sage/__init__.py",
+      "sage/config.py",
+      "sage/db.py",
+      "sage/kaneo.py"
+    ],
+    "tests/test_kb.py": [
+      "sage/__init__.py",
+      "sage/config.py",
+      "sage/db.py",
+      "sage/knowledge.py",
+      "sage/library.py",
+      "sage/vault_io.py"
+    ],
+    "tests/test_memory_v2.py": [
+      "sage/__init__.py",
+      "sage/capture.py",
+      "sage/config.py",
+      "sage/db.py",
+      "sage/entities.py",
+      "sage/memory.py",
+      "sage/userprofile.py"
+    ]
+  }
+}

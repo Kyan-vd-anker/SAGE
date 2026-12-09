@@ -1,0 +1,942 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/schematic.py",
+      "type": "file",
+      "name": "schematic.py",
+      "filePath": "sage/schematic.py",
+      "summary": "Circuit schematic generator: validates component and wire specs with anchor resolution, renders SVG, and saves schematic versions.",
+      "tags": [
+        "schematic",
+        "validation",
+        "code-generation",
+        "service"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/schematic.py:_validate_spec",
+      "type": "function",
+      "name": "_validate_spec",
+      "filePath": "sage/schematic.py",
+      "lineRange": [
+        136,
+        260
+      ],
+      "summary": "Validates a schematic spec: components, symbols, pins and wires, returning the problems found.",
+      "tags": [
+        "validation",
+        "schematic",
+        "data-model"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/schematic.py:_generate_spec",
+      "type": "function",
+      "name": "_generate_spec",
+      "filePath": "sage/schematic.py",
+      "lineRange": [
+        301,
+        345
+      ],
+      "summary": "Asks the model for a schematic spec and parses its reply into the spec format.",
+      "tags": [
+        "code-generation",
+        "llm-client",
+        "schematic"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/schematic.py:_resolve_anchor",
+      "type": "function",
+      "name": "_resolve_anchor",
+      "filePath": "sage/schematic.py",
+      "lineRange": [
+        99,
+        124
+      ],
+      "summary": "Resolves a wire endpoint name to a component pin, accepting common spelling variants.",
+      "tags": [
+        "validation",
+        "schematic",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/schematic.py:_render_svg",
+      "type": "function",
+      "name": "_render_svg",
+      "filePath": "sage/schematic.py",
+      "lineRange": [
+        263,
+        298
+      ],
+      "summary": "Renders a validated schematic spec to an SVG drawing.",
+      "tags": [
+        "rendering",
+        "svg",
+        "schematic"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/schematic.py:revise_design",
+      "type": "function",
+      "name": "revise_design",
+      "filePath": "sage/schematic.py",
+      "lineRange": [
+        405,
+        426
+      ],
+      "summary": "Revises a schematic from a prompt and saves the result as a new version.",
+      "tags": [
+        "schematic",
+        "versioning",
+        "code-generation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/studio.py",
+      "type": "file",
+      "name": "studio.py",
+      "filePath": "sage/studio.py",
+      "summary": "Document and spreadsheet studio: stores documents, lints LaTeX, prose and sheets, runs AI review, compiles LaTeX, and imports or exports DOCX, XLSX, CSV and PDF files.",
+      "tags": [
+        "document-processing",
+        "validation",
+        "file-conversion",
+        "api-handler"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/studio.py:lint_latex",
+      "type": "function",
+      "name": "lint_latex",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        150,
+        216
+      ],
+      "summary": "Checks LaTeX source for mismatched environments, missing or duplicate labels, and unescaped characters.",
+      "tags": [
+        "validation",
+        "latex",
+        "linting"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/studio.py:lint_doc",
+      "type": "function",
+      "name": "lint_doc",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        221,
+        253
+      ],
+      "summary": "Checks prose for style issues such as long sentences, skipping code blocks.",
+      "tags": [
+        "linting",
+        "documents",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/studio.py:lint_sheet",
+      "type": "function",
+      "name": "lint_sheet",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        309,
+        342
+      ],
+      "summary": "Checks spreadsheet cells for computed errors, text in numeric columns and bad sums.",
+      "tags": [
+        "linting",
+        "spreadsheet",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/studio.py:review",
+      "type": "function",
+      "name": "review",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        430,
+        461
+      ],
+      "summary": "Combines local lint notes with optional model notes into one review result.",
+      "tags": [
+        "review",
+        "linting",
+        "llm-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/studio.py:compile_latex",
+      "type": "function",
+      "name": "compile_latex",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        508,
+        542
+      ],
+      "summary": "Compiles LaTeX with a local engine in a temporary folder and returns the PDF and parsed errors.",
+      "tags": [
+        "latex",
+        "build-system",
+        "subprocess"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/studio.py:export_docx",
+      "type": "function",
+      "name": "export_docx",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        592,
+        619
+      ],
+      "summary": "Exports a document to a Word file.",
+      "tags": [
+        "file-conversion",
+        "documents",
+        "export"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/studio.py:import_docx",
+      "type": "function",
+      "name": "import_docx",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        622,
+        649
+      ],
+      "summary": "Imports headings, bold text and lists from a Word file, refusing unsafe archives.",
+      "tags": [
+        "file-conversion",
+        "security",
+        "documents"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/studio.py:extract_pdf_pages",
+      "type": "function",
+      "name": "extract_pdf_pages",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        724,
+        755
+      ],
+      "summary": "Extracts the text of each page from a PDF file.",
+      "tags": [
+        "file-conversion",
+        "pdf",
+        "parser"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/studio.py:route_post",
+      "type": "function",
+      "name": "route_post",
+      "filePath": "sage/studio.py",
+      "lineRange": [
+        838,
+        875
+      ],
+      "summary": "Handles POST routes for documents, sheets, reviews, compilation and imports.",
+      "tags": [
+        "api-handler",
+        "routing",
+        "documents"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_council.py",
+      "type": "file",
+      "name": "test_council.py",
+      "filePath": "tests/test_council.py",
+      "summary": "Tests council behaviour: calculator and check evaluation, pass limits, cancellation, resume after interruption, and route integration.",
+      "tags": [
+        "test",
+        "council",
+        "orchestration"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:tests/test_council.py:CouncilTests",
+      "type": "class",
+      "name": "CouncilTests",
+      "filePath": "tests/test_council.py",
+      "lineRange": [
+        54,
+        239
+      ],
+      "summary": "Test case for council settling, stall detection, cancellation, resume and route behaviour.",
+      "tags": [
+        "test",
+        "council",
+        "orchestration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_openscad.py",
+      "type": "file",
+      "name": "test_openscad.py",
+      "filePath": "tests/test_openscad.py",
+      "summary": "Tests OpenSCAD versioning, error context, AI revision, schematic-first analysis, drawing output and API routes.",
+      "tags": [
+        "test",
+        "cad",
+        "versioning"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_openscad.py:OpenScadTests",
+      "type": "class",
+      "name": "OpenScadTests",
+      "filePath": "tests/test_openscad.py",
+      "lineRange": [
+        11,
+        147
+      ],
+      "summary": "Test case covering OpenSCAD design versions, revisions, drawings, image context and HTTP routes.",
+      "tags": [
+        "test",
+        "cad",
+        "versioning"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_prototype.py",
+      "type": "file",
+      "name": "test_prototype.py",
+      "filePath": "tests/test_prototype.py",
+      "summary": "Tests prototype plan validation, package versioning, artifact generation and mesh path safety.",
+      "tags": [
+        "test",
+        "prototyping",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_prototype.py:PrototypeTests",
+      "type": "class",
+      "name": "PrototypeTests",
+      "filePath": "tests/test_prototype.py",
+      "lineRange": [
+        9,
+        140
+      ],
+      "summary": "Test case covering plan validation, immutable package versions, artifact routes and prompt limits.",
+      "tags": [
+        "test",
+        "prototyping",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_routing_eval.py",
+      "type": "file",
+      "name": "test_routing_eval.py",
+      "filePath": "tests/test_routing_eval.py",
+      "summary": "Routing evaluation tests that check the recorded accuracy bar, lane grading and live-mode timing with stubbed models.",
+      "tags": [
+        "test",
+        "evaluation",
+        "routing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_routing_eval.py:RoutingEvalTests",
+      "type": "class",
+      "name": "RoutingEvalTests",
+      "filePath": "tests/test_routing_eval.py",
+      "lineRange": [
+        11,
+        54
+      ],
+      "summary": "Test case for routing accuracy, lane mapping and timing with stubbed models.",
+      "tags": [
+        "test",
+        "evaluation",
+        "routing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_schematic.py",
+      "type": "file",
+      "name": "test_schematic.py",
+      "filePath": "tests/test_schematic.py",
+      "summary": "Schematic tests covering rendering, anchor validation, correction retries, sloppy-pin repair and HTTP routes.",
+      "tags": [
+        "test",
+        "schematic",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_schematic.py:SchematicTests",
+      "type": "class",
+      "name": "SchematicTests",
+      "filePath": "tests/test_schematic.py",
+      "lineRange": [
+        16,
+        220
+      ],
+      "summary": "Test case for schematic rendering, anchor and wire validation, retries and routes.",
+      "tags": [
+        "test",
+        "schematic",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_studio.py",
+      "type": "file",
+      "name": "test_studio.py",
+      "filePath": "tests/test_studio.py",
+      "summary": "Studio tests covering document storage, LaTeX and sheet checks, AI review, office file round trips and LaTeX compilation.",
+      "tags": [
+        "test",
+        "document-processing",
+        "file-conversion"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:tests/test_studio.py:OfficeFileTests",
+      "type": "class",
+      "name": "OfficeFileTests",
+      "filePath": "tests/test_studio.py",
+      "lineRange": [
+        206,
+        261
+      ],
+      "summary": "Test case for DOCX, XLSX, CSV and PDF import and export round trips and refusal of unsafe files.",
+      "tags": [
+        "test",
+        "file-conversion",
+        "documents"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/schematic.py",
+      "target": "function:sage/schematic.py:_validate_spec",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "function:sage/schematic.py:_generate_spec",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "function:sage/schematic.py:_resolve_anchor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "function:sage/schematic.py:_render_svg",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "function:sage/schematic.py:revise_design",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "function:sage/schematic.py:revise_design",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:lint_latex",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:lint_latex",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:lint_doc",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:lint_doc",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:lint_sheet",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:lint_sheet",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:review",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:review",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:compile_latex",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:compile_latex",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:export_docx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:export_docx",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:import_docx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:import_docx",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:extract_pdf_pages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:extract_pdf_pages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:route_post",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "function:sage/studio.py:route_post",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "class:tests/test_council.py:CouncilTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "class:tests/test_openscad.py:OpenScadTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_prototype.py",
+      "target": "class:tests/test_prototype.py:PrototypeTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_routing_eval.py",
+      "target": "class:tests/test_routing_eval.py:RoutingEvalTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_schematic.py",
+      "target": "class:tests/test_schematic.py:SchematicTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_studio.py",
+      "target": "class:tests/test_studio.py:OfficeFileTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "file:sage/council.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "file:sage/extra_tools.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_council.py",
+      "target": "file:sage/routes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "file:sage/agent.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "file:sage/openscad.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "file:sage/routes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_openscad.py",
+      "target": "file:sage/server.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prototype.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prototype.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prototype.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prototype.py",
+      "target": "file:sage/prototype.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prototype.py",
+      "target": "file:sage/routes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prototype.py",
+      "target": "file:sage/schematic.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_routing_eval.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_routing_eval.py",
+      "target": "file:sage/evals.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_routing_eval.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_schematic.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_schematic.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_schematic.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_schematic.py",
+      "target": "file:sage/routes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_schematic.py",
+      "target": "file:sage/schematic.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_studio.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_studio.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_studio.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_studio.py",
+      "target": "file:sage/studio.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/schematic.py",
+      "target": "file:tests/test_schematic.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/studio.py",
+      "target": "file:tests/test_studio.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

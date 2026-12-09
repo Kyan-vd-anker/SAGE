@@ -1,0 +1,215 @@
+{
+ "projectRoot": "C:/Github Sage/SAGE",
+ "batchFiles": [
+  {
+   "path": "sage/autonomy.py",
+   "language": "python",
+   "sizeLines": 168,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/council.py",
+   "language": "python",
+   "sizeLines": 576,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/jobs.py",
+   "language": "python",
+   "sizeLines": 682,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/llm.py",
+   "language": "python",
+   "sizeLines": 889,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/openscad.py",
+   "language": "python",
+   "sizeLines": 556,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/prototype.py",
+   "language": "python",
+   "sizeLines": 373,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/research.py",
+   "language": "python",
+   "sizeLines": 95,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/routes.py",
+   "language": "python",
+   "sizeLines": 186,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/schematic.py",
+   "language": "python",
+   "sizeLines": 449,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/studio.py",
+   "language": "python",
+   "sizeLines": 875,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_council.py",
+   "language": "python",
+   "sizeLines": 243,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_openscad.py",
+   "language": "python",
+   "sizeLines": 151,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_prototype.py",
+   "language": "python",
+   "sizeLines": 172,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_routing_eval.py",
+   "language": "python",
+   "sizeLines": 58,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_schematic.py",
+   "language": "python",
+   "sizeLines": 224,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/test_studio.py",
+   "language": "python",
+   "sizeLines": 295,
+   "fileCategory": "code"
+  }
+ ],
+ "batchImportData": {
+  "sage/autonomy.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/events.py",
+   "sage/jobs.py",
+   "sage/llm.py",
+   "sage/vault_io.py"
+  ],
+  "sage/council.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/events.py",
+   "sage/jobs.py",
+   "sage/library.py",
+   "sage/llm.py",
+   "sage/research.py"
+  ],
+  "sage/jobs.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/engineering.py",
+   "sage/events.py",
+   "sage/llm.py",
+   "sage/memory.py",
+   "sage/research.py"
+  ],
+  "sage/llm.py": [
+   "sage/config.py",
+   "sage/llamacpp.py"
+  ],
+  "sage/openscad.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/llm.py"
+  ],
+  "sage/prototype.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/llm.py",
+   "sage/openscad.py",
+   "sage/schematic.py"
+  ],
+  "sage/research.py": [],
+  "sage/routes.py": [
+   "sage/council.py",
+   "sage/db.py",
+   "sage/events.py",
+   "sage/knowledge.py",
+   "sage/memory.py",
+   "sage/modules.py",
+   "sage/openscad.py",
+   "sage/planner.py",
+   "sage/prototype.py",
+   "sage/reminders.py",
+   "sage/scheduler.py",
+   "sage/schematic.py",
+   "sage/studio.py"
+  ],
+  "sage/schematic.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/llm.py"
+  ],
+  "sage/studio.py": [
+   "sage/config.py",
+   "sage/db.py",
+   "sage/llm.py"
+  ],
+  "tests/test_council.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/council.py",
+   "sage/db.py",
+   "sage/extra_tools.py",
+   "sage/llm.py",
+   "sage/routes.py"
+  ],
+  "tests/test_openscad.py": [
+   "sage/__init__.py",
+   "sage/agent.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/openscad.py",
+   "sage/routes.py",
+   "sage/server.py"
+  ],
+  "tests/test_prototype.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/prototype.py",
+   "sage/routes.py",
+   "sage/schematic.py"
+  ],
+  "tests/test_routing_eval.py": [
+   "sage/__init__.py",
+   "sage/evals.py",
+   "sage/llm.py"
+  ],
+  "tests/test_schematic.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/routes.py",
+   "sage/schematic.py"
+  ],
+  "tests/test_studio.py": [
+   "sage/__init__.py",
+   "sage/config.py",
+   "sage/db.py",
+   "sage/studio.py"
+  ]
+ }
+}

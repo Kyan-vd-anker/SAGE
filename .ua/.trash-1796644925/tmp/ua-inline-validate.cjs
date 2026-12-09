@@ -1,0 +1,13 @@
+const fs=require('fs');const graph=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+const issues=[],warnings=[];const ids=new Set();const seen=new Set();
+graph.nodes.forEach((n,i)=>{for(const k of['id','type','name','summary'])if(!n[k])issues.push(`Node[${i}] ${n.id} missing ${k}`);if(!n.tags||!n.tags.length)issues.push(`Node ${n.id} missing tags`);if(seen.has(n.id))issues.push('dup '+n.id);seen.add(n.id);ids.add(n.id)});
+graph.edges.forEach((e,i)=>{if(!ids.has(e.source))issues.push(`Edge[${i}] src ${e.source}`);if(!ids.has(e.target))issues.push(`Edge[${i}] tgt ${e.target}`)});
+const ft=new Set(['file','config','document','service','pipeline','table','schema','resource','endpoint']);const as=new Map();
+graph.layers.forEach(l=>l.nodeIds.forEach(x=>{if(!ids.has(x))issues.push('layer ref '+x);if(as.has(x))issues.push('multi layer '+x);as.set(x,l.id)}));
+graph.nodes.filter(n=>ft.has(n.type)).forEach(n=>{if(!as.has(n.id))issues.push('unlayered '+n.id)});
+graph.tour.forEach((s,i)=>s.nodeIds.forEach(x=>{if(!ids.has(x))issues.push('tour ref '+x)}));
+const we=new Set([...graph.edges.map(e=>e.source),...graph.edges.map(e=>e.target)]);
+graph.nodes.forEach(n=>{if(!we.has(n.id))warnings.push('orphan '+n.id)});
+const types={};graph.nodes.forEach(n=>types[n.type]=(types[n.type]||0)+1);const et={};graph.edges.forEach(e=>et[e.type]=(et[e.type]||0)+1);
+fs.writeFileSync(process.argv[3],JSON.stringify({issues,warnings,stats:{nodes:graph.nodes.length,edges:graph.edges.length,types,et}},null,2));
+console.log('issues',issues.length,issues.slice(0,15));console.log('warnings',warnings.length);console.log(types,et);

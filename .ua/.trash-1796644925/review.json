@@ -1,0 +1,46 @@
+{
+  "issues": [],
+  "warnings": [
+    "orphan file:scripts/configure-telegram.sh",
+    "orphan file:scripts/run-llamacpp.sh",
+    "orphan file:scripts/setup-kali-python.sh",
+    "orphan file:sage/addons/__init__.py",
+    "orphan config:sage/addons/octoprint/module.json",
+    "orphan config:sage/addons/screen/module.json",
+    "orphan file:sage/static/agent-drawer.js",
+    "orphan file:sage/static/icons.js",
+    "orphan file:sage/static/presence.js",
+    "orphan file:sage/static/ring-state.js",
+    "orphan file:sage/static/schematic.js",
+    "orphan file:sage/static/screen.js",
+    "orphan file:sage/static/service-status.js",
+    "orphan file:sage/voice_phone.py",
+    "orphan file:scripts/sage-llama-fast.service",
+    "orphan file:scripts/sage-llama-server.service",
+    "orphan file:tests/test_chat_rendering.js",
+    "orphan file:tests/test_ring_state.js",
+    "orphan file:tests/test_sheet_engine.js",
+    "orphan file:tests/test_voice_phone.js"
+  ],
+  "stats": {
+    "nodes": 522,
+    "edges": 1148,
+    "types": {
+      "file": 153,
+      "function": 299,
+      "class": 64,
+      "document": 2,
+      "config": 4
+    },
+    "et": {
+      "contains": 363,
+      "exports": 252,
+      "imports": 443,
+      "tested_by": 70,
+      "depends_on": 9,
+      "related": 3,
+      "configures": 6,
+      "documents": 2
+    }
+  }
+}

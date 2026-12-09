@@ -35,4 +35,13 @@ if [[ -n "${SAGE_LLAMA_CPP_API_KEY:-}" ]]; then
     ARGS+=(--api-key "$SAGE_LLAMA_CPP_API_KEY")
 fi
 
+# Speculative decoding: a small draft model (same tokenizer family, e.g. the 3B for the 9B) proposes tokens the big model verifies.
+if [[ -n "${SAGE_LLAMA_CPP_DRAFT_MODEL_PATH:-}" ]]; then
+    if [[ ! -f "$SAGE_LLAMA_CPP_DRAFT_MODEL_PATH" ]]; then
+        echo "SAGE_LLAMA_CPP_DRAFT_MODEL_PATH is not a readable file: $SAGE_LLAMA_CPP_DRAFT_MODEL_PATH" >&2
+        exit 1
+    fi
+    ARGS+=(--model-draft "$SAGE_LLAMA_CPP_DRAFT_MODEL_PATH" --draft-max "${SAGE_LLAMA_CPP_DRAFT_MAX:-16}" --draft-min "${SAGE_LLAMA_CPP_DRAFT_MIN:-1}")
+fi
+
 exec "$SERVER_BIN" "${ARGS[@]}"

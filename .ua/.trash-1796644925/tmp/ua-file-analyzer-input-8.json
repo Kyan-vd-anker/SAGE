@@ -1,0 +1,70 @@
+{
+  "projectRoot": "C:/Github Sage/SAGE",
+  "batchFiles": [
+    {
+      "path": "scripts/configure-telegram.sh",
+      "language": "shell",
+      "sizeLines": 35,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/install-kali-dependencies.sh",
+      "language": "shell",
+      "sizeLines": 29,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/install-kali.sh",
+      "language": "shell",
+      "sizeLines": 47,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/install-update-windows.ps1",
+      "language": "powershell",
+      "sizeLines": 251,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/publish-release.ps1",
+      "language": "powershell",
+      "sizeLines": 122,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/run-llamacpp.sh",
+      "language": "shell",
+      "sizeLines": 38,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/setup-kali-python.sh",
+      "language": "shell",
+      "sizeLines": 0,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/setup-kali-runtime.sh",
+      "language": "shell",
+      "sizeLines": 76,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/update-kali.sh",
+      "language": "shell",
+      "sizeLines": 90,
+      "fileCategory": "script"
+    }
+  ],
+  "batchImportData": {
+    "scripts/configure-telegram.sh": [],
+    "scripts/install-kali-dependencies.sh": [],
+    "scripts/install-kali.sh": [],
+    "scripts/install-update-windows.ps1": [],
+    "scripts/publish-release.ps1": [],
+    "scripts/run-llamacpp.sh": [],
+    "scripts/setup-kali-python.sh": [],
+    "scripts/setup-kali-runtime.sh": [],
+    "scripts/update-kali.sh": []
+  }
+}

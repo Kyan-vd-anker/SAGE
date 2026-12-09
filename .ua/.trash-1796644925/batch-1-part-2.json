@@ -1,0 +1,1366 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/trust.py",
+      "type": "file",
+      "name": "trust.py",
+      "filePath": "sage/trust.py",
+      "summary": "Request trust policy: voice-originated requests get limited power and anything beyond small reversible actions needs dashboard approval.",
+      "tags": [
+        "security",
+        "policy",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/voice.py",
+      "type": "file",
+      "name": "voice.py",
+      "filePath": "sage/voice.py",
+      "summary": "Voice gateway that lets an ESP32-S3 voice device talk to Sage over Wi-Fi: speech in and out, access gating, announcements, live conversation and a CLI.",
+      "tags": [
+        "voice",
+        "gateway",
+        "api-handler"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/voice_util.py",
+      "type": "file",
+      "name": "voice_util.py",
+      "filePath": "sage/voice_util.py",
+      "summary": "Pure audio conversion and speech-preparation helpers for the voice gateway, kept free of Sage imports so they are testable alone.",
+      "tags": [
+        "utility",
+        "audio",
+        "speech"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/voiceprint.py",
+      "type": "file",
+      "name": "voiceprint.py",
+      "filePath": "sage/voiceprint.py",
+      "summary": "Speaker verification with an ONNX embedding model; the enrolled voice is the mean of sample embeddings and the check fails open.",
+      "tags": [
+        "security",
+        "biometrics",
+        "ml-inference"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/vscode.py",
+      "type": "file",
+      "name": "vscode.py",
+      "filePath": "sage/vscode.py",
+      "summary": "OpenAI-compatible API endpoints so VS Code extensions can use Sage's models, including streaming chat, inline completions and embeddings.",
+      "tags": [
+        "api-handler",
+        "openai-compatible",
+        "llm-gateway"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_ack.py",
+      "type": "file",
+      "name": "test_ack.py",
+      "filePath": "tests/test_ack.py",
+      "summary": "Unit tests for speculative acknowledgement selection and the live-converse acknowledgement behaviour.",
+      "tags": [
+        "test",
+        "voice",
+        "speech"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_core.py",
+      "type": "file",
+      "name": "test_core.py",
+      "filePath": "tests/test_core.py",
+      "summary": "Core Sage test suite (CoreTests) covering database, jobs, plugins, scheduler and Telegram behaviour.",
+      "tags": [
+        "test",
+        "core",
+        "integration-test"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_eyes.py",
+      "type": "file",
+      "name": "test_eyes.py",
+      "filePath": "tests/test_eyes.py",
+      "summary": "Tests for the eyes tracker, quiet mode, looks, capture, look flow and the eyes module.",
+      "tags": [
+        "test",
+        "computer-vision",
+        "privacy"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_llamacpp.py",
+      "type": "file",
+      "name": "test_llamacpp.py",
+      "filePath": "tests/test_llamacpp.py",
+      "summary": "Tests for the llama.cpp adapter request building and prompt-cache behaviour.",
+      "tags": [
+        "test",
+        "llm-client",
+        "caching"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_llm.py",
+      "type": "file",
+      "name": "test_llm.py",
+      "filePath": "tests/test_llm.py",
+      "summary": "Tests for the LLM layer (LlmTests, 28 cases).",
+      "tags": [
+        "test",
+        "llm",
+        "unit-test"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_new_plugins.py",
+      "type": "file",
+      "name": "test_new_plugins.py",
+      "filePath": "tests/test_new_plugins.py",
+      "summary": "Tests for plugin loading and the newer plugin modules, including the PDF builder helper.",
+      "tags": [
+        "test",
+        "plugins",
+        "extensibility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/trust.py:source",
+      "type": "function",
+      "name": "source",
+      "filePath": "sage/trust.py",
+      "lineRange": [
+        34,
+        40
+      ],
+      "summary": "Classifies the origin of a request (keyboard, voice, guest) for trust decisions.",
+      "tags": [
+        "security",
+        "policy"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:sage/voice.py:Handler",
+      "type": "class",
+      "name": "Handler",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        973,
+        1400
+      ],
+      "summary": "HTTP handler for the voice device gateway endpoints.",
+      "tags": [
+        "api-handler",
+        "voice",
+        "http-server"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:sage/voice.py:_LiveReply",
+      "type": "class",
+      "name": "_LiveReply",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        819,
+        895
+      ],
+      "summary": "Streams a live spoken reply while the reasoning lane works.",
+      "tags": [
+        "voice",
+        "streaming",
+        "speech"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:gate",
+      "type": "function",
+      "name": "gate",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        274,
+        300
+      ],
+      "summary": "Decides whether a spoken request is allowed through the voice gate.",
+      "tags": [
+        "security",
+        "validation",
+        "policy"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/voice.py:transcribe",
+      "type": "function",
+      "name": "transcribe",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        342,
+        359
+      ],
+      "summary": "Transcribes voice audio to text with the speech-to-text engine.",
+      "tags": [
+        "speech",
+        "ml-inference"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:tts",
+      "type": "function",
+      "name": "tts",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        435,
+        448
+      ],
+      "summary": "Synthesises speech from text using the configured TTS engine.",
+      "tags": [
+        "speech",
+        "tts"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:announce",
+      "type": "function",
+      "name": "announce",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        470,
+        487
+      ],
+      "summary": "Queues a spoken announcement for the voice device.",
+      "tags": [
+        "speech",
+        "notifications"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:listen_after",
+      "type": "function",
+      "name": "listen_after",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        490,
+        500
+      ],
+      "summary": "Listens for a follow-up answer after Sage asks a spoken question.",
+      "tags": [
+        "speech",
+        "voice"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:_on_event",
+      "type": "function",
+      "name": "_on_event",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        528,
+        560
+      ],
+      "summary": "Turns incoming Sage events into spoken announcements.",
+      "tags": [
+        "event-handler",
+        "speech"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:converse",
+      "type": "function",
+      "name": "converse",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        782,
+        812
+      ],
+      "summary": "Runs a single spoken conversation turn through the agent.",
+      "tags": [
+        "voice",
+        "llm-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:converse_live",
+      "type": "function",
+      "name": "converse_live",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        898,
+        929
+      ],
+      "summary": "Runs a streaming spoken conversation with an acknowledgement while the slow lane works.",
+      "tags": [
+        "voice",
+        "streaming",
+        "latency-handling"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/voice.py:_failed",
+      "type": "function",
+      "name": "_failed",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        945,
+        964
+      ],
+      "summary": "Handles a failed voice request by logging it and returning a safe reply.",
+      "tags": [
+        "error-handling",
+        "voice"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice.py:_cli",
+      "type": "function",
+      "name": "_cli",
+      "filePath": "sage/voice.py",
+      "lineRange": [
+        1448,
+        1472
+      ],
+      "summary": "Command-line entry point for the voice gateway.",
+      "tags": [
+        "entry-point",
+        "cli"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice_util.py:resample",
+      "type": "function",
+      "name": "resample",
+      "filePath": "sage/voice_util.py",
+      "lineRange": [
+        31,
+        55
+      ],
+      "summary": "Resamples PCM audio to the 16 kHz mono wire format.",
+      "tags": [
+        "audio",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice_util.py:speech_text",
+      "type": "function",
+      "name": "speech_text",
+      "filePath": "sage/voice_util.py",
+      "lineRange": [
+        123,
+        156
+      ],
+      "summary": "Converts chat text into text suitable for speaking aloud.",
+      "tags": [
+        "speech",
+        "formatting",
+        "utility"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/voice_util.py:split_sentences",
+      "type": "function",
+      "name": "split_sentences",
+      "filePath": "sage/voice_util.py",
+      "lineRange": [
+        159,
+        175
+      ],
+      "summary": "Splits text into sentences for chunked speech.",
+      "tags": [
+        "speech",
+        "parsing",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voice_util.py:match_intent",
+      "type": "function",
+      "name": "match_intent",
+      "filePath": "sage/voice_util.py",
+      "lineRange": [
+        190,
+        200
+      ],
+      "summary": "Matches a transcribed phrase to a known voice intent.",
+      "tags": [
+        "intent",
+        "parsing",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/voiceprint.py:embed",
+      "type": "function",
+      "name": "embed",
+      "filePath": "sage/voiceprint.py",
+      "lineRange": [
+        46,
+        61
+      ],
+      "summary": "Computes a speaker embedding vector from audio features via the ONNX model.",
+      "tags": [
+        "ml-inference",
+        "biometrics"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voiceprint.py:_fbank",
+      "type": "function",
+      "name": "_fbank",
+      "filePath": "sage/voiceprint.py",
+      "lineRange": [
+        25,
+        43
+      ],
+      "summary": "Computes filterbank features from raw audio for the speaker model.",
+      "tags": [
+        "audio",
+        "feature-extraction"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voiceprint.py:add_sample",
+      "type": "function",
+      "name": "add_sample",
+      "filePath": "sage/voiceprint.py",
+      "lineRange": [
+        115,
+        130
+      ],
+      "summary": "Adds an enrolment sample and updates the stored voice profile.",
+      "tags": [
+        "biometrics",
+        "state"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/voiceprint.py:score",
+      "type": "function",
+      "name": "score",
+      "filePath": "sage/voiceprint.py",
+      "lineRange": [
+        133,
+        145
+      ],
+      "summary": "Scores how closely an audio sample matches the enrolled voice.",
+      "tags": [
+        "biometrics",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:sage/vscode.py:_Guarded",
+      "type": "class",
+      "name": "_Guarded",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        172,
+        194
+      ],
+      "summary": "Context guard that limits concurrent upstream model requests.",
+      "tags": [
+        "concurrency",
+        "rate-limiting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/vscode.py:to_ollama_messages",
+      "type": "function",
+      "name": "to_ollama_messages",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        207,
+        233
+      ],
+      "summary": "Converts OpenAI-style chat messages into Ollama message format.",
+      "tags": [
+        "serialization",
+        "api-adapter"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/vscode.py:_chat_request",
+      "type": "function",
+      "name": "_chat_request",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        257,
+        283
+      ],
+      "summary": "Builds the upstream chat request for either backend.",
+      "tags": [
+        "api-adapter",
+        "llm-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/vscode.py:chat",
+      "type": "function",
+      "name": "chat",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        321,
+        363
+      ],
+      "summary": "Handles a non-streaming OpenAI-compatible chat completion.",
+      "tags": [
+        "api-handler",
+        "openai-compatible"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/vscode.py:chat_stream",
+      "type": "function",
+      "name": "chat_stream",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        434,
+        480
+      ],
+      "summary": "Streams an OpenAI-compatible chat completion as server-sent events.",
+      "tags": [
+        "api-handler",
+        "streaming",
+        "openai-compatible"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/vscode.py:_llamacpp_chat_stream",
+      "type": "function",
+      "name": "_llamacpp_chat_stream",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        370,
+        431
+      ],
+      "summary": "Streams chat completions from the llama.cpp backend.",
+      "tags": [
+        "streaming",
+        "llm-client"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/vscode.py:inline_complete",
+      "type": "function",
+      "name": "inline_complete",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        555,
+        635
+      ],
+      "summary": "Produces an inline code completion for the editor.",
+      "tags": [
+        "api-handler",
+        "llm-client",
+        "editor"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/vscode.py:completions",
+      "type": "function",
+      "name": "completions",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        638,
+        659
+      ],
+      "summary": "Handles the legacy completions endpoint.",
+      "tags": [
+        "api-handler",
+        "openai-compatible"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/vscode.py:handle",
+      "type": "function",
+      "name": "handle",
+      "filePath": "sage/vscode.py",
+      "lineRange": [
+        703,
+        719
+      ],
+      "summary": "Routes incoming VS Code API HTTP requests to their handlers.",
+      "tags": [
+        "api-handler",
+        "routing"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/trust.py",
+      "target": "function:sage/trust.py:source",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/trust.py",
+      "target": "function:sage/trust.py:source",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "class:sage/voice.py:Handler",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "class:sage/voice.py:Handler",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "class:sage/voice.py:_LiveReply",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "class:sage/voice.py:_LiveReply",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:gate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:gate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:transcribe",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:transcribe",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:tts",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:tts",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:announce",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:announce",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:listen_after",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:listen_after",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:_on_event",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:_on_event",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:converse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:converse",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:converse_live",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:converse_live",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:_failed",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:_failed",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:_cli",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "function:sage/voice.py:_cli",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:resample",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:resample",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:speech_text",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:speech_text",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:split_sentences",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:split_sentences",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:match_intent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "function:sage/voice_util.py:match_intent",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:embed",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:embed",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:_fbank",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:_fbank",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:add_sample",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:add_sample",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:score",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "function:sage/voiceprint.py:score",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "class:sage/vscode.py:_Guarded",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "class:sage/vscode.py:_Guarded",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:to_ollama_messages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:to_ollama_messages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:_chat_request",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:_chat_request",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:chat",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:chat",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:chat_stream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:chat_stream",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:_llamacpp_chat_stream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:_llamacpp_chat_stream",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:inline_complete",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:inline_complete",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:completions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:completions",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:handle",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "function:sage/vscode.py:handle",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:sage/trust.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:sage/voice_util.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_ack.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_ack.py",
+      "target": "file:sage/ack.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_ack.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_ack.py",
+      "target": "file:sage/voice.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_core.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_core.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_core.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_core.py",
+      "target": "file:sage/jobs.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_core.py",
+      "target": "file:sage/plugins.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_core.py",
+      "target": "file:sage/scheduler.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_core.py",
+      "target": "file:sage/telegram.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_eyes.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_eyes.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_eyes.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_eyes.py",
+      "target": "file:sage/eyes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_llamacpp.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_llamacpp.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_llamacpp.py",
+      "target": "file:sage/llamacpp.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_llm.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_llm.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_new_plugins.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_new_plugins.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_new_plugins.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_new_plugins.py",
+      "target": "file:sage/plugins.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:tests/test_ack.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:tests/test_presence.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voice_util.py",
+      "target": "file:tests/test_voice.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:tests/test_voice_gate.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "file:tests/test_voice_gate.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:tests/test_voice_guest.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "file:tests/test_voice_guest.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voice.py",
+      "target": "file:tests/test_voice_listen.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/voiceprint.py",
+      "target": "file:tests/test_voiceprint.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:sage/vscode.py",
+      "target": "file:tests/test_vscode.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

@@ -1,0 +1,1405 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/offers.py",
+      "type": "file",
+      "name": "offers.py",
+      "filePath": "sage/offers.py",
+      "summary": "Offer engine that evaluates rule-based suggestions with cooldowns and rate limits and delivers the qualifying offer.",
+      "tags": [
+        "suggestions",
+        "rules",
+        "rate-limiting"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/parts.py",
+      "type": "file",
+      "name": "parts.py",
+      "filePath": "sage/parts.py",
+      "summary": "Parts inventory helpers covering lookup, low-stock detection and a status report for a project bill of materials.",
+      "tags": [
+        "inventory",
+        "utility",
+        "bom"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/planner.py",
+      "type": "file",
+      "name": "planner.py",
+      "filePath": "sage/planner.py",
+      "summary": "Task planner and autopilot: orders project tasks into a queue, runs them through the model, handles blocked tasks and turns goals into plans.",
+      "tags": [
+        "service",
+        "planner",
+        "task-queue",
+        "autopilot"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/recall.py",
+      "type": "file",
+      "name": "recall.py",
+      "filePath": "sage/recall.py",
+      "summary": "Surfaces relevant past lessons and where the user left off by matching current text against stored records.",
+      "tags": [
+        "memory",
+        "recall",
+        "context"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/reminders.py",
+      "type": "file",
+      "name": "reminders.py",
+      "filePath": "sage/reminders.py",
+      "summary": "Reminder service that parses natural-language times, durations and repeats, stores reminders, checks what is due and handles reminder commands.",
+      "tags": [
+        "reminders",
+        "nlp-parsing",
+        "scheduling"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/scheduler.py",
+      "type": "file",
+      "name": "scheduler.py",
+      "filePath": "sage/scheduler.py",
+      "summary": "Scheduled job runner: normalizes schedule specs, computes next runs, runs built-in actions (morning brief, backup, digests) and a background loop.",
+      "tags": [
+        "scheduler",
+        "background-jobs",
+        "automation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/server.py",
+      "type": "file",
+      "name": "server.py",
+      "filePath": "sage/server.py",
+      "summary": "HTTP server for the Sage dashboard: login sessions, chat streaming, uploads, event streams and static file serving, with main() as the launcher.",
+      "tags": [
+        "api-handler",
+        "http-server",
+        "entry-point"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/offers.py:tick",
+      "type": "function",
+      "name": "tick",
+      "filePath": "sage/offers.py",
+      "lineRange": [
+        138,
+        158
+      ],
+      "summary": "Runs the offer rules, applies rate limits and cooldowns, and stores or delivers the qualifying offer.",
+      "tags": [
+        "suggestions",
+        "rules",
+        "rate-limiting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/parts.py:status",
+      "type": "function",
+      "name": "status",
+      "filePath": "sage/parts.py",
+      "lineRange": [
+        32,
+        60
+      ],
+      "summary": "Builds a status report comparing a project bill of materials with general stock.",
+      "tags": [
+        "inventory",
+        "reporting",
+        "bom"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:_task_value_score",
+      "type": "function",
+      "name": "_task_value_score",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        141,
+        160
+      ],
+      "summary": "Scores a task by its attributes and downstream dependent count to drive queue ordering.",
+      "tags": [
+        "scoring",
+        "planner",
+        "prioritization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:queue",
+      "type": "function",
+      "name": "queue",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        176,
+        229
+      ],
+      "summary": "Builds the ordered queue of open tasks, respecting dependencies, the autopilot work window and capacity.",
+      "tags": [
+        "task-queue",
+        "planner",
+        "ordering"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/planner.py:update_task",
+      "type": "function",
+      "name": "update_task",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        339,
+        381
+      ],
+      "summary": "Validates and applies field changes to a planner task, then returns the updated record.",
+      "tags": [
+        "task-management",
+        "validation",
+        "planner"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/planner.py:queue_unblock_next",
+      "type": "function",
+      "name": "queue_unblock_next",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        418,
+        452
+      ],
+      "summary": "Moves the next blocked task into the active queue once its dependencies are satisfied.",
+      "tags": [
+        "task-queue",
+        "dependencies",
+        "planner"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:complete_project",
+      "type": "function",
+      "name": "complete_project",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        485,
+        505
+      ],
+      "summary": "Marks a project as complete and updates its open task state.",
+      "tags": [
+        "project",
+        "lifecycle",
+        "planner"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:delete_project",
+      "type": "function",
+      "name": "delete_project",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        508,
+        535
+      ],
+      "summary": "Removes a project and its associated planner records.",
+      "tags": [
+        "project",
+        "deletion",
+        "planner"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:apply_plan",
+      "type": "function",
+      "name": "apply_plan",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        585,
+        656
+      ],
+      "summary": "Creates tasks and their dependencies for a project from a generated plan for a goal.",
+      "tags": [
+        "planning",
+        "llm",
+        "task-creation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/planner.py:run_plan_job",
+      "type": "function",
+      "name": "run_plan_job",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        674,
+        706
+      ],
+      "summary": "Background job that asks the model for a plan for a goal and applies it to the project.",
+      "tags": [
+        "background-job",
+        "planning",
+        "llm"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:_task_prompt",
+      "type": "function",
+      "name": "_task_prompt",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        729,
+        770
+      ],
+      "summary": "Builds the model prompt for one planner task, including project and dependency context.",
+      "tags": [
+        "prompt-building",
+        "llm",
+        "planner"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/planner.py:_finish",
+      "type": "function",
+      "name": "_finish",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        773,
+        816
+      ],
+      "summary": "Records the final status, deliverable and any needs-input state of a finished task run.",
+      "tags": [
+        "task-lifecycle",
+        "planner",
+        "state"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/planner.py:_add_followups",
+      "type": "function",
+      "name": "_add_followups",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        819,
+        841
+      ],
+      "summary": "Adds follow-up tasks suggested by a finished task run to the same project.",
+      "tags": [
+        "planner",
+        "followups",
+        "task-creation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:run_task",
+      "type": "function",
+      "name": "run_task",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        849,
+        1007
+      ],
+      "summary": "Executes a queued task end to end: builds its prompt, calls the model and records the outcome.",
+      "tags": [
+        "task-runner",
+        "llm",
+        "orchestration"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/planner.py:task_detail",
+      "type": "function",
+      "name": "task_detail",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        1012,
+        1048
+      ],
+      "summary": "Returns the detail view of one task, including its state and dependencies.",
+      "tags": [
+        "planner",
+        "query",
+        "read-model"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:give_input",
+      "type": "function",
+      "name": "give_input",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        1051,
+        1080
+      ],
+      "summary": "Stores user-provided input for a blocked task and can mark it done or retry it.",
+      "tags": [
+        "planner",
+        "user-input",
+        "unblock"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/planner.py:create_task",
+      "type": "function",
+      "name": "create_task",
+      "filePath": "sage/planner.py",
+      "lineRange": [
+        1117,
+        1137
+      ],
+      "summary": "Creates a new planner task with its title, assignee, project and acceptance criteria.",
+      "tags": [
+        "task-creation",
+        "planner",
+        "data-model"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/reminders.py:_hour_candidates",
+      "type": "function",
+      "name": "_hour_candidates",
+      "filePath": "sage/reminders.py",
+      "lineRange": [
+        104,
+        127
+      ],
+      "summary": "Generates candidate clock hours for a spoken time, preferring morning or evening when the text implies one.",
+      "tags": [
+        "nlp-parsing",
+        "time",
+        "reminders"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/reminders.py:extract_time",
+      "type": "function",
+      "name": "extract_time",
+      "filePath": "sage/reminders.py",
+      "lineRange": [
+        130,
+        242
+      ],
+      "summary": "Extracts a due time from free-form reminder text, covering relative, day-based and clock formats.",
+      "tags": [
+        "nlp-parsing",
+        "time-parsing",
+        "reminders"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/reminders.py:next_occurrence",
+      "type": "function",
+      "name": "next_occurrence",
+      "filePath": "sage/reminders.py",
+      "lineRange": [
+        278,
+        305
+      ],
+      "summary": "Computes the next due time of a repeating reminder from its last due time and repeat rule.",
+      "tags": [
+        "scheduling",
+        "recurrence",
+        "reminders"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/reminders.py:check_due",
+      "type": "function",
+      "name": "check_due",
+      "filePath": "sage/reminders.py",
+      "lineRange": [
+        406,
+        425
+      ],
+      "summary": "Returns the reminders whose due time has passed at the given moment.",
+      "tags": [
+        "scheduling",
+        "due-check",
+        "reminders"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/reminders.py:parse_command",
+      "type": "function",
+      "name": "parse_command",
+      "filePath": "sage/reminders.py",
+      "lineRange": [
+        471,
+        528
+      ],
+      "summary": "Parses a reminder chat command into a structured action such as create, list or cancel.",
+      "tags": [
+        "command-parsing",
+        "reminders",
+        "nlp-parsing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/reminders.py:handle",
+      "type": "function",
+      "name": "handle",
+      "filePath": "sage/reminders.py",
+      "lineRange": [
+        531,
+        584
+      ],
+      "summary": "Handles a reminder command end to end by parsing it and performing the resulting action.",
+      "tags": [
+        "reminders",
+        "command-handler",
+        "chat"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/reminders.py:_cancel_from_text",
+      "type": "function",
+      "name": "_cancel_from_text",
+      "filePath": "sage/reminders.py",
+      "lineRange": [
+        587,
+        612
+      ],
+      "summary": "Cancels the reminder that matches the free-text description in a command.",
+      "tags": [
+        "reminders",
+        "cancel",
+        "text-matching"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/scheduler.py:normalize",
+      "type": "function",
+      "name": "normalize",
+      "filePath": "sage/scheduler.py",
+      "lineRange": [
+        26,
+        51
+      ],
+      "summary": "Normalizes a schedule spec text into a canonical schedule definition.",
+      "tags": [
+        "scheduler",
+        "parsing",
+        "normalization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/scheduler.py:next_run",
+      "type": "function",
+      "name": "next_run",
+      "filePath": "sage/scheduler.py",
+      "lineRange": [
+        72,
+        91
+      ],
+      "summary": "Computes the next run time of a schedule spec after a given moment.",
+      "tags": [
+        "scheduler",
+        "time",
+        "recurrence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/scheduler.py:build_brief",
+      "type": "function",
+      "name": "build_brief",
+      "filePath": "sage/scheduler.py",
+      "lineRange": [
+        108,
+        166
+      ],
+      "summary": "Assembles the brief text from the weather, module and printer sections.",
+      "tags": [
+        "brief",
+        "content-builder",
+        "scheduler"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/scheduler.py:update_schedule",
+      "type": "function",
+      "name": "update_schedule",
+      "filePath": "sage/scheduler.py",
+      "lineRange": [
+        346,
+        371
+      ],
+      "summary": "Updates fields of an existing schedule and recomputes its next run.",
+      "tags": [
+        "scheduler",
+        "crud",
+        "configuration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/scheduler.py:run_schedule",
+      "type": "function",
+      "name": "run_schedule",
+      "filePath": "sage/scheduler.py",
+      "lineRange": [
+        384,
+        408
+      ],
+      "summary": "Runs one schedule's action, either when due or on manual request, and records the outcome.",
+      "tags": [
+        "scheduler",
+        "job-execution",
+        "background-jobs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/scheduler.py:_loop",
+      "type": "function",
+      "name": "_loop",
+      "filePath": "sage/scheduler.py",
+      "lineRange": [
+        427,
+        469
+      ],
+      "summary": "Background loop that repeatedly runs the schedules that are due.",
+      "tags": [
+        "background-loop",
+        "scheduler",
+        "concurrency"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/server.py:wall_snapshot",
+      "type": "function",
+      "name": "wall_snapshot",
+      "filePath": "sage/server.py",
+      "lineRange": [
+        29,
+        59
+      ],
+      "summary": "Builds the snapshot of wall display state served to the dashboard.",
+      "tags": [
+        "dashboard",
+        "snapshot",
+        "api"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:sage/server.py:Handler",
+      "type": "class",
+      "name": "Handler",
+      "filePath": "sage/server.py",
+      "lineRange": [
+        89,
+        1135
+      ],
+      "summary": "HTTP request handler that routes GET and POST requests for the dashboard, login, chat streaming, uploads and event streams.",
+      "tags": [
+        "api-handler",
+        "http-server",
+        "routing"
+      ],
+      "complexity": "complex"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/offers.py",
+      "target": "function:sage/offers.py:tick",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "function:sage/offers.py:tick",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/parts.py",
+      "target": "function:sage/parts.py:status",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/parts.py",
+      "target": "function:sage/parts.py:status",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:_task_value_score",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:queue",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:queue",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:update_task",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:update_task",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:queue_unblock_next",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:queue_unblock_next",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:complete_project",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:complete_project",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:delete_project",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:delete_project",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:apply_plan",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:apply_plan",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:run_plan_job",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:run_plan_job",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:_task_prompt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:_finish",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:_add_followups",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:run_task",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:run_task",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:task_detail",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:task_detail",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:give_input",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:give_input",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:create_task",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "function:sage/planner.py:create_task",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:_hour_candidates",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:extract_time",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:extract_time",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:next_occurrence",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:next_occurrence",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:check_due",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:check_due",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:parse_command",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:parse_command",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:handle",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:handle",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "function:sage/reminders.py:_cancel_from_text",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:normalize",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:normalize",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:next_run",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:next_run",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:build_brief",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:build_brief",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:update_schedule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:update_schedule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:run_schedule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:run_schedule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "function:sage/scheduler.py:_loop",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "function:sage/server.py:wall_snapshot",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "function:sage/server.py:wall_snapshot",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "class:sage/server.py:Handler",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "class:sage/server.py:Handler",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/modules.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/planner.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/offers.py",
+      "target": "file:sage/telegram.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/parts.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/parts.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/recall.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/recall.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/reminders.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/agent.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/bench.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/computer_tasks.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/engineering.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/jobs.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/kaneo.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/memory.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/openscad.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/outlook.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/parts.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/planner.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/plugins.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/prototype.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/recall.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/reminders.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/routes.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/scheduler.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/system_control.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/telegram.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/tools.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/vault_projects.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:sage/vscode.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/scheduler.py",
+      "target": "file:tests/test_brief.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/planner.py",
+      "target": "file:tests/test_engineering_api.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/server.py",
+      "target": "file:tests/test_engineering_api.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/parts.py",
+      "target": "file:tests/test_presence_commands.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/recall.py",
+      "target": "file:tests/test_presence_commands.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

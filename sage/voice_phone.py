@@ -9,6 +9,12 @@ phone access token (SAGE_PHONE_TOKEN) once and keeps it on the phone.
 The helper functions between the <helpers> markers are pure so that tests/test_voice_phone.js can run them in Node.
 """
 
+import functools
+import json
+import math
+import struct
+import zlib
+
 PAGE = r'''<!doctype html>
 <html lang="en">
 <head>
@@ -18,6 +24,8 @@ PAGE = r'''<!doctype html>
 <meta name="apple-mobile-web-app-title" content="Sage">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a101e">
+<link rel="manifest" href="/phone/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/phone/icon-180.png">
 <title>Sage</title>
 <style>
 :root{--bg:#0a101e;--card:#12203a;--line:#26385a;--text:#ecf2fc;--muted:#8c9dba;--accent:#5492ff;--teal:#34d0ba;--amber:#ffbc4c;--red:#f46868;--green:#4ace82}
@@ -224,3 +232,33 @@ if(!token)els.setup.open=true;
 </body>
 </html>
 '''
+
+
+MANIFEST = json.dumps({
+    "name": "Sage", "short_name": "Sage", "start_url": "/phone", "scope": "/phone", "display": "standalone",
+    "background_color": "#0a101e", "theme_color": "#0a101e",
+    "icons": [{"src": f"/phone/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (180, 512)],
+})
+
+
+@functools.lru_cache(maxsize=4)
+def icon_png(size):
+    """A blue orb on the page's dark background, drawn with the standard library (no image files to ship)."""
+    r = size / 2
+    rows = bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            d = math.hypot(x - r, y - r) / (r * 0.72)
+            if d >= 1:
+                rows += bytes((10, 16, 30))
+                continue
+            hi = max(0.0, 1 - math.hypot(x - r * 0.8, y - r * 0.8) / (r * 0.6))
+            base = (84 - 56 * d, 146 - 88 * d, 255 - 135 * d)
+            rows += bytes(min(255, int(c + (255 - c) * hi * 0.7)) for c in base)
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+    return (bytes((137, 80, 78, 71, 13, 10, 26, 10)) + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))

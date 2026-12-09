@@ -1,0 +1,873 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/telegram.py",
+      "type": "file",
+      "name": "telegram.py",
+      "filePath": "sage/telegram.py",
+      "summary": "Telegram bot integration: polls messages, handles commands and callbacks, sends approval and idea notifications and forwards events with quiet-hours filtering.",
+      "tags": [
+        "integration",
+        "messaging",
+        "bot"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_brief.py",
+      "type": "file",
+      "name": "test_brief.py",
+      "filePath": "tests/test_brief.py",
+      "summary": "Tests for the morning brief: weather line, module sections, printer status and Telegram brief delivery.",
+      "tags": [
+        "test",
+        "brief",
+        "weather"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_engineering_api.py",
+      "type": "file",
+      "name": "test_engineering_api.py",
+      "filePath": "tests/test_engineering_api.py",
+      "summary": "End-to-end API tests for engineering features (inventory, BOM, CAD import, backups, chat context, approvals) against a local server.",
+      "tags": [
+        "test",
+        "api-test",
+        "integration"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_ideas.py",
+      "type": "file",
+      "name": "test_ideas.py",
+      "filePath": "tests/test_ideas.py",
+      "summary": "Tests for the ideas feature: idea storage and blocking, daily job parsing and delivery, approval flows and plugin code checks.",
+      "tags": [
+        "test",
+        "ideas",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_presence_commands.py",
+      "type": "file",
+      "name": "test_presence_commands.py",
+      "filePath": "tests/test_presence_commands.py",
+      "summary": "Tests for chat presence commands: show-me pages, bench logging, nudges, parts lookups and recall.",
+      "tags": [
+        "test",
+        "commands",
+        "presence"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/telegram.py:_document_text",
+      "type": "function",
+      "name": "_document_text",
+      "filePath": "sage/telegram.py",
+      "lineRange": [
+        241,
+        260
+      ],
+      "summary": "Extracts readable text from a downloaded Telegram document based on its file name.",
+      "tags": [
+        "file-parsing",
+        "telegram",
+        "uploads"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/telegram.py:_media_prompt",
+      "type": "function",
+      "name": "_media_prompt",
+      "filePath": "sage/telegram.py",
+      "lineRange": [
+        263,
+        294
+      ],
+      "summary": "Builds the agent prompt from a Telegram media message such as a photo or voice note.",
+      "tags": [
+        "telegram",
+        "media",
+        "prompt-building"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/telegram.py:_command",
+      "type": "function",
+      "name": "_command",
+      "filePath": "sage/telegram.py",
+      "lineRange": [
+        335,
+        428
+      ],
+      "summary": "Handles a slash-style Telegram command from a chat and sends the result back.",
+      "tags": [
+        "telegram",
+        "command-handler",
+        "bot"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/telegram.py:_handle_callback",
+      "type": "function",
+      "name": "_handle_callback",
+      "filePath": "sage/telegram.py",
+      "lineRange": [
+        431,
+        452
+      ],
+      "summary": "Handles an inline button callback, such as approving or declining a request.",
+      "tags": [
+        "telegram",
+        "callbacks",
+        "approvals"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:sage/telegram.py:_handle_message",
+      "type": "function",
+      "name": "_handle_message",
+      "filePath": "sage/telegram.py",
+      "lineRange": [
+        455,
+        498
+      ],
+      "summary": "Routes an incoming Telegram message to commands, media handling or the agent.",
+      "tags": [
+        "telegram",
+        "message-routing",
+        "bot"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_brief.py:WeatherTests",
+      "type": "class",
+      "name": "WeatherTests",
+      "filePath": "tests/test_brief.py",
+      "lineRange": [
+        31,
+        77
+      ],
+      "summary": "Tests the weather line of the morning brief, including geocoding and failure fallbacks.",
+      "tags": [
+        "test",
+        "weather",
+        "brief"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_brief.py:BriefTests",
+      "type": "class",
+      "name": "BriefTests",
+      "filePath": "tests/test_brief.py",
+      "lineRange": [
+        80,
+        102
+      ],
+      "summary": "Tests the assembled brief text and that broken module sections are skipped.",
+      "tags": [
+        "test",
+        "brief",
+        "resilience"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_brief.py:PrinterBriefTests",
+      "type": "class",
+      "name": "PrinterBriefTests",
+      "filePath": "tests/test_brief.py",
+      "lineRange": [
+        105,
+        139
+      ],
+      "summary": "Tests the printer section of the morning brief.",
+      "tags": [
+        "test",
+        "brief",
+        "printer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_brief.py:TelegramBriefTests",
+      "type": "class",
+      "name": "TelegramBriefTests",
+      "filePath": "tests/test_brief.py",
+      "lineRange": [
+        142,
+        150
+      ],
+      "summary": "Tests that brief events reach Telegram with their full text.",
+      "tags": [
+        "test",
+        "telegram",
+        "brief"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_engineering_api.py:EngineeringApiTests",
+      "type": "class",
+      "name": "EngineeringApiTests",
+      "filePath": "tests/test_engineering_api.py",
+      "lineRange": [
+        15,
+        272
+      ],
+      "summary": "Integration tests that start a local server and exercise the engineering API endpoints.",
+      "tags": [
+        "test",
+        "api-test",
+        "integration"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:tests/test_ideas.py:TelegramFilter",
+      "type": "class",
+      "name": "TelegramFilter",
+      "filePath": "tests/test_ideas.py",
+      "lineRange": [
+        23,
+        31
+      ],
+      "summary": "Tests which events are forwarded to Telegram.",
+      "tags": [
+        "test",
+        "telegram",
+        "filtering"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_ideas.py:PluginCodeCheck",
+      "type": "class",
+      "name": "PluginCodeCheck",
+      "filePath": "tests/test_ideas.py",
+      "lineRange": [
+        34,
+        46
+      ],
+      "summary": "Tests the static check applied to generated plugin code.",
+      "tags": [
+        "test",
+        "validation",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_ideas.py:IdeaStore",
+      "type": "class",
+      "name": "IdeaStore",
+      "filePath": "tests/test_ideas.py",
+      "lineRange": [
+        58,
+        92
+      ],
+      "summary": "Tests idea storage, blocked topics and expiry rules.",
+      "tags": [
+        "test",
+        "ideas",
+        "storage"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_ideas.py:DailyJob",
+      "type": "class",
+      "name": "DailyJob",
+      "filePath": "tests/test_ideas.py",
+      "lineRange": [
+        100,
+        157
+      ],
+      "summary": "Tests the daily ideas job: model reply parsing, storage, delivery and skip conditions.",
+      "tags": [
+        "test",
+        "ideas",
+        "llm"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_ideas.py:IdeaAnswers",
+      "type": "class",
+      "name": "IdeaAnswers",
+      "filePath": "tests/test_ideas.py",
+      "lineRange": [
+        160,
+        217
+      ],
+      "summary": "Tests approve and decline answers and the plugin build outcome for ideas.",
+      "tags": [
+        "test",
+        "ideas",
+        "callbacks"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_presence_commands.py:ShowMe",
+      "type": "class",
+      "name": "ShowMe",
+      "filePath": "tests/test_presence_commands.py",
+      "lineRange": [
+        23,
+        30
+      ],
+      "summary": "Tests the show-me command for known and unknown page names.",
+      "tags": [
+        "test",
+        "commands",
+        "navigation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_presence_commands.py:BenchLog",
+      "type": "class",
+      "name": "BenchLog",
+      "filePath": "tests/test_presence_commands.py",
+      "lineRange": [
+        33,
+        47
+      ],
+      "summary": "Tests bench log commands that write measurements to a project.",
+      "tags": [
+        "test",
+        "bench",
+        "commands"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_presence_commands.py:Nudges",
+      "type": "class",
+      "name": "Nudges",
+      "filePath": "tests/test_presence_commands.py",
+      "lineRange": [
+        50,
+        65
+      ],
+      "summary": "Tests nudge delivery once per event and quiet-hours silence.",
+      "tags": [
+        "test",
+        "nudges",
+        "notifications"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_presence_commands.py:Parts",
+      "type": "class",
+      "name": "Parts",
+      "filePath": "tests/test_presence_commands.py",
+      "lineRange": [
+        73,
+        99
+      ],
+      "summary": "Tests the parts commands, including bill-of-materials status and low-stock nudges.",
+      "tags": [
+        "test",
+        "parts",
+        "inventory"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_presence_commands.py:Recall",
+      "type": "class",
+      "name": "Recall",
+      "filePath": "tests/test_presence_commands.py",
+      "lineRange": [
+        102,
+        127
+      ],
+      "summary": "Tests recall surfacing of matching lessons and the where-was-I command.",
+      "tags": [
+        "test",
+        "recall",
+        "commands"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/telegram.py",
+      "target": "function:sage/telegram.py:_document_text",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "function:sage/telegram.py:_media_prompt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "function:sage/telegram.py:_command",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "function:sage/telegram.py:_handle_callback",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "function:sage/telegram.py:_handle_message",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:WeatherTests",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:WeatherTests",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:BriefTests",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:BriefTests",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:PrinterBriefTests",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:PrinterBriefTests",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:TelegramBriefTests",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "class:tests/test_brief.py:TelegramBriefTests",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_engineering_api.py",
+      "target": "class:tests/test_engineering_api.py:EngineeringApiTests",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_engineering_api.py",
+      "target": "class:tests/test_engineering_api.py:EngineeringApiTests",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:TelegramFilter",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:TelegramFilter",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:PluginCodeCheck",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:PluginCodeCheck",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:IdeaStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:IdeaStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:DailyJob",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:DailyJob",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:IdeaAnswers",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "class:tests/test_ideas.py:IdeaAnswers",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:ShowMe",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:ShowMe",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:BenchLog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:BenchLog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:Nudges",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:Nudges",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:Parts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:Parts",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:Recall",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "class:tests/test_presence_commands.py:Recall",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "file:sage/modules.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "file:sage/scheduler.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "file:sage/telegram.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_brief.py",
+      "target": "file:sage/weather.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_engineering_api.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_engineering_api.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_engineering_api.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_engineering_api.py",
+      "target": "file:sage/planner.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_engineering_api.py",
+      "target": "file:sage/server.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "file:sage/ideas.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "file:sage/telegram.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_ideas.py",
+      "target": "file:sage/tools.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/commands.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/events.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/nudges.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/parts.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:tests/test_presence_commands.py",
+      "target": "file:sage/recall.py",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "file:tests/test_brief.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:sage/telegram.py",
+      "target": "file:tests/test_ideas.py",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

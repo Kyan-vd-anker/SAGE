@@ -1,0 +1,1190 @@
+{
+  "nodes": [
+    {
+      "id": "file:sage/addons/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "sage/addons/__init__.py",
+      "summary": "Package marker for the Sage addons package; a single line with no logic.",
+      "tags": [
+        "entry-point",
+        "package-init",
+        "addons"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:sage/addons/eyes/README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "sage/addons/eyes/README.md",
+      "summary": "Documentation for the Eyes addon describing the webcam awareness features, when the local vision model is consulted, and the rate limits that govern it.",
+      "tags": [
+        "documentation",
+        "addon",
+        "vision"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:sage/addons/eyes/module.json",
+      "type": "config",
+      "name": "module.json",
+      "filePath": "sage/addons/eyes/module.json",
+      "summary": "Manifest for the eyes addon declaring its name, version, description and entrypoint module.py, and noting it requires SAGE_EYES=1 and opencv-python-headless.",
+      "tags": [
+        "configuration",
+        "addon-manifest",
+        "vision"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:sage/addons/kaneo/README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "sage/addons/kaneo/README.md",
+      "summary": "Setup guide for the Kaneo addon covering running the Kaneo project board on a Docker host and connecting Sage to it.",
+      "tags": [
+        "documentation",
+        "addon",
+        "setup-guide"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:sage/addons/kaneo/module.json",
+      "type": "config",
+      "name": "module.json",
+      "filePath": "sage/addons/kaneo/module.json",
+      "summary": "Manifest for the kaneo addon declaring its entrypoint module.py and the SAGE_KANEO_* environment variables it needs.",
+      "tags": [
+        "configuration",
+        "addon-manifest",
+        "project-management"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:sage/addons/octoprint/module.json",
+      "type": "config",
+      "name": "module.json",
+      "filePath": "sage/addons/octoprint/module.json",
+      "summary": "Manifest for the octoprint addon declaring its name, version, description and entrypoint module.py.",
+      "tags": [
+        "configuration",
+        "addon-manifest",
+        "3d-printing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:sage/addons/screen/module.json",
+      "type": "config",
+      "name": "module.json",
+      "filePath": "sage/addons/screen/module.json",
+      "summary": "Manifest for the screen addon declaring its name, version, description and entrypoint module.py.",
+      "tags": [
+        "configuration",
+        "addon-manifest",
+        "display"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/agent-drawer.js",
+      "type": "file",
+      "name": "agent-drawer.js",
+      "filePath": "sage/static/agent-drawer.js",
+      "summary": "Browser script that loads and manages the agent drawer panel of the Sage dashboard.",
+      "tags": [
+        "frontend",
+        "ui-component",
+        "dashboard"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/app.js",
+      "type": "file",
+      "name": "app.js",
+      "filePath": "sage/static/app.js",
+      "summary": "Main dashboard controller for the Sage web UI: routes between pages, drives chat and streaming replies, and loads the data panels for engineering, planner, outlook, jobs, memory and tools.",
+      "tags": [
+        "frontend",
+        "entry-point",
+        "dashboard",
+        "ui-controller"
+      ],
+      "complexity": "complex",
+      "languageNotes": "A single large script with many page-loader functions wired to DOM events rather than a component framework."
+    },
+    {
+      "id": "file:sage/static/icons.js",
+      "type": "file",
+      "name": "icons.js",
+      "filePath": "sage/static/icons.js",
+      "summary": "Client-side helper that decorates navigation with icons and tracks the active page and zone for the dashboard.",
+      "tags": [
+        "frontend",
+        "ui-helper",
+        "navigation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/openscad.js",
+      "type": "file",
+      "name": "openscad.js",
+      "filePath": "sage/static/openscad.js",
+      "summary": "Frontend module for the OpenSCAD designer: creates or revises designs through the backend, previews STL output in a canvas and lists saved versions.",
+      "tags": [
+        "frontend",
+        "cad",
+        "ui-component"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/static/planner.js",
+      "type": "file",
+      "name": "planner.js",
+      "filePath": "sage/static/planner.js",
+      "summary": "Frontend module for the Planner page: renders the plan, reminders, schedule and memory tabs and handles task actions and event banners.",
+      "tags": [
+        "frontend",
+        "planner",
+        "ui-component"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/static/presence.js",
+      "type": "file",
+      "name": "presence.js",
+      "filePath": "sage/static/presence.js",
+      "summary": "Small presence bubble script that shows Sage's spoken messages and action prompts on the dashboard.",
+      "tags": [
+        "frontend",
+        "ui-component",
+        "voice"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/prototype.js",
+      "type": "file",
+      "name": "prototype.js",
+      "filePath": "sage/static/prototype.js",
+      "summary": "Frontend module for the prototype designer page: builds prototype versions, renders the plan and 3D model, and exports firmware and files.",
+      "tags": [
+        "frontend",
+        "prototyping",
+        "ui-component"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/static/ring-state.js",
+      "type": "file",
+      "name": "ring-state.js",
+      "filePath": "sage/static/ring-state.js",
+      "summary": "One-line static script with no structure; likely a placeholder for ring-state UI logic.",
+      "tags": [
+        "frontend",
+        "placeholder",
+        "ui-state"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/schematic.js",
+      "type": "file",
+      "name": "schematic.js",
+      "filePath": "sage/static/schematic.js",
+      "summary": "Frontend module for the schematic designer page: creates or revises schematics, shows versions and manages the design list.",
+      "tags": [
+        "frontend",
+        "electronics",
+        "ui-component"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/static/screen.js",
+      "type": "file",
+      "name": "screen.js",
+      "filePath": "sage/static/screen.js",
+      "summary": "Standalone screen-window script that renders incoming items, including a rotating 3D model canvas and a map, and handles dismissal.",
+      "tags": [
+        "frontend",
+        "display",
+        "ui-component"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:sage/static/service-status.js",
+      "type": "file",
+      "name": "service-status.js",
+      "filePath": "sage/static/service-status.js",
+      "summary": "One-line static script with no structure; a placeholder for service status display.",
+      "tags": [
+        "frontend",
+        "placeholder",
+        "monitoring"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:sage/static/sheet-engine.js",
+      "type": "file",
+      "name": "sheet-engine.js",
+      "filePath": "sage/static/sheet-engine.js",
+      "summary": "Spreadsheet formula engine that tokenizes cell formulas, evaluates them with a recursive-descent parser and computes cell values with spreadsheet-style errors.",
+      "tags": [
+        "spreadsheet",
+        "parser",
+        "utility"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Hand-written recursive-descent parser (comparison, concat, additive, term, power, unary, primary) for spreadsheet formulas."
+    },
+    {
+      "id": "file:sage/static/studio.js",
+      "type": "file",
+      "name": "studio.js",
+      "filePath": "sage/static/studio.js",
+      "summary": "Studio page controller for editing text documents and spreadsheets: autosave, AI review notes, Markdown preview, sheet editing, import and export, and paper reading.",
+      "tags": [
+        "frontend",
+        "editor",
+        "ui-controller"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:sage/voice_phone.py",
+      "type": "file",
+      "name": "voice_phone.py",
+      "filePath": "sage/voice_phone.py",
+      "summary": "Serves the Talk to Sage phone page: an embedded HTML page that records voice in the browser and streams Sage's spoken replies from the voice gateway.",
+      "tags": [
+        "voice",
+        "web-page",
+        "api-handler"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "The HTML page is stored as a raw string constant, with helper functions kept pure for Node-based testing."
+    },
+    {
+      "id": "file:scripts/make-engineering-vault.py",
+      "type": "file",
+      "name": "make-engineering-vault.py",
+      "filePath": "scripts/make-engineering-vault.py",
+      "summary": "One-off helper that creates the Engineering Obsidian vault folder skeleton, with a dry-run default and safeguards against overwriting or touching an existing vault.",
+      "tags": [
+        "script",
+        "utility",
+        "obsidian"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:scripts/sage-llama-fast.service",
+      "type": "file",
+      "name": "sage-llama-fast.service",
+      "filePath": "scripts/sage-llama-fast.service",
+      "summary": "systemd user unit that runs the llama.cpp fast-lane server for Sage via run-llamacpp.sh, restarting on failure.",
+      "tags": [
+        "systemd",
+        "deployment",
+        "service-unit"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/sage-llama-server.service",
+      "type": "file",
+      "name": "sage-llama-server.service",
+      "filePath": "scripts/sage-llama-server.service",
+      "summary": "systemd user unit for the main llama.cpp server backing Sage, started after the network with restart-on-failure.",
+      "tags": [
+        "systemd",
+        "deployment",
+        "service-unit"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/docqa_fixtures.py",
+      "type": "file",
+      "name": "docqa_fixtures.py",
+      "filePath": "tests/docqa_fixtures.py",
+      "summary": "Synthetic paper fixtures for the document-QA regression tests, generating PDF bytes that mimic real paper structure without reproducing real text.",
+      "tags": [
+        "test",
+        "fixtures",
+        "document-qa"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:loadEngineeringKnowledge",
+      "type": "function",
+      "name": "loadEngineeringKnowledge",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        5,
+        18
+      ],
+      "summary": "Loads the engineering knowledge panel data for the dashboard.",
+      "tags": [
+        "frontend",
+        "data-loader",
+        "engineering"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:loadEngineeringVault",
+      "type": "function",
+      "name": "loadEngineeringVault",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        32,
+        42
+      ],
+      "summary": "Fetches the engineering vault listing and prepares it for rendering.",
+      "tags": [
+        "frontend",
+        "data-loader",
+        "engineering"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:renderEngineeringVault",
+      "type": "function",
+      "name": "renderEngineeringVault",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        43,
+        57
+      ],
+      "summary": "Renders the engineering vault tree and note list into the dashboard.",
+      "tags": [
+        "frontend",
+        "rendering",
+        "engineering"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:groupNavigation",
+      "type": "function",
+      "name": "groupNavigation",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        81,
+        92
+      ],
+      "summary": "Builds the grouped sidebar navigation and wires its toggles.",
+      "tags": [
+        "frontend",
+        "navigation",
+        "ui-helper"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:appendPromptEntry",
+      "type": "function",
+      "name": "appendPromptEntry",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        125,
+        139
+      ],
+      "summary": "Appends a prompt group entry to the chat or thought panel, with its request and index.",
+      "tags": [
+        "frontend",
+        "chat",
+        "rendering"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:thoughtPanel",
+      "type": "function",
+      "name": "thoughtPanel",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        148,
+        161
+      ],
+      "summary": "Builds the expandable panel that shows Sage's question, answer, steps and prompts for a reply.",
+      "tags": [
+        "frontend",
+        "chat",
+        "ui-component"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:captureScreen",
+      "type": "function",
+      "name": "captureScreen",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        232,
+        252
+      ],
+      "summary": "Captures the current screen for the assistant to inspect, handling the resulting image upload.",
+      "tags": [
+        "frontend",
+        "screen-capture",
+        "chat"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/app.js:loadOutlookPanel",
+      "type": "function",
+      "name": "loadOutlookPanel",
+      "filePath": "sage/static/app.js",
+      "lineRange": [
+        309,
+        323
+      ],
+      "summary": "Loads the Outlook connection panel and its pending items from the backend.",
+      "tags": [
+        "frontend",
+        "integration",
+        "data-loader"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/openscad.js:createOrRevise",
+      "type": "function",
+      "name": "createOrRevise",
+      "filePath": "sage/static/openscad.js",
+      "lineRange": [
+        188,
+        257
+      ],
+      "summary": "Sends a create or revise request for an OpenSCAD design and updates the preview and version list with the result.",
+      "tags": [
+        "frontend",
+        "cad",
+        "api-client"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/static/openscad.js:draw",
+      "type": "function",
+      "name": "draw",
+      "filePath": "sage/static/openscad.js",
+      "lineRange": [
+        45,
+        83
+      ],
+      "summary": "Draws the loaded STL mesh onto the OpenSCAD preview canvas.",
+      "tags": [
+        "frontend",
+        "rendering",
+        "canvas"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/planner.js:loadPlan",
+      "type": "function",
+      "name": "loadPlan",
+      "filePath": "sage/static/planner.js",
+      "lineRange": [
+        47,
+        77
+      ],
+      "summary": "Loads and renders the plan tab of the Planner with its tasks and needs.",
+      "tags": [
+        "frontend",
+        "planner",
+        "data-loader"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/planner.js:showTask",
+      "type": "function",
+      "name": "showTask",
+      "filePath": "sage/static/planner.js",
+      "lineRange": [
+        119,
+        134
+      ],
+      "summary": "Shows the detail view of a single planner task.",
+      "tags": [
+        "frontend",
+        "planner",
+        "rendering"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/planner.js:renderBanner",
+      "type": "function",
+      "name": "renderBanner",
+      "filePath": "sage/static/planner.js",
+      "lineRange": [
+        199,
+        214
+      ],
+      "summary": "Renders the planner's event banner for active notifications.",
+      "tags": [
+        "frontend",
+        "planner",
+        "notification"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/planner.js:onEvent",
+      "type": "function",
+      "name": "onEvent",
+      "filePath": "sage/static/planner.js",
+      "lineRange": [
+        215,
+        230
+      ],
+      "summary": "Handles a planner server event and refreshes the affected view.",
+      "tags": [
+        "frontend",
+        "event-handler",
+        "planner"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/prototype.js:loadStl",
+      "type": "function",
+      "name": "loadStl",
+      "filePath": "sage/static/prototype.js",
+      "lineRange": [
+        214,
+        243
+      ],
+      "summary": "Parses STL bytes into triangles for the prototype 3D preview.",
+      "tags": [
+        "frontend",
+        "parser",
+        "cad"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/prototype.js:createOrRevise",
+      "type": "function",
+      "name": "createOrRevise",
+      "filePath": "sage/static/prototype.js",
+      "lineRange": [
+        168,
+        185
+      ],
+      "summary": "Sends a create or revise request for a prototype and applies the response.",
+      "tags": [
+        "frontend",
+        "prototyping",
+        "api-client"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/prototype.js:drawModel",
+      "type": "function",
+      "name": "drawModel",
+      "filePath": "sage/static/prototype.js",
+      "lineRange": [
+        244,
+        275
+      ],
+      "summary": "Draws the prototype 3D model onto its canvas.",
+      "tags": [
+        "frontend",
+        "rendering",
+        "canvas"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/sheet-engine.js:tokenize",
+      "type": "function",
+      "name": "tokenize",
+      "filePath": "sage/static/sheet-engine.js",
+      "lineRange": [
+        11,
+        59
+      ],
+      "summary": "Splits a spreadsheet formula string into tokens for the evaluator.",
+      "tags": [
+        "parser",
+        "tokenizer",
+        "spreadsheet"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/sheet-engine.js:evaluate",
+      "type": "function",
+      "name": "evaluate",
+      "filePath": "sage/static/sheet-engine.js",
+      "lineRange": [
+        84,
+        199
+      ],
+      "summary": "Recursive-descent evaluator that computes a spreadsheet formula's value, raising spreadsheet error values on invalid input.",
+      "tags": [
+        "parser",
+        "evaluator",
+        "spreadsheet"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:sage/static/studio.js:review",
+      "type": "function",
+      "name": "review",
+      "filePath": "sage/static/studio.js",
+      "lineRange": [
+        174,
+        195
+      ],
+      "summary": "Requests an AI review of the current document and merges the returned notes.",
+      "tags": [
+        "frontend",
+        "ai-review",
+        "editor"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/studio.js:readPaper",
+      "type": "function",
+      "name": "readPaper",
+      "filePath": "sage/static/studio.js",
+      "lineRange": [
+        510,
+        544
+      ],
+      "summary": "Reads an uploaded paper file in the studio, showing progress while it is processed.",
+      "tags": [
+        "frontend",
+        "upload",
+        "document"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/studio.js:compile",
+      "type": "function",
+      "name": "compile",
+      "filePath": "sage/static/studio.js",
+      "lineRange": [
+        258,
+        281
+      ],
+      "summary": "Compiles the current studio document and shows the resulting preview.",
+      "tags": [
+        "frontend",
+        "compile",
+        "preview"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/studio.js:renderSheet",
+      "type": "function",
+      "name": "renderSheet",
+      "filePath": "sage/static/studio.js",
+      "lineRange": [
+        319,
+        337
+      ],
+      "summary": "Renders the spreadsheet grid with selection and note markers.",
+      "tags": [
+        "frontend",
+        "rendering",
+        "spreadsheet"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:sage/static/studio.js:bind",
+      "type": "function",
+      "name": "bind",
+      "filePath": "sage/static/studio.js",
+      "lineRange": [
+        545,
+        590
+      ],
+      "summary": "Wires the studio's DOM controls and keyboard handlers to their actions.",
+      "tags": [
+        "frontend",
+        "event-handler",
+        "ui-controller"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/make-engineering-vault.py:walk",
+      "type": "function",
+      "name": "walk",
+      "filePath": "scripts/make-engineering-vault.py",
+      "lineRange": [
+        81,
+        88
+      ],
+      "summary": "Recursively creates the folder tree and placeholder files of the engineering vault skeleton.",
+      "tags": [
+        "utility",
+        "filesystem",
+        "script"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/make-engineering-vault.py:plan",
+      "type": "function",
+      "name": "plan",
+      "filePath": "scripts/make-engineering-vault.py",
+      "lineRange": [
+        91,
+        95
+      ],
+      "summary": "Builds the list of vault paths to create from the TREE definition.",
+      "tags": [
+        "utility",
+        "planning",
+        "script"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/make-engineering-vault.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "scripts/make-engineering-vault.py",
+      "lineRange": [
+        98,
+        123
+      ],
+      "summary": "Parses arguments, applies the safety checks and either prints a dry run or creates the vault.",
+      "tags": [
+        "entry-point",
+        "cli",
+        "script"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/docqa_fixtures.py:_paginate",
+      "type": "function",
+      "name": "_paginate",
+      "filePath": "tests/docqa_fixtures.py",
+      "lineRange": [
+        18,
+        28
+      ],
+      "summary": "Splits typed text blocks into fixed-length pages for the synthetic PDF fixtures.",
+      "tags": [
+        "test-fixture",
+        "utility",
+        "pagination"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/docqa_fixtures.py:_filler",
+      "type": "function",
+      "name": "_filler",
+      "filePath": "tests/docqa_fixtures.py",
+      "lineRange": [
+        31,
+        43
+      ],
+      "summary": "Generates filler paragraph text for a fixture section to reach a target length.",
+      "tags": [
+        "test-fixture",
+        "utility",
+        "generator"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/docqa_fixtures.py:lcp_review_pages",
+      "type": "function",
+      "name": "lcp_review_pages",
+      "filePath": "tests/docqa_fixtures.py",
+      "lineRange": [
+        46,
+        104
+      ],
+      "summary": "Builds the synthetic liquid-crystal-polymer review paper pages, including a deliberately mismatched reference.",
+      "tags": [
+        "test-fixture",
+        "document-qa",
+        "regression"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/docqa_fixtures.py:graphene_epoxy_pages",
+      "type": "function",
+      "name": "graphene_epoxy_pages",
+      "filePath": "tests/docqa_fixtures.py",
+      "lineRange": [
+        107,
+        145
+      ],
+      "summary": "Builds a synthetic graphene-epoxy paper fixture as page blocks.",
+      "tags": [
+        "test-fixture",
+        "document-qa",
+        "regression"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/docqa_fixtures.py:lc_display_pages",
+      "type": "function",
+      "name": "lc_display_pages",
+      "filePath": "tests/docqa_fixtures.py",
+      "lineRange": [
+        148,
+        179
+      ],
+      "summary": "Builds a synthetic liquid-crystal-display paper fixture as page blocks.",
+      "tags": [
+        "test-fixture",
+        "document-qa",
+        "regression"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/docqa_fixtures.py:pdf_bytes",
+      "type": "function",
+      "name": "pdf_bytes",
+      "filePath": "tests/docqa_fixtures.py",
+      "lineRange": [
+        182,
+        214
+      ],
+      "summary": "Renders the given page blocks into PDF bytes for use in document-QA tests.",
+      "tags": [
+        "test-fixture",
+        "pdf",
+        "generator"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:loadEngineeringKnowledge",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:loadEngineeringVault",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:renderEngineeringVault",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:groupNavigation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:appendPromptEntry",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:thoughtPanel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:captureScreen",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/app.js",
+      "target": "function:sage/static/app.js:loadOutlookPanel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/openscad.js",
+      "target": "function:sage/static/openscad.js:createOrRevise",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/openscad.js",
+      "target": "function:sage/static/openscad.js:draw",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/planner.js",
+      "target": "function:sage/static/planner.js:loadPlan",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/planner.js",
+      "target": "function:sage/static/planner.js:showTask",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/planner.js",
+      "target": "function:sage/static/planner.js:renderBanner",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/planner.js",
+      "target": "function:sage/static/planner.js:onEvent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/prototype.js",
+      "target": "function:sage/static/prototype.js:loadStl",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/prototype.js",
+      "target": "function:sage/static/prototype.js:createOrRevise",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/prototype.js",
+      "target": "function:sage/static/prototype.js:drawModel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/sheet-engine.js",
+      "target": "function:sage/static/sheet-engine.js:tokenize",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/sheet-engine.js",
+      "target": "function:sage/static/sheet-engine.js:evaluate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/studio.js",
+      "target": "function:sage/static/studio.js:review",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/studio.js",
+      "target": "function:sage/static/studio.js:readPaper",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/studio.js",
+      "target": "function:sage/static/studio.js:compile",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/studio.js",
+      "target": "function:sage/static/studio.js:renderSheet",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:sage/static/studio.js",
+      "target": "function:sage/static/studio.js:bind",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/make-engineering-vault.py",
+      "target": "function:scripts/make-engineering-vault.py:walk",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/make-engineering-vault.py",
+      "target": "function:scripts/make-engineering-vault.py:plan",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/make-engineering-vault.py",
+      "target": "function:scripts/make-engineering-vault.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/make-engineering-vault.py",
+      "target": "function:scripts/make-engineering-vault.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:_paginate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:_filler",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:lcp_review_pages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:graphene_epoxy_pages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:lc_display_pages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:pdf_bytes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:lcp_review_pages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:graphene_epoxy_pages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:lc_display_pages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:tests/docqa_fixtures.py",
+      "target": "function:tests/docqa_fixtures.py:pdf_bytes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "document:sage/addons/kaneo/README.md",
+      "target": "config:sage/addons/kaneo/module.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:sage/addons/eyes/README.md",
+      "target": "config:sage/addons/eyes/module.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/make-engineering-vault.py",
+      "target": "function:scripts/make-engineering-vault.py:walk",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/make-engineering-vault.py",
+      "target": "function:scripts/make-engineering-vault.py:plan",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    }
+  ]
+}

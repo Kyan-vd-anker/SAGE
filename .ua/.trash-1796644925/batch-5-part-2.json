@@ -1,0 +1,781 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/build-models.py",
+      "type": "file",
+      "name": "build-models.py",
+      "filePath": "scripts/build-models.py",
+      "summary": "Build script that creates the local Ollama model variants from the prompt definitions, checks them and unloads them afterwards.",
+      "tags": [
+        "build-system",
+        "ollama",
+        "script",
+        "model-management"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/build-models.py:post",
+      "type": "function",
+      "name": "post",
+      "filePath": "scripts/build-models.py",
+      "lineRange": [
+        74,
+        85
+      ],
+      "summary": "Sends a POST request to the local Ollama API.",
+      "tags": [
+        "ollama",
+        "http"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/build-models.py:ask",
+      "type": "function",
+      "name": "ask",
+      "filePath": "scripts/build-models.py",
+      "lineRange": [
+        98,
+        109
+      ],
+      "summary": "Asks a local model a question, used to check a built model.",
+      "tags": [
+        "ollama",
+        "verification"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/build-models.py:stored_prompt_state",
+      "type": "function",
+      "name": "stored_prompt_state",
+      "filePath": "scripts/build-models.py",
+      "lineRange": [
+        112,
+        124
+      ],
+      "summary": "Reads the stored prompt state of a built model.",
+      "tags": [
+        "ollama",
+        "prompt-state"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/build-models.py:check",
+      "type": "function",
+      "name": "check",
+      "filePath": "scripts/build-models.py",
+      "lineRange": [
+        127,
+        153
+      ],
+      "summary": "Verifies that built models match their current prompt definitions.",
+      "tags": [
+        "ollama",
+        "verification"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/build-models.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "scripts/build-models.py",
+      "lineRange": [
+        156,
+        185
+      ],
+      "summary": "Entry point that builds, checks and unloads the local models.",
+      "tags": [
+        "entry-point",
+        "build-system"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_agent_tools.py",
+      "type": "file",
+      "name": "test_agent_tools.py",
+      "filePath": "tests/test_agent_tools.py",
+      "summary": "Unit tests for agent tool routing, approvals, context selection, plugin tools and engineering helpers.",
+      "tags": [
+        "test",
+        "agent",
+        "tools",
+        "approval"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:tests/test_agent_tools.py:AgentToolTests",
+      "type": "class",
+      "name": "AgentToolTests",
+      "filePath": "tests/test_agent_tools.py",
+      "lineRange": [
+        10,
+        498
+      ],
+      "summary": "Test case covering agent tool routing, plugin tools, approvals and engineering helpers.",
+      "tags": [
+        "test",
+        "agent",
+        "tools"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:tests/test_chat_explanation.py",
+      "type": "file",
+      "name": "test_chat_explanation.py",
+      "filePath": "tests/test_chat_explanation.py",
+      "summary": "Tests that chat explanations stay a concise summary and reject empty or oversized exchanges.",
+      "tags": [
+        "test",
+        "chat",
+        "explanation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_chat_explanation.py:ChatExplanationTests",
+      "type": "class",
+      "name": "ChatExplanationTests",
+      "filePath": "tests/test_chat_explanation.py",
+      "lineRange": [
+        7,
+        27
+      ],
+      "summary": "Checks that chat explanations stay concise and reject empty or oversized exchanges.",
+      "tags": [
+        "test",
+        "chat"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_modules.py",
+      "type": "file",
+      "name": "test_modules.py",
+      "filePath": "tests/test_modules.py",
+      "summary": "Tests module loading, the disable flag, broken-module isolation, the listing route and the OctoPrint module.",
+      "tags": [
+        "test",
+        "plugin-system",
+        "modules"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_modules.py:ModuleTests",
+      "type": "class",
+      "name": "ModuleTests",
+      "filePath": "tests/test_modules.py",
+      "lineRange": [
+        29,
+        110
+      ],
+      "summary": "Tests module loading, the disable flag, broken-module isolation and the listing route.",
+      "tags": [
+        "test",
+        "plugin-system"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_modules.py:OctoprintModuleTests",
+      "type": "class",
+      "name": "OctoprintModuleTests",
+      "filePath": "tests/test_modules.py",
+      "lineRange": [
+        113,
+        135
+      ],
+      "summary": "Tests the OctoPrint module's status tool, status route and print guard.",
+      "tags": [
+        "test",
+        "plugin-system"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/test_offers.py",
+      "type": "file",
+      "name": "test_offers.py",
+      "filePath": "tests/test_offers.py",
+      "summary": "Tests the offers subsystem: daily caps, quiet hours, cooldowns, rule evaluation, accept/decline handling and routes.",
+      "tags": [
+        "test",
+        "offers",
+        "rate-limiting",
+        "scheduling"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:tests/test_offers.py:OffersBase",
+      "type": "class",
+      "name": "OffersBase",
+      "filePath": "tests/test_offers.py",
+      "lineRange": [
+        16,
+        34
+      ],
+      "summary": "Shared setup helper for the offers test cases.",
+      "tags": [
+        "test",
+        "offers"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_offers.py:LimiterTests",
+      "type": "class",
+      "name": "LimiterTests",
+      "filePath": "tests/test_offers.py",
+      "lineRange": [
+        37,
+        74
+      ],
+      "summary": "Tests offer limits: daily cap, quiet hours, no repeats and decline/accept mute rules.",
+      "tags": [
+        "test",
+        "offers",
+        "rate-limiting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_offers.py:RuleTests",
+      "type": "class",
+      "name": "RuleTests",
+      "filePath": "tests/test_offers.py",
+      "lineRange": [
+        93,
+        135
+      ],
+      "summary": "Tests offer rules for unpushed commits, print failures and unrelated notes.",
+      "tags": [
+        "test",
+        "offers"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_offers.py:WordTests",
+      "type": "class",
+      "name": "WordTests",
+      "filePath": "tests/test_offers.py",
+      "lineRange": [
+        138,
+        148
+      ],
+      "summary": "Tests offer wording with and without the model-written sentence.",
+      "tags": [
+        "test",
+        "offers"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_offers.py:TickTests",
+      "type": "class",
+      "name": "TickTests",
+      "filePath": "tests/test_offers.py",
+      "lineRange": [
+        169,
+        274
+      ],
+      "summary": "Tests offer delivery ticks, accepting offers into tasks and retry behaviour.",
+      "tags": [
+        "test",
+        "offers",
+        "scheduling"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_prompt_cache.py",
+      "type": "file",
+      "name": "test_prompt_cache.py",
+      "filePath": "tests/test_prompt_cache.py",
+      "summary": "Tests that prompt layout stays cache-friendly: fixed prompt first, stable transcript windows and per-model prompt handling.",
+      "tags": [
+        "test",
+        "prompt-caching",
+        "llm",
+        "context-window"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:tests/test_prompt_cache.py:PromptLayoutTests",
+      "type": "class",
+      "name": "PromptLayoutTests",
+      "filePath": "tests/test_prompt_cache.py",
+      "lineRange": [
+        18,
+        167
+      ],
+      "summary": "Tests that prompt sections are ordered so the fixed prompt remains a cacheable prefix.",
+      "tags": [
+        "test",
+        "prompt-caching",
+        "llm"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_prompt_cache.py:TranscriptWindowTests",
+      "type": "class",
+      "name": "TranscriptWindowTests",
+      "filePath": "tests/test_prompt_cache.py",
+      "lineRange": [
+        170,
+        191
+      ],
+      "summary": "Tests that the transcript window moves in blocks and respects the character budget.",
+      "tags": [
+        "test",
+        "context-window"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:tests/test_prompt_cache.py:AgentPromptTests",
+      "type": "class",
+      "name": "AgentPromptTests",
+      "filePath": "tests/test_prompt_cache.py",
+      "lineRange": [
+        194,
+        300
+      ],
+      "summary": "Tests the prompts sent to the model, including conversation history and the feature switch.",
+      "tags": [
+        "test",
+        "prompt-caching",
+        "llm"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/test_untrusted_input.py",
+      "type": "file",
+      "name": "test_untrusted_input.py",
+      "filePath": "tests/test_untrusted_input.py",
+      "summary": "Tests that risky actions taken after reading outside text wait for approval, with taint tracked across tool calls.",
+      "tags": [
+        "test",
+        "security",
+        "untrusted-input",
+        "approval"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:tests/test_untrusted_input.py:UntrustedTextTests",
+      "type": "class",
+      "name": "UntrustedTextTests",
+      "filePath": "tests/test_untrusted_input.py",
+      "lineRange": [
+        14,
+        79
+      ],
+      "summary": "Tests that risky actions after reading outside text wait for approval.",
+      "tags": [
+        "test",
+        "security",
+        "untrusted-input"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:post",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:post",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:ask",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:ask",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:stored_prompt_state",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:stored_prompt_state",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:check",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:check",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "function:scripts/build-models.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:tests/test_agent_tools.py",
+      "target": "class:tests/test_agent_tools.py:AgentToolTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_chat_explanation.py",
+      "target": "class:tests/test_chat_explanation.py:ChatExplanationTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "class:tests/test_modules.py:ModuleTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "class:tests/test_modules.py:OctoprintModuleTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "class:tests/test_offers.py:OffersBase",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "class:tests/test_offers.py:LimiterTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "class:tests/test_offers.py:RuleTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "class:tests/test_offers.py:WordTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "class:tests/test_offers.py:TickTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "class:tests/test_prompt_cache.py:PromptLayoutTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "class:tests/test_prompt_cache.py:TranscriptWindowTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "class:tests/test_prompt_cache.py:AgentPromptTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:tests/test_untrusted_input.py",
+      "target": "class:tests/test_untrusted_input.py:UntrustedTextTests",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "file:sage/agent.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:scripts/build-models.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_agent_tools.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_agent_tools.py",
+      "target": "file:sage/agent.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_agent_tools.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_agent_tools.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_agent_tools.py",
+      "target": "file:sage/tools.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_chat_explanation.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_chat_explanation.py",
+      "target": "file:sage/agent.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_chat_explanation.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "file:sage/modules.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "file:sage/routes.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "file:sage/scheduler.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_modules.py",
+      "target": "file:sage/tools.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "file:sage/modules.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_offers.py",
+      "target": "file:sage/offers.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "file:sage/agent.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_prompt_cache.py",
+      "target": "file:sage/llm.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_untrusted_input.py",
+      "target": "file:sage/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_untrusted_input.py",
+      "target": "file:sage/agent.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_untrusted_input.py",
+      "target": "file:sage/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_untrusted_input.py",
+      "target": "file:sage/db.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/test_untrusted_input.py",
+      "target": "file:sage/tools.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    }
+  ]
+}

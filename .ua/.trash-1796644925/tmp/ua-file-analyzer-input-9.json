@@ -1,0 +1,182 @@
+{
+ "projectRoot": "C:/Github Sage/SAGE",
+ "batchFiles": [
+  {
+   "path": "sage/addons/__init__.py",
+   "language": "python",
+   "sizeLines": 1,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/addons/eyes/README.md",
+   "language": "markdown",
+   "sizeLines": 26,
+   "fileCategory": "docs"
+  },
+  {
+   "path": "sage/addons/eyes/module.json",
+   "language": "json",
+   "sizeLines": 6,
+   "fileCategory": "config"
+  },
+  {
+   "path": "sage/addons/kaneo/README.md",
+   "language": "markdown",
+   "sizeLines": 58,
+   "fileCategory": "docs"
+  },
+  {
+   "path": "sage/addons/kaneo/module.json",
+   "language": "json",
+   "sizeLines": 6,
+   "fileCategory": "config"
+  },
+  {
+   "path": "sage/addons/octoprint/module.json",
+   "language": "json",
+   "sizeLines": 6,
+   "fileCategory": "config"
+  },
+  {
+   "path": "sage/addons/screen/module.json",
+   "language": "json",
+   "sizeLines": 6,
+   "fileCategory": "config"
+  },
+  {
+   "path": "sage/static/agent-drawer.js",
+   "language": "javascript",
+   "sizeLines": 54,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/app.js",
+   "language": "javascript",
+   "sizeLines": 392,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/icons.js",
+   "language": "javascript",
+   "sizeLines": 63,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/openscad.js",
+   "language": "javascript",
+   "sizeLines": 291,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/planner.js",
+   "language": "javascript",
+   "sizeLines": 230,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/presence.js",
+   "language": "javascript",
+   "sizeLines": 35,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/prototype.js",
+   "language": "javascript",
+   "sizeLines": 351,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/ring-state.js",
+   "language": "javascript",
+   "sizeLines": 1,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/schematic.js",
+   "language": "javascript",
+   "sizeLines": 110,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/screen.js",
+   "language": "javascript",
+   "sizeLines": 117,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/service-status.js",
+   "language": "javascript",
+   "sizeLines": 1,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/sheet-engine.js",
+   "language": "javascript",
+   "sizeLines": 216,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/static/studio.js",
+   "language": "javascript",
+   "sizeLines": 615,
+   "fileCategory": "code"
+  },
+  {
+   "path": "sage/voice_phone.py",
+   "language": "python",
+   "sizeLines": 226,
+   "fileCategory": "code"
+  },
+  {
+   "path": "scripts/make-engineering-vault.py",
+   "language": "python",
+   "sizeLines": 127,
+   "fileCategory": "code"
+  },
+  {
+   "path": "scripts/sage-llama-fast.service",
+   "language": "service",
+   "sizeLines": 14,
+   "fileCategory": "code"
+  },
+  {
+   "path": "scripts/sage-llama-server.service",
+   "language": "service",
+   "sizeLines": 14,
+   "fileCategory": "code"
+  },
+  {
+   "path": "tests/docqa_fixtures.py",
+   "language": "python",
+   "sizeLines": 214,
+   "fileCategory": "code"
+  }
+ ],
+ "batchImportData": {
+  "sage/addons/__init__.py": [],
+  "sage/addons/eyes/README.md": [],
+  "sage/addons/eyes/module.json": [],
+  "sage/addons/kaneo/README.md": [],
+  "sage/addons/kaneo/module.json": [],
+  "sage/addons/octoprint/module.json": [],
+  "sage/addons/screen/module.json": [],
+  "sage/static/agent-drawer.js": [],
+  "sage/static/app.js": [],
+  "sage/static/icons.js": [],
+  "sage/static/openscad.js": [],
+  "sage/static/planner.js": [],
+  "sage/static/presence.js": [],
+  "sage/static/prototype.js": [],
+  "sage/static/ring-state.js": [],
+  "sage/static/schematic.js": [],
+  "sage/static/screen.js": [],
+  "sage/static/service-status.js": [],
+  "sage/static/sheet-engine.js": [],
+  "sage/static/studio.js": [],
+  "sage/voice_phone.py": [],
+  "scripts/make-engineering-vault.py": [],
+  "scripts/sage-llama-fast.service": [],
+  "scripts/sage-llama-server.service": [],
+  "tests/docqa_fixtures.py": []
+ }
+}
