@@ -56,8 +56,7 @@ will not ask for the codes again (add `--new` if the key changed). Give the plug
 IP address in your router. Removing it from Smart Life, or holding its button 5 seconds, changes the key: run the
 script again.
 
-**5. Sage.** In `~/.config/sage/octoprint.env` set these (the key is the one from step 2, or a second application key
-called `sage`), then `systemctl --user restart sage`. See OCTOPRINT.md in the Sage repo.
+**5. Sage.** Run `sh ~/homelab/3dprint/connect-sage.sh`. It puts these in `~/.config/sage/octoprint.env`, with the key from step 2, and restarts Sage (see OCTOPRINT.md in the Sage repo):
 
 ```ini
 SAGE_OCTOPRINT_URL=http://127.0.0.1:5080
