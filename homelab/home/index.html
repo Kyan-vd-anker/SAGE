@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sage home</title>
+<style>
+  /* The Sage dashboard's parts bins and label-maker tape (DESIGN.md). */
+  :root {
+    color-scheme: light dark;
+    --ground: #EEF0F1; --surface: #FAFBFB; --raised: #E5E8EA; --border: #C9CFD3;
+    --ink: #16191C; --muted: #535B63; --link: #1D56B8; --ok: #237A47; --bad: #B3261E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ground: #131516; --surface: #1A1D1F; --raised: #25292C; --border: #3A4044;
+      --ink: #E8EAEB; --muted: #9DA4AA; --link: #8DB3FF; --ok: #7FD39A; --bad: #FF8A80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 62rem; margin: 0 auto; padding: 32px 18px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
+  h1 { font-size: 32px; line-height: 1.2; letter-spacing: -.025em; margin: 0; }
+  #summary { margin: 4px 0 0; color: var(--muted); }
+  .meters { display: grid; gap: 8px; min-width: 15rem; }
+  .meters label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+  meter { width: 100%; height: 10px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px 12px; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+  li { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 18px 14px; display: flex; flex-direction: column; gap: 6px; }
+  li.linked:hover { background: var(--raised); }
+  li:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+  .tape { position: absolute; top: -8px; left: 14px; font: 700 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .07em; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; }
+  .talk { background: #8DB3FF; color: #0E2146; }
+  .plan { background: #F4C04E; color: #3A2A00; }
+  .make { background: #F58A62; color: #3D1204; }
+  .stock { background: #7FD39A; color: #0B3319; }
+  .know { background: #C3A6FF; color: #260E57; }
+  .system { background: #B7C1CB; color: #1B232B; }
+  h2 { font-size: 21px; letter-spacing: -.02em; margin: 0; }
+  h2 a { color: inherit; text-decoration: none; }
+  h2 a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }   /* the whole card opens it */
+  p { margin: 0; color: var(--muted); }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; font-size: 13px; }
+  .foot a { position: relative; color: var(--link); z-index: 1; }
+  .state { font-weight: 550; color: var(--ok); }
+  .state::before { content: "● "; }
+  .down .state { color: var(--bad); }
+  .down .state::before { content: "○ "; }
+</style>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Sage home</h1>
+      <p id="summary" role="status">Checking…</p>
+    </div>
+    <div class="meters">
+      <label><span id="memoryText">Memory</span><meter id="memory" min="0" max="1" high="0.85" optimum="0.3"></meter></label>
+      <label><span id="diskText">Disk</span><meter id="disk" min="0" max="1" high="0.85" optimum="0.3"></meter></label>
+    </div>
+  </header>
+  <main><ul id="services"></ul></main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+const host = location.hostname;
+const onKali = host === 'localhost' || host === '127.0.0.1';
+const fill = url => url.replace('{host}', host);
+
+function card(s) {
+  const url = onKali ? s.local : s.tailnet && fill(s.tailnet);
+  const title = url ? el('a', {href: url, textContent: s.name}) : s.name;
+  const foot = el('div', {className: 'foot'}, el('span', {className: 'state', textContent: s.up ? 'Running' : 'Not running'}));
+  if (s.home && !onKali) foot.append(el('a', {href: s.home, textContent: 'Home wifi link'}));
+  return el('li', {className: [s.up ? '' : 'down', url ? 'linked' : ''].join(' ')},
+    el('span', {className: 'tape ' + s.tag, textContent: s.tag}), el('h2', {}, title), el('p', {textContent: s.what}), foot);
+}
+
+let shown = '';
+async function refresh() {
+  let data;
+  try { data = await (await fetch('api/status', {cache: 'no-store'})).json(); }
+  catch (e) { $('summary').textContent = 'Cannot reach the Kali PC.'; shown = ''; return; }
+  const down = data.services.filter(s => !s.up).map(s => s.name);
+  $('summary').textContent = down.length ? `Not running: ${down.join(', ')}` : `All ${data.services.length} services are running.`;
+  for (const [id, label] of [['memory', 'Memory'], ['disk', 'Disk']]) {
+    const m = data[id];
+    if (!m) continue;
+    $(id).value = m.used / m.total;
+    $(id + 'Text').textContent = `${label}: ${m.used} of ${m.total} GB used`;
+  }
+  const key = JSON.stringify(data.services);
+  if (key !== shown) {          // rebuild only on change, so a focused link stays focused
+    shown = key;
+    $('services').replaceChildren(...data.services.map(card));
+  }
+}
+refresh();
+setInterval(refresh, 10000);
+</script>
+</body>
+</html>

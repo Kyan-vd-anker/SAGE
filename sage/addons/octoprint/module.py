@@ -161,6 +161,21 @@ def explicit_print_request(message, path):
     return bool(name and re.search(r'(?i)(?<![\w])' + re.escape(name) + r'(?![\w])', text))
 
 
+def explicit_queue_request(message, path):
+    """A direct print command, or "queue X" / "add X to the queue", naming the file."""
+    text = str(message or '').strip()
+    if explicit_print_request(text, path):
+        return True
+    lead = r'(?i)^\s*(?:(?:hey\s+)?sage[,:]?\s*)?(?:(?:can|could)\s+you\s+)?(?:please\s+)?'
+    if not re.search(lead + r'(?:queue\b|add\b.+\bqueue\b)', text):
+        return False
+    try:
+        name = PurePosixPath(_safe_path(path)).name
+    except ValueError:
+        return False
+    return bool(re.search(r'(?i)(?<![\w])' + re.escape(name) + r'(?![\w])', text))
+
+
 def start_print(path, storage=None):
     storage = _storage(storage)
     path = _safe_path(path)
@@ -188,6 +203,71 @@ def start_print(path, storage=None):
         'message': 'OctoPrint accepted the command to select and start this existing G-code file.',
         'response': result,
     }
+
+
+# ------------------------------------------------------------------ the print queue (homelab/3dprint)
+
+def _queue(path, payload=None, data=None):
+    if not config.PRINTQUEUE_URL:
+        raise RuntimeError('The print queue is not configured. Set SAGE_PRINTQUEUE_URL (see OCTOPRINT.md).')
+    if payload is not None:
+        data = json.dumps(payload).encode('utf-8')
+    request = urllib.request.Request(config.PRINTQUEUE_URL + path, data=data, headers={'X-Printq': '1'})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(request, timeout=20) as response:
+            return json.loads(response.read(1_000_000))
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError('Print queue: ' + exc.read(600).decode('utf-8', 'replace')) from exc
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise RuntimeError(f'Could not reach the print queue: {exc}') from exc
+
+
+def queue_add(path, now=False):
+    path = _safe_path(path)
+    item = _queue('/api/add', {'path': path, 'now': now})
+    state = _queue('/api/state')
+    return {'status': 'queued', 'file': path, 'id': item.get('id'), 'waiting_for': state.get('hold'),
+            'message': 'Added to the print queue. It starts on its own once the printer is free and the bed is clear'
+                       + ('.' if now else ', when power is cheap or the sun shines.')}
+
+
+def print_file(path, storage=None):
+    """With a queue, "print X" goes through it: that powers the printer on and respects a part still on the bed."""
+    if config.PRINTQUEUE_URL and _storage(storage) == 'local':
+        return queue_add(path, now=True)      # "print X" means now; "queue X" waits for cheap power
+    return start_print(path, storage)
+
+
+def print_model(body):
+    """The 3D modeller's Print button: send that version's STL to the print station, which slices and queues it."""
+    from sage import openscad
+    mesh = openscad.mesh_path(int(body.get('version_id') or 0))
+    if not mesh:
+        raise ValueError('This version has no STL to print. Render it first.')
+    box = openscad._stl_bounds(mesh)
+    size = [box[axis + 3] - box[axis] for axis in range(3)]
+    if size[0] > 220 or size[1] > 220 or size[2] > 250:
+        raise ValueError(f'Too big for the printer: {size[0]:.0f} x {size[1]:.0f} x {size[2]:.0f} mm (the limit is 220 x 220 x 250).')
+    name = re.sub(r'[^\w.-]+', '_', str(body.get('name') or 'model'))[:60] + '.stl'
+    options = {key: str(body[key]) for key in ('quality', 'material', 'supports') if body.get(key)}
+    if body.get('now') is True:
+        options['now'] = '1'
+    try:
+        _queue('/api/upload?' + urllib.parse.urlencode({'name': name, **options}), data=mesh.read_bytes())
+    except RuntimeError as exc:
+        raise ValueError(str(exc)) from exc
+    return {'message': f'{name} is being sliced and added to the print queue. Watch it on the print station.'}
+
+
+def explicit_bed_clear(message):
+    text = str(message or '')
+    return bool(re.search(r'(?i)\bbed\b.{0,20}\b(clear|cleared|empty)\b|\b(cleared|emptied)\b.{0,20}\bbed\b', text)
+                and not re.search(r"(?i)\?|\b(not|isn't|is it|when|if)\b", text))
+
+
+def explicit_power(message, on):
+    word = 'on' if on else 'off'
+    return bool(re.search(rf'(?i)\b(turn|switch|power)\b[^.?!]{{0,30}}\bprinter\b[^.?!]{{0,10}}\b{word}\b|\b(turn|switch|power)\s+{word}\b[^.?!]{{0,20}}\bprinter\b', str(message or '')))
 
 
 # ------------------------------------------------------------------ the module hook
@@ -244,8 +324,25 @@ def register(api):
              keywords=('printer library', 'printer files', 'octoprint files', 'what can i print', 'list gcode', 'g-code library'))
     api.tool('print_library_file', 'Start an existing G-code file from the OctoPrint library. Use only after the user directly commands Sage to print that named file; no upload, slicing, or model selection.',
              {"type": "object", "properties": {"path": {"type": "string"}, "storage": {"type": "string", "enum": ["local", "sdcard"]}}, "required": ["path"]},
-             lambda args: start_print(args['path'], args.get('storage')),
+             lambda args: print_file(args['path'], args.get('storage')),
              keywords=('print ', 'print from library', 'print the file', 'start printing', 'send to the printer'))
     api.guard('print_library_file', lambda text, args: None if explicit_print_request(text, args.get('path', '')) else REFUSAL)
+    api.tool('add_to_print_queue', 'Add an existing G-code file from the OctoPrint library to the print queue; it starts when power is cheap or the sun shines. Use only when the user directly asks to queue or print that named file.',
+             {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
+             lambda args: queue_add(args['path']), keywords=('print queue', 'queue ', 'to the queue'))
+    api.guard('add_to_print_queue', lambda text, args: None if explicit_queue_request(text, args.get('path', '')) else REFUSAL)
+    api.tool('get_print_queue', 'Read the print queue: jobs, whether it is waiting for someone to clear the bed, printer power and temperatures.',
+             {"type": "object", "properties": {}}, lambda args: _queue('/api/state'),
+             keywords=('print queue', 'queued prints', 'what is in the queue', 'printer queue'))
+    api.tool('confirm_print_bed_clear', 'Tell the print queue the bed is empty so the next job may start. Only when the user says they cleared it.',
+             {"type": "object", "properties": {}}, lambda args: _queue('/api/bed-clear', {}),
+             keywords=('bed is clear', 'bed clear', 'cleared the bed', 'bed is empty'))
+    api.guard('confirm_print_bed_clear', lambda text, args: None if explicit_bed_clear(text) else 'Say "the bed is clear" after you have looked at it.')
+    api.tool('set_printer_power', 'Turn the 3D printer on or off through its smart plug. It stays on while printing or hot.',
+             {"type": "object", "properties": {"on": {"type": "boolean"}}, "required": ["on"]},
+             lambda args: _queue('/api/power', {'on': args['on'] is True}),
+             keywords=('printer on', 'printer off', 'turn on the printer', 'turn off the printer'))
+    api.guard('set_printer_power', lambda text, args: None if explicit_power(text, args.get('on') is True) else 'I only switch the printer when you directly ask me to turn it on or off.')
     api.route('GET', '/api/printer/status', _status_route)
+    api.route('POST', '/api/printer/print-model', print_model)
     api.brief_section(brief_lines)

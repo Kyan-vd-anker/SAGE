@@ -43,7 +43,8 @@ class ModuleTests(unittest.TestCase):
         names = {m['name']: m for m in modules.listing()}
         self.assertTrue(names['octoprint']['enabled'])
         self.assertTrue(names['octoprint']['builtin'])
-        self.assertEqual(names['octoprint']['tools'], ['get_printer_status', 'list_printer_library', 'print_library_file'])
+        self.assertEqual(names['octoprint']['tools'], ['add_to_print_queue', 'confirm_print_bed_clear', 'get_print_queue',
+                                                       'get_printer_status', 'list_printer_library', 'print_library_file', 'set_printer_power'])
 
     def test_user_module_registers_tools_routes_actions_brief_and_guard(self):
         write_module(self.root, 'demo')

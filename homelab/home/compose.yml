@@ -1,0 +1,13 @@
+# The homelab front page. Host networking so it can check services that listen on 127.0.0.1 only.
+name: home
+services:
+  home:
+    image: python:3.13-slim
+    restart: unless-stopped
+    network_mode: host
+    user: "1000:1000"
+    command: ["python", "-u", "/app/home.py"]
+    env_file: .env          # LAN_IP=<the Kali PC's address on the home network>
+    volumes:
+      - .:/app:ro
+    mem_limit: 96m

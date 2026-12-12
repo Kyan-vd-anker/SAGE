@@ -123,6 +123,7 @@
     $('openscadSource').disabled=false;
     $('openscadDownload').disabled=false;
     $('openscadSaveSource').disabled=false;
+    $('openscadPrint').disabled=Boolean(version.render_error)||!version.mesh_url;
     $('openscadPreviewTitle').textContent=`${state.design.title} · v${version.version}`;
     $('openscadPreviewMeta').textContent=version.created_at;
     $('openscadMakeDrawing').disabled=false;
@@ -147,7 +148,7 @@
     $('openscadVersion').innerHTML=design.versions.map(version=>`<option value="${version.id}">v${version.version} · ${esc(version.created_at)}</option>`).join('');
     renderDesignList();
     if(design.versions.length)await showVersion(design.versions[0].id);
-    else {state.version=null;$('openscadSource').value='';}
+    else {state.version=null;$('openscadPrint').disabled=true;$('openscadSource').value='';}
   }
 
   function renderDesignList() {
@@ -162,7 +163,7 @@
       renderDesignList();
       const target=selectedId||state.design?.id||designs[0]?.id;
       if(target)await openDesign(target);
-      else {state.design=null;state.version=null;$('openscadSource').value='';$('openscadSource').disabled=true;$('openscadRevise').disabled=true;$('openscadSaveSource').disabled=true;$('openscadMakeDrawing').disabled=true;clearDrawing();setPreviewStatus('Create or open a model to render its preview. Drag to rotate; scroll to zoom.');}
+      else {state.design=null;state.version=null;$('openscadPrint').disabled=true;$('openscadSource').value='';$('openscadSource').disabled=true;$('openscadRevise').disabled=true;$('openscadSaveSource').disabled=true;$('openscadMakeDrawing').disabled=true;clearDrawing();setPreviewStatus('Create or open a model to render its preview. Drag to rotate; scroll to zoom.');}
     } catch(error) { setStatus(error.message,true); }
   }
 
@@ -212,7 +213,7 @@
   $('openscadForm').onsubmit=event=>{event.preventDefault();createOrRevise(false);};
   $('openscadRevise').onclick=()=>createOrRevise(true);
   $('openscadNew').onclick=()=>{
-    state.design=null;state.version=null;$('openscadTitle').value='';$('openscadPrompt').value='';
+    state.design=null;state.version=null;$('openscadPrint').disabled=true;$('openscadTitle').value='';$('openscadPrompt').value='';
     $('openscadVersion').innerHTML='';$('openscadSource').value='';$('openscadSource').disabled=true;
     $('openscadRevise').disabled=true;$('openscadSaveSource').disabled=true;$('openscadDownload').disabled=true;$('openscadMakeDrawing').disabled=true;clearDrawing();
     state.triangles=[];draw();renderDesignList();setPreviewStatus('Describe a new model or open a saved design.');
@@ -247,6 +248,15 @@
     if(!state.version)return;
     const url=URL.createObjectURL(new Blob([$('openscadSource').value],{type:'text/plain;charset=utf-8'})),link=document.createElement('a');
     link.href=url;link.download=`${state.design.title.replace(/[^\w.-]+/g,'_')}_v${state.version.version}.clay`;link.click();URL.revokeObjectURL(url);
+  };
+  $('openscadPrint').onclick=async()=>{
+    if(!state.version)return;
+    const button=$('openscadPrint');button.disabled=true;setPreviewStatus('Sending to the printer queue…');
+    try{
+      const result=await call('/api/printer/print-model',{version_id:state.version.id,name:`${state.design.title}_v${state.version.version}`,quality:$('openscadPrintQuality').value,material:$('openscadPrintMaterial').value,supports:$('openscadPrintSupports').value,now:$('openscadPrintNow').checked});
+      setPreviewStatus(result.message);
+    }catch(error){setPreviewStatus(error.message,true);}
+    finally{button.disabled=false;}
   };
   $('openscadFit').onclick=()=>{state.yaw=.75;state.pitch=-.5;state.zoom=1;draw();};
   canvas.onpointerdown=event=>{state.drag=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);};

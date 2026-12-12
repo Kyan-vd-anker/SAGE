@@ -42,6 +42,18 @@ Sage only starts an existing `.gcode`, `.gco`, or `.gc` file from the selected O
 
 This integration does not inspect the build plate, verify that the correct filament is loaded, slice STL/3MF files, upload files, or supervise the physical print. Check the printer and the first layer before leaving it running. Printing starts immediately when OctoPrint accepts the direct command.
 
+## Print queue, smart plug and slicer
+
+The stack in [homelab/3dprint](homelab/3dprint/README.md) runs Klipper, OctoPrint, a print queue and a slicer. In `~/.config/sage/octoprint.env` set `SAGE_OCTOPRINT_URL=http://127.0.0.1:5080`, use an API key from that OctoPrint, add this line, and restart Sage:
+
+```ini
+SAGE_PRINTQUEUE_URL=http://127.0.0.1:5081
+```
+
+With it, "print `file.gcode`" adds to the queue. You can also say "queue `file.gcode`", "what is in the print queue?", "the bed is clear" and "turn the printer off".
+
+In the dashboard's **3D modeller**, pick quality, filament and supports next to the preview and press **Print**. Sage sends that version's STL to the print station, which slices it and adds it to the queue. It starts as soon as the printer is free and the bed is clear.
+
 ## Troubleshooting
 
 - If Sage says it is not configured, check the environment file path, service override, then restart the service.

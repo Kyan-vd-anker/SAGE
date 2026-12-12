@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print station</title>
+<style>
+  /* Colours and type from the Sage dashboard (DESIGN.md). The one bold thing is the part on the plate. */
+  :root {
+    color-scheme: light dark;
+    --ground: #EEF0F1; --surface: #FAFBFB; --input: #FFFFFF; --border: #C9CFD3; --rule: #DADFE2;
+    --ink: #16191C; --muted: #535B63; --link: #1D56B8; --make: #F58A62; --make-ink: #3D1204;
+    --ok: #237A47; --bad: #B3261E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #131516; --surface: #1A1D1F; --input: #25292C; --border: #3A4044; --rule: #2C3134;
+      --ink: #E8EAEB; --muted: #9DA4AA; --link: #8DB3FF; --ok: #7FD39A; --bad: #FF8A80;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 66rem; margin: 0 auto; padding: 18px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 26px; letter-spacing: -.025em; margin: 0; }
+  h2 { font-size: 17px; letter-spacing: -.01em; margin: 0 0 12px; }
+  a { color: var(--link); }
+  main { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+  @media (max-width: 46rem) { main { grid-template-columns: minmax(0, 1fr); } }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .column { display: grid; gap: 18px; }
+  button, select, input { font: inherit; color: inherit; }
+  button, select, input[type=number] { background: var(--input); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; }
+  button { cursor: pointer; font-weight: 550; }
+  button.primary { background: var(--make); border-color: var(--make); color: var(--make-ink); }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .muted { color: var(--muted); }
+
+  /* the build plate */
+  .plate { border-bottom: 10px solid var(--muted); height: 190px; display: flex; align-items: flex-end; justify-content: center; }
+  .part { width: 62%; height: 168px; border: 1px dashed var(--border); border-bottom: 0; position: relative; }
+  .part span { position: absolute; inset: auto 0 0 0; height: 0; transition: height .8s;
+    background: repeating-linear-gradient(to top, var(--make) 0 5px, transparent 5px 6px); }
+  @media (prefers-reduced-motion: reduce) { .part span { transition: none; } }
+  .big { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin: 12px 0 4px; }
+  .big strong { font-size: 40px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #file { overflow-wrap: anywhere; font-weight: 550; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-variant-numeric: tabular-nums; }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; }
+
+  #hold { border: 2px solid var(--make); grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  #hold p { margin: 0; font-size: 17px; }
+
+  .drop { display: block; border: 2px dashed var(--border); border-radius: 8px; padding: 24px 12px; text-align: center; cursor: pointer; }
+  .drop.over, .drop:hover { border-color: var(--make); }
+  .drop input { position: absolute; opacity: 0; width: 1px; }
+  .drop:focus-within { outline: 2px solid var(--link); }
+  .drop b { display: block; font-size: 17px; overflow-wrap: anywhere; }
+  fieldset { border: 0; padding: 0; margin: 14px 0 0; display: grid; gap: 10px 12px; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+  fieldset label { display: grid; gap: 4px; font-weight: 550; font-size: 13px; }
+  fieldset label.check { display: flex; gap: 8px; align-items: center; align-self: end; min-height: 33px; font-weight: 400; font-size: 14px; }
+  fieldset select, fieldset input[type=number] { width: 100%; }
+  .now { display: block; margin-top: 14px; font-size: 15px; }
+  #send { margin-top: 10px; }
+  .buttons { display: flex; gap: 8px; flex: none; }
+
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--rule); }
+  li:first-child { border-top: 0; }
+  li div { min-width: 0; overflow-wrap: anywhere; }
+  li small { display: block; color: var(--muted); }
+  li small.done { color: var(--ok); }
+  li small.failed { color: var(--bad); }
+  #error { color: var(--bad); min-height: 1.5em; margin: 8px 0 0; }
+</style>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Ender 3 V3 SE</h1>
+      <div id="status" role="status" class="muted">Loading…</div>
+    </div>
+    <div class="row">
+      <span id="powerText" class="muted"></span>
+      <button id="on">Turn on</button>
+      <button id="off">Turn off</button>
+      <a href="settings">Settings</a>
+      <a id="orca" target="_blank" rel="noopener">OrcaSlicer</a>
+      <a id="octo" target="_blank" rel="noopener">OctoPrint</a>
+    </div>
+  </header>
+  <main>
+    <section id="hold" hidden><p id="why"></p><button id="clear" class="primary">Bed is clear</button></section>
+
+    <div class="column">
+      <section aria-label="Current print">
+        <div class="plate" aria-hidden="true"><div class="part"><span id="fill"></span></div></div>
+        <div class="big"><strong id="percent">–</strong><span id="left" class="muted"></span></div>
+        <div id="file" class="muted">Nothing is printing.</div>
+        <div class="row" id="controls" hidden style="margin-top:12px">
+          <button id="pause">Pause</button>
+          <button id="cancel" class="danger">Cancel print</button>
+        </div>
+      </section>
+      <section>
+        <h2>Printer</h2>
+        <dl>
+          <dt>Nozzle</dt><dd id="hotend">–</dd>
+          <dt>Bed</dt><dd id="bed">–</dd>
+          <dt>Power draw</dt><dd id="watts">–</dd>
+          <dt>Market price now</dt><dd id="price">–</dd>
+          <dt>Cheapest coming hour</dt><dd id="cheap">–</dd>
+          <dt>Sun covers</dt><dd id="solar">–</dd>
+          <dt>Prints finished</dt><dd id="done">–</dd>
+          <dt>Prints failed</dt><dd id="failed">–</dd>
+          <dt>Time printing</dt><dd id="hours">–</dd>
+          <dt>Filament used</dt><dd id="grams">–</dd>
+        </dl>
+      </section>
+    </div>
+
+    <div class="column">
+      <section>
+        <h2>New print</h2>
+        <form id="form">
+          <label class="drop" id="drop">
+            <input type="file" id="upload" accept=".stl,.3mf,.obj,.gcode,.gco,.gc">
+            <b id="picked">Drop a model or G-code here</b>
+            <span class="muted">STL, 3MF, OBJ or G-code, or click to choose</span>
+          </label>
+          <fieldset id="options" hidden>
+            <label>Quality
+              <select name="quality">
+                <option value="fine">Fine, 0.12 mm</option>
+                <option value="optimal">Good, 0.16 mm</option>
+                <option value="standard" selected>Standard, 0.20 mm</option>
+                <option value="draft">Fast, 0.24 mm</option>
+              </select></label>
+            <label>Material
+              <select name="material"><option value="pla">PLA</option><option value="petg">PETG</option><option value="tpu">TPU</option></select></label>
+            <label>Supports
+              <select name="supports"><option value="none">None</option><option value="normal">Normal</option><option value="tree">Tree</option></select></label>
+            <label>Infill %<input type="number" name="infill" value="15" min="0" max="100"></label>
+            <label>Walls<input type="number" name="walls" value="2" min="1" max="8"></label>
+            <label>Copies<input type="number" name="copies" value="1" min="1" max="20"></label>
+            <label>Size %<input type="number" name="scale" value="100" min="10" max="500"></label>
+            <label class="check"><input type="checkbox" name="plate_only">Supports from bed only</label>
+            <label class="check"><input type="checkbox" name="brim">Brim</label>
+            <label class="check"><input type="checkbox" name="orient">Turn it the best way up</label>
+          </fieldset>
+          <label class="now"><input type="checkbox" id="now"> <b>Print now</b>
+            <span class="muted">Not ticked: it starts when power is cheap or the sun shines.</span></label>
+          <div class="row"><button id="send" class="primary" disabled>Add to queue</button><span id="sending" class="muted"></span></div>
+        </form>
+        <p id="error" role="alert"></p>
+        <div class="row">
+          <label class="muted" for="files">Already in OctoPrint</label>
+          <select id="files"></select>
+          <button id="add">Add to queue</button>
+        </div>
+      </section>
+      <section>
+        <h2>Queue</h2>
+        <ul id="items"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+async function call(path, body, raw) {
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'X-Printq': '1'}, body: raw ? body : JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+const act = fn => async event => {
+  event.preventDefault();
+  $('error').textContent = '';
+  try { await fn(); } catch (e) { $('error').textContent = e.message; }
+  refresh();
+};
+const duration = s => s == null ? '' : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`;
+const temp = (now, target) => now == null ? '–' : `${Math.round(now)} °C` + (target ? ` of ${Math.round(target)}` : '');
+
+let paused = false, shown = '';
+function when(stamp) {
+  const d = new Date(stamp * 1000);
+  if (d - Date.now() < 60000) return 'now';
+  const time = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], {weekday: 'long'})} ${time}`;
+}
+const euro = v => `€${v.toFixed(2)} per kWh`;
+function waiting(item) {
+  if (item.now) return 'Waiting, prints as soon as possible';
+  if (!item.start_at) return 'Waiting';
+  const at = when(item.start_at);
+  return at === 'now' ? 'Next up' : `Starts ${at} (${item.why})`;
+}
+function row(item) {
+  const li = document.createElement('li');
+  const text = document.createElement('div');
+  const info = document.createElement('small');
+  const words = {slicing: 'Slicing…', queued: waiting(item), printing: 'Printing', done: 'Done', failed: item.error ? 'Failed: ' + item.error : 'Failed'};
+  info.textContent = [words[item.status], duration(item.seconds), item.grams ? `${item.grams.toFixed(1)} g` : ''].filter(Boolean).join(', ');
+  info.className = item.status;
+  text.append(item.path, info);
+  li.append(text);
+  if (item.status !== 'printing') {
+    const buttons = document.createElement('span');
+    buttons.className = 'buttons';
+    const add = (label, path) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.setAttribute('aria-label', `${label} ${item.path}`);
+      b.onclick = act(() => call(path, {id: item.id}));
+      buttons.append(b);
+    };
+    if (!item.now && ['queued', 'slicing'].includes(item.status)) add('Start now', 'api/start-now');
+    add('Remove', 'api/remove');
+    li.append(buttons);
+  }
+  return li;
+}
+
+async function refresh() {
+  let s;
+  try { s = await call('api/state'); } catch (e) { $('status').textContent = e.message; return; }
+  const job = s.job || {};
+  const busy = /^(print|paus|resum|cancel|finish|start)/i.test(job.state || '');
+  paused = /^paus/i.test(job.state || '');
+  $('status').textContent = s.message;
+  $('powerText').textContent = s.power === null ? 'Smart plug not connected' : s.power ? 'Power is on' : 'Power is off';
+  $('on').hidden = s.power === true;
+  $('off').hidden = s.power !== true;
+  $('hold').hidden = !s.hold;
+  $('why').textContent = s.hold || '';
+
+  const percent = busy ? Math.round(job.completion || 0) : 0;
+  $('percent').textContent = busy ? percent + '%' : 'Idle';
+  $('fill').style.height = percent + '%';
+  $('left').textContent = busy && job.time_left != null ? duration(job.time_left) + ' left' : '';
+  $('file').textContent = busy ? job.file || '' : 'Nothing is printing.';
+  $('controls').hidden = !busy;
+  $('pause').textContent = paused ? 'Resume' : 'Pause';
+
+  $('hotend').textContent = temp(s.hotend, s.hotend_target);
+  $('bed').textContent = temp(s.bed, s.bed_target);
+  $('watts').textContent = s.watts == null ? '–' : `${Math.round(s.watts)} W`;
+  const e = s.energy;
+  $('price').textContent = e && e.price != null ? euro(e.price) : '–';
+  $('cheap').textContent = e && e.cheapest_at ? `${when(e.cheapest_at)}, ${euro(e.cheapest)}` : '–';
+  $('solar').textContent = e ? `${Math.round(e.solar * 100)}% of the printer` : '–';
+  $('done').textContent = s.totals.done;
+  $('failed').textContent = s.totals.failed;
+  $('hours').textContent = s.totals.seconds ? duration(s.totals.seconds) : '0 min';
+  $('grams').textContent = `${Math.round(s.totals.grams)} g`;
+
+  const key = JSON.stringify(s.items);
+  if (key !== shown) {          // rebuild only on change, so a focused button stays focused
+    const changed = shown !== '';
+    shown = key;
+    const order = [...s.items.filter(i => !['done', 'failed'].includes(i.status)), ...s.items.filter(i => ['done', 'failed'].includes(i.status)).reverse()];
+    const empty = document.createElement('li');
+    empty.className = 'muted';
+    empty.textContent = 'Nothing queued. Add a file above.';
+    $('items').replaceChildren(...(order.length ? order.map(row) : [empty]));
+    if (changed) loadFiles().catch(() => {});
+  }
+}
+async function loadFiles() {
+  const {files} = await call('api/files');
+  $('files').replaceChildren(...files.map(f => new Option(f, f)));
+}
+
+const isGcode = name => /\.(gcode|gco|gc)$/i.test(name);
+function picked() {
+  const file = $('upload').files[0];
+  $('picked').textContent = file ? file.name : 'Drop a model or G-code here';
+  $('options').hidden = !file || isGcode(file.name);
+  $('send').disabled = !file;
+}
+$('upload').onchange = picked;
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  if (e.dataTransfer.files.length) { $('upload').files = e.dataTransfer.files; picked(); }
+};
+$('form').onsubmit = act(async () => {
+  const file = $('upload').files[0];
+  if (!file) return;
+  const query = new URLSearchParams(isGcode(file.name) ? [] : new FormData($('form')));
+  query.set('name', file.name);
+  if ($('now').checked) query.set('now', '1');
+  $('send').disabled = true;
+  $('sending').textContent = 'Uploading…';
+  try {
+    await call('api/upload?' + query, file, true);
+    $('upload').value = '';
+    picked();
+  } finally {
+    $('sending').textContent = '';
+    $('send').disabled = !$('upload').files[0];
+  }
+});
+$('clear').onclick = act(() => call('api/bed-clear', {}));
+$('add').onclick = act(() => call('api/add', {path: $('files').value, now: $('now').checked}));
+$('on').onclick = act(() => call('api/power', {on: true}));
+$('off').onclick = act(() => call('api/power', {on: false}));
+$('pause').onclick = act(() => call('api/job', {action: paused ? 'resume' : 'pause'}));
+$('cancel').onclick = act(async () => { if (confirm('Cancel this print? It cannot be resumed.')) await call('api/job', {action: 'cancel'}); });
+// OctoPrint sits next to this page: port 8449 over Tailscale, 5080 on the Kali PC itself.
+// The form starts from what the settings page says for the chosen filament.
+let filaments = null;
+function fill() {
+  const preset = filaments && filaments[$('form').material.value];
+  if (!preset) return;
+  for (const key of ['quality', 'supports', 'infill', 'walls']) $('form')[key].value = preset[key];
+  $('form').brim.checked = preset.brim;
+}
+$('form').material.onchange = fill;
+call('api/settings').then(s => { filaments = s.filaments; fill(); }).catch(e => $('error').textContent = e.message);
+$('orca').href = location.protocol === 'https:' ? `https://${location.hostname}:8451/` : `http://${location.hostname}:5082/`;
+$('octo').href = location.protocol === 'https:' ? `https://${location.hostname}:8449/` : `http://${location.hostname}:5080/`;
+loadFiles().catch(e => $('error').textContent = e.message);
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

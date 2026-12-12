@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print settings</title>
+<style>
+  /* Colours and type from the Sage dashboard (DESIGN.md). The one bold thing is the part on the plate. */
+  :root {
+    color-scheme: light dark;
+    --ground: #EEF0F1; --surface: #FAFBFB; --input: #FFFFFF; --border: #C9CFD3; --rule: #DADFE2;
+    --ink: #16191C; --muted: #535B63; --link: #1D56B8; --make: #F58A62; --make-ink: #3D1204;
+    --ok: #237A47; --bad: #B3261E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #131516; --surface: #1A1D1F; --input: #25292C; --border: #3A4044; --rule: #2C3134;
+      --ink: #E8EAEB; --muted: #9DA4AA; --link: #8DB3FF; --ok: #7FD39A; --bad: #FF8A80;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 66rem; margin: 0 auto; padding: 18px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 26px; letter-spacing: -.025em; margin: 0; }
+  h2 { font-size: 17px; letter-spacing: -.01em; margin: 0 0 12px; }
+  a { color: var(--link); }
+  main { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+  @media (max-width: 46rem) { main { grid-template-columns: minmax(0, 1fr); } }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .column { display: grid; gap: 18px; }
+  button, select, input { font: inherit; color: inherit; }
+  button, select, input[type=number] { background: var(--input); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; }
+  button { cursor: pointer; font-weight: 550; }
+  button.primary { background: var(--make); border-color: var(--make); color: var(--make-ink); }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .muted { color: var(--muted); }
+
+  input[type=checkbox] { padding: 0; }
+  section { margin-bottom: 18px; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px 6px 0; }
+  th[scope=row] { font-weight: 550; }
+  td input[type=number], td select { width: 100%; min-width: 6rem; }
+  .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+  .fields label { display: grid; gap: 4px; align-content: start; font-weight: 550; }
+  .fields small { font-weight: 400; color: var(--muted); }
+  #message { min-height: 1.5em; margin: 8px 0 0; }
+  #message.bad { color: var(--bad); }
+</style>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Print settings</h1>
+    <a href="./">Back to the printer</a>
+  </header>
+  <form id="form">
+    <section>
+      <h2>Filaments</h2>
+      <p class="muted">Used every time you slice with this filament.</p>
+      <div class="table"><table>
+        <thead><tr><td></td><th scope="col">PLA</th><th scope="col">PETG</th><th scope="col">TPU</th></tr></thead>
+        <tbody id="filaments"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>When to print</h2>
+      <p class="muted">For prints where "Print now" is not ticked.</p>
+      <div class="fields" id="energy"></div>
+    </section>
+    <button class="primary">Save settings</button>
+    <p id="message" role="status"></p>
+  </form>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const MATERIALS = ['pla', 'petg', 'tpu'];
+const FILAMENT = [
+  ['nozzle', 'Nozzle °C', {min: 170, max: 260}],
+  ['bed', 'Bed °C', {min: 0, max: 100}],
+  ['quality', 'Layer height', [['fine', '0.12 mm'], ['optimal', '0.16 mm'], ['standard', '0.20 mm'], ['draft', '0.24 mm']]],
+  ['infill', 'Infill %', {min: 0, max: 100}],
+  ['walls', 'Walls', {min: 1, max: 8}],
+  ['supports', 'Supports', [['none', 'None'], ['normal', 'Normal'], ['tree', 'Tree']]],
+  ['brim', 'Brim', 'check'],
+];
+const ENERGY = [
+  ['panel_kwp', 'Solar panels, kWp', {min: 0, max: 100, step: 0.1}, 'Peak power of all panels. 0 if you have none.'],
+  ['house_watts', 'House use, watts', {min: 0, max: 20000}, 'What runs anyway. The sun feeds this first.'],
+  ['printer_watts', 'Printer, watts', {min: 20, max: 1000}, 'Average while printing.'],
+  ['latitude', 'Latitude', {min: 50, max: 54, step: 0.1}, 'For the sun forecast. One decimal is enough.'],
+  ['longitude', 'Longitude', {min: 3, max: 8, step: 0.1}, ''],
+  ['max_wait_hours', 'Wait at most, hours', {min: 0, max: 72}, 'How long a print may wait for cheap power.'],
+  ['start_from', 'Start from, hour', {min: 0, max: 23}, 'No waiting print starts before this.'],
+  ['start_until', 'Start until, hour', {min: 1, max: 24}, 'No waiting print starts from this hour on.'],
+];
+
+function control(name, type) {
+  let el;
+  if (Array.isArray(type)) {
+    el = document.createElement('select');
+    el.append(...type.map(([value, label]) => new Option(label, value)));
+  } else {
+    el = document.createElement('input');
+    if (type === 'check') el.type = 'checkbox';
+    else Object.assign(el, {type: 'number', step: 1, required: true}, type);
+  }
+  el.name = name;
+  return el;
+}
+for (const [key, label, type] of FILAMENT) {
+  const tr = $('filaments').insertRow();
+  const head = document.createElement('th');
+  head.scope = 'row';
+  head.textContent = label;
+  tr.append(head);
+  for (const material of MATERIALS) {
+    const el = control(`${material}.${key}`, type);
+    el.setAttribute('aria-label', `${material.toUpperCase()} ${label}`);
+    tr.insertCell().append(el);
+  }
+}
+for (const [key, label, type, help] of ENERGY) {
+  const wrap = document.createElement('label');
+  const small = document.createElement('small');
+  small.textContent = help;
+  wrap.append(label, control(key, type), small);
+  $('energy').append(wrap);
+}
+
+function say(text, bad) {
+  $('message').textContent = text;
+  $('message').className = bad ? 'bad' : '';
+}
+function show(values) {
+  for (const el of $('form').elements) {
+    if (!el.name) continue;
+    const [first, second] = el.name.split('.');
+    const value = second ? values.filaments[first][second] : values.energy[first];
+    if (el.type === 'checkbox') el.checked = value;
+    else el.value = value;
+  }
+}
+async function call(body) {
+  const r = await fetch('api/settings', body && {method: 'POST', headers: {'X-Printq': '1'}, body: JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  const body = {filaments: {pla: {}, petg: {}, tpu: {}}, energy: {}};
+  for (const el of $('form').elements) {
+    if (!el.name) continue;
+    const [first, second] = el.name.split('.');
+    const value = el.type === 'checkbox' ? el.checked : el.value;
+    if (second) body.filaments[first][second] = value;
+    else body.energy[first] = value;
+  }
+  try { show(await call(body)); say('Saved.'); } catch (e) { say(e.message, true); }
+};
+call().then(show).catch(e => say(e.message, true));
+</script>
+</body>
+</html>

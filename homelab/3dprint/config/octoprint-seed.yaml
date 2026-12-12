@@ -1,0 +1,5 @@
+serial:
+  port: /opt/printer_data/run/klipper.tty
+  additionalPorts:
+    - /opt/printer_data/run/klipper.tty
+  autoconnect: true

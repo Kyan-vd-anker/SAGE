@@ -1,0 +1,72 @@
+# Klipper + OctoPrint + print queue with its own OrcaSlicer. Everything listens on 127.0.0.1; `tailscale serve` is the way in.
+name: 3dprint
+
+x-common: &common
+  restart: unless-stopped
+  logging: {driver: json-file, options: {max-size: 5m, max-file: "3"}}
+
+services:
+  klipper:
+    <<: *common
+    image: mkuf/klipper:latest
+    command: -I printer_data/run/klipper.tty -a printer_data/run/klipper.sock printer_data/config/printer.cfg -l printer_data/logs/klippy.log
+    volumes:
+      - /dev:/dev                        # whole /dev so the USB port survives the printer losing power
+      - ./config:/opt/printer_data/config
+      - ./data/run:/opt/printer_data/run
+      - ./data/gcodes:/opt/printer_data/gcodes
+      - ./data/logs:/opt/printer_data/logs
+    device_cgroup_rules:
+      - "c 188:* rmw"                    # ttyUSB*
+    # Klipper is timing sensitive: never let it be swapped out.
+    mem_limit: 384m
+    memswap_limit: 384m
+
+  octoprint:
+    <<: *common
+    image: octoprint/octoprint:minimal
+    depends_on: [klipper]
+    # It feeds Klipper the G-code, so keep it out of swap too.
+    mem_limit: 512m
+    memswap_limit: 512m
+    ports: ["127.0.0.1:5080:5000"]
+    volumes:
+      - /dev:/dev                        # klipper.tty is a symlink into /dev/pts
+      - ./data/run:/opt/printer_data/run
+      - ./octoprint:/octoprint/octoprint
+
+  printq:
+    <<: *common
+    build: ./printq
+    user: "1000:1000"
+    depends_on: [octoprint]
+    ports: ["127.0.0.1:5081:8000"]
+    env_file:
+      - .env
+      - {path: ./data/printq/plug.env, required: false}   # written by setup-plug.sh
+    environment:
+      - TZ=Europe/Amsterdam              # "start from 7 o'clock" means Dutch time
+    # Slicing is heavy; this keeps it from starving Klipper.
+    mem_limit: 2g
+    memswap_limit: 4g
+    cpus: 4
+    volumes:
+      - ./data/run:/run/klipper
+      - ./data/printq:/data
+
+  # The full OrcaSlicer in the browser, for slicing with every setting yourself. Same version as printq slices with.
+  orcaslicer:
+    <<: *common
+    image: lscr.io/linuxserver/orcaslicer:v2.5.3-ls56
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Amsterdam
+    env_file: [./data/orca.env]          # CUSTOM_USER and PASSWORD: its web page includes a terminal (see the README)
+    ports: ["127.0.0.1:5082:3000"]
+    shm_size: 1g
+    mem_limit: 2g
+    memswap_limit: 4g
+    cpus: 4
+    volumes:
+      - ./data/orca:/config

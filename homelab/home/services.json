@@ -1,0 +1,14 @@
+[
+  {"tag": "talk", "name": "Sage", "what": "Your assistant: chat, projects, 3D modeller", "check": "127.0.0.1:8000", "local": "http://127.0.0.1:8000/", "tailnet": "http://{host}:8000/"},
+  {"tag": "talk", "name": "Sage voice", "what": "Used by your speakers and wearables", "check": "127.0.0.1:8002"},
+  {"tag": "make", "name": "Print station", "what": "Add prints and see the printer", "check": "127.0.0.1:5081", "local": "http://127.0.0.1:5081/", "tailnet": "https://{host}:8450/"},
+  {"tag": "make", "name": "OrcaSlicer", "what": "Slice with every setting yourself", "check": "127.0.0.1:5082", "local": "http://127.0.0.1:5082/", "tailnet": "https://{host}:8451/"},
+  {"tag": "make", "name": "OctoPrint", "what": "Detailed printer control", "check": "127.0.0.1:5080", "local": "http://127.0.0.1:5080/", "tailnet": "https://{host}:8449/"},
+  {"tag": "plan", "name": "Kaneo", "what": "Project boards and tasks", "check": "127.0.0.1:5173", "local": "http://127.0.0.1:5173/", "tailnet": "https://{host}:8444/"},
+  {"tag": "stock", "name": "Kavita", "what": "Your book library", "check": "{lan}:5000", "local": "http://{lan}:5000/", "tailnet": "https://{host}:8446/", "home": "http://{lan}:5000/"},
+  {"tag": "stock", "name": "Book finder", "what": "Search and add free books", "check": "{lan}:8084", "local": "http://{lan}:8084/", "tailnet": "https://{host}:8447/", "home": "http://{lan}:8084/"},
+  {"tag": "know", "name": "Spanish coach", "what": "Practise Spanish", "check": "127.0.0.1:8020", "local": "http://127.0.0.1:8020/", "tailnet": "https://{host}:8445/"},
+  {"tag": "system", "name": "Uptime Kuma", "what": "History of what was up or down", "check": "{lan}:3001", "local": "http://{lan}:3001/", "tailnet": "https://{host}:8448/", "home": "http://{lan}:3001/"},
+  {"tag": "system", "name": "Main AI model", "what": "llama.cpp, used by Sage", "check": "127.0.0.1:8080"},
+  {"tag": "system", "name": "Fast AI model", "what": "llama.cpp, used by Sage", "check": "127.0.0.1:8081"}
+]
