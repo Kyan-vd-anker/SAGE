@@ -1,11 +1,17 @@
+import json
 import sys
+import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / 'homelab' / 'planner'))
 import ics  # noqa: E402
 import plan  # noqa: E402
+import planner  # noqa: E402
 
 FROM, TO = datetime(2027, 1, 1), datetime(2027, 2, 1)
 WEEKLY = ('UID:a\nSUMMARY:Statistics lecture\nDTSTART:20270104T090000\nDTEND:20270104T110000\n'
@@ -216,6 +222,119 @@ class Later(unittest.TestCase):
     def test_short_reports_hours(self):
         conf = config(week_hours=2, subjects=[subject(exam='2027-01-18')])
         self.assertEqual(plan.build(conf, [], [], NOW)['short'], {'st': 11.8})
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir, self.now, self.feed = Path(temp.name), NOW, calendar(WEEKLY)
+        self.app = planner.App(str(self.dir), clock=lambda: self.now, fetch=self.fetch)
+        self.app.save_config(config())
+
+    def fetch(self, url):
+        if self.feed is None:
+            raise ConnectionError('down')
+        return self.feed
+
+
+class State(Base):
+    def test_tick_announces_once(self):
+        self.assertEqual(self.app.tick()['key'], 'st:sheet:1')
+        self.assertIsNone(self.app.tick())
+        self.assertEqual(self.app.view()['now']['start'], '2027-01-04T09:00')
+
+    def test_answer_records_and_moves_on(self):
+        self.app.tick()
+        self.now = at(4, 10, 30)
+        self.assertTrue(self.app.answer('st:sheet:1', 'got'))
+        view = self.app.view()
+        self.assertIsNone(view['now'])
+        self.assertEqual(view['progress']['st']['done'], 1)
+
+    def test_stale_or_double_answer_ignored(self):
+        self.app.tick()
+        self.assertFalse(self.app.answer('st:sheet:7', 'got'))
+        self.assertTrue(self.app.answer('st:sheet:1', 'got'))
+        self.assertFalse(self.app.answer('st:sheet:1', 'got'))
+        self.assertEqual(len(self.app.state['history']), 1)
+
+    def test_bad_answer_refused(self):
+        self.app.tick()
+        with self.assertRaises(ValueError):
+            self.app.answer('st:sheet:1', 'done')
+
+    def test_unfinished_counts_time_spent(self):
+        self.app.tick()
+        self.now = at(4, 9, 20)
+        self.app.answer('st:sheet:1', 'unfinished')
+        self.assertEqual(self.app.state['history'][0]['minutes'], 20)
+
+    def test_unanswered_block_gives_way_to_next(self):
+        self.app.save_config(config(subjects=[subject(start='2026-08-01')]))
+        self.app.tick()
+        self.now = at(4, 10, 40)
+        self.assertIsNone(self.app.tick())                  # ended, but still waiting for an answer
+        self.now = at(4, 10, 45)
+        self.assertEqual(self.app.tick()['key'], 'st:sheet:2')
+        self.assertEqual([r['result'] for r in self.app.state['history']], ['skip'])
+
+    def test_shorten(self):
+        self.app.tick()
+        self.now = at(4, 9, 5)
+        self.assertTrue(self.app.shorten('st:sheet:1'))
+        self.assertEqual(self.app.view()['now']['end'], '2027-01-04T09:30')
+
+    def test_bad_config_keeps_old_file(self):
+        before = (self.dir / 'config.json').read_text()
+        for bad in (config(windows={'0': [['10:00', '09:00']]}), config(subjects=[subject(difficulty=9)]),
+                    config(subjects=[subject(exam='soon')]), config(ics_url='http://x.nl/a.ics'),
+                    config(week_hours=None), {'nonsense': 1}):
+            with self.assertRaises(ValueError):
+                self.app.save_config(bad)
+        self.assertEqual((self.dir / 'config.json').read_text(), before)
+
+    def test_broken_calendar_uses_last_copy(self):
+        self.app.save_config(config(ics_url='https://example.com/a.ics'))
+        read = self.app.view()['calendar_read']
+        self.feed, self.now = None, at(4, 11)
+        self.app.tick()
+        view = self.app.view()
+        self.assertEqual(view['calendar_read'], read)
+        self.assertEqual(len(self.app.lectures()), 1)
+
+    def test_days_shown_up_and_done_today(self):
+        self.app.save_config(config(subjects=[subject(sheets=1)]))
+        self.assertFalse(self.app.view()['done_today'])
+        self.app.tick()
+        self.app.answer('st:sheet:1', 'got')
+        view = self.app.view()
+        self.assertEqual((view['done_today'], view['days_shown_up']), (True, 1))
+
+    def test_survives_restart(self):
+        self.app.tick()
+        again = planner.App(str(self.dir), clock=lambda: self.now, fetch=self.fetch)
+        self.assertEqual(again.view()['now']['key'], 'st:sheet:1')
+        self.assertIsNone(again.tick())
+
+
+class Web(Base):
+    def test_post_needs_header(self):
+        server = planner.make_server(self.app, 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = f'http://127.0.0.1:{server.server_port}'
+        body = json.dumps({'key': 'st:sheet:1', 'result': 'got'}).encode()
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(f'{url}/api/answer', body)
+        self.assertEqual(caught.exception.code, 403)
+        caught.exception.close()
+        request = urllib.request.Request(f'{url}/api/answer', body, {'X-Planner': '1'})
+        with urllib.request.urlopen(request) as response:
+            self.assertEqual(json.load(response), {'ok': True})
+        with urllib.request.urlopen(f'{url}/api/view') as response:
+            self.assertEqual(json.load(response)['days_shown_up'], 1)
 
 
 if __name__ == '__main__':
