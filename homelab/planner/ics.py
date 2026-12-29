@@ -238,18 +238,27 @@ def parse(text, start, end):
     for event in events:
         if 'DTSTART' not in event or 'DTEND' not in event:
             continue
-        first, all_day = _parse_ics_datetime(*event['DTSTART'])
-        last, _ = _parse_ics_datetime(*event['DTEND'])
-        if (all_day or event.get('STATUS', ({}, ''))[1].upper() == 'CANCELLED'
-                or event.get('TRANSP', ({}, ''))[1].upper() == 'TRANSPARENT'):
+        try:
+            found += _occurrences(event, moved, start, end)
+        except ValueError:          # one odd event must not lose the whole calendar
             continue
-        rule = event.get('RRULE', ({}, ''))[1]
-        excluded = event.get('EXDATE', []) + (moved.get(event.get('UID', ({}, ''))[1], []) if rule else [])
-        title = _unescape_ics(event.get('SUMMARY', ({}, ''))[1]) or '(No title)'
-        for a, b in _recurrence_occurrences(first, last, rule, start.astimezone(), end.astimezone(), excluded):
-            found.append({'start': a.astimezone().replace(tzinfo=None), 'end': b.astimezone().replace(tzinfo=None),
-                          'title': title})
     return sorted(found, key=lambda event: event['start'])
+
+
+def _occurrences(event, moved, start, end):
+    found = []
+    first, all_day = _parse_ics_datetime(*event['DTSTART'])
+    last, _ = _parse_ics_datetime(*event['DTEND'])
+    if (all_day or event.get('STATUS', ({}, ''))[1].upper() == 'CANCELLED'
+            or event.get('TRANSP', ({}, ''))[1].upper() == 'TRANSPARENT'):
+        return found
+    rule = event.get('RRULE', ({}, ''))[1]
+    excluded = event.get('EXDATE', []) + (moved.get(event.get('UID', ({}, ''))[1], []) if rule else [])
+    title = _unescape_ics(event.get('SUMMARY', ({}, ''))[1]) or '(No title)'
+    for a, b in _recurrence_occurrences(first, last, rule, start.astimezone(), end.astimezone(), excluded):
+        found.append({'start': a.astimezone().replace(tzinfo=None), 'end': b.astimezone().replace(tzinfo=None),
+                      'title': title})
+    return found
 
 
 def fetch(url):

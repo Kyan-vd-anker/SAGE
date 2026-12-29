@@ -408,5 +408,117 @@ class Telegram(Base):
         self.assertIsNone(self.bot.recap(sunday))
 
 
+class Review(Base):
+    def day(self, day, hours=range(9, 24)):
+        """Answer 'got' to every block of one day, at its end."""
+        titles = []
+        self.now = at(day, 9)
+        while self.now.day == day:
+            block = self.app.view()['now']
+            if block:
+                titles.append(block['title'])
+                self.now = datetime.strptime(block['end'], '%Y-%m-%dT%H:%M')
+                self.app.answer(block['key'], 'got', 70)
+            self.now += timedelta(minutes=15)
+        return titles
+
+    def test_day_before_exam_does_not_repeat_a_sheet(self):
+        self.app.save_config(config(subjects=[subject(sheets=3, start='2026-08-01', exam='2027-01-12')]))
+        titles = self.day(11)
+        self.assertEqual(len(titles), 3)
+        self.assertEqual(len(set(titles)), 3)
+
+    def test_two_in_a_row_holds_across_answers(self):
+        self.app.save_config(config(subjects=[
+            subject(start='2026-08-01', sheets=20, difficulty=5, exam='2027-02-10'),
+            subject(id='al', name='Algebra', start='2026-08-01', difficulty=1)]))
+        refs = [title.split(':')[0] for title in self.day(4)]
+        self.assertEqual(refs[:3], ['Statistics', 'Statistics', 'Algebra'])
+
+    def test_one_past_exam_a_day(self):
+        self.app.save_config(config(subjects=[subject(sheets=0, exams=4, exam='2027-01-20')]))
+        self.assertEqual(len(self.day(11)), 1)
+
+    def open_sheets(self, **changes):
+        self.app.save_config(config(subjects=[subject(start='2026-08-01')], **changes))
+
+    def test_late_answer_replaces_the_automatic_skip(self):
+        self.open_sheets()
+        first = self.app.tick()
+        self.now = at(4, 10, 46)
+        self.app.tick()                                     # sheet 2 is due, sheet 1 got no answer yet
+        self.assertEqual([m['key'] for m in self.app.view()['missed']], ['st:sheet:1'])
+        self.assertTrue(self.app.answer('st:sheet:1', 'got', start=first['start'].strftime('%Y-%m-%dT%H:%M')))
+        view = self.app.view()
+        self.assertEqual((view['progress']['st']['done'], view['missed'], view['now']['key']), (1, [], 'st:sheet:2'))
+        self.assertFalse(self.app.answer('st:sheet:1', 'got', start='01040900'))
+
+    def test_old_button_cannot_answer_a_later_block(self):
+        self.open_sheets()
+        self.app.tick()
+        self.assertFalse(self.app.answer('st:sheet:1', 'got', start='01010900'))
+        self.assertFalse(self.app.shorten('st:sheet:1', start='01010900'))
+        self.assertTrue(self.app.answer('st:sheet:1', 'got', start='01040900'))
+
+    def test_got_it_counts_the_time_spent(self):
+        self.open_sheets()
+        self.app.tick()
+        self.now = at(4, 9, 5)
+        self.app.answer('st:sheet:1', 'got')
+        self.assertEqual(self.app.state['history'][0]['minutes'], 5)
+
+    def test_fixed_sport_survives_late_answer_and_saving(self):
+        run = activity(at='19:00', days=[0])
+        conf = config(subjects=[], activities=[run])
+        answered = [record('st:sheet:1', '2027-01-04T18:46', 'got')]
+        self.assertEqual(plan.build(conf, answered, [], at(4, 18, 46))['blocks'][0]['start'], at(4, 19))
+        self.app.save_config(conf)
+        self.now = at(4, 19, 20)
+        self.app.save_config(conf)
+        self.assertEqual(self.app.view()['now']['title'], 'Running')
+
+    def test_fixed_sport_goes_first_and_respects_work(self):
+        gym = activity(id='gy', name='Gym', minutes=90, days=[2])
+        both = config(subjects=[], activities=[gym, activity(at='10:00')])
+        titles = [b['title'] for b in plan.build(both, [], [], NOW)['blocks']]
+        self.assertEqual(sorted(titles), ['Gym', 'Running'])
+        work = config(subjects=[], busy=[{'day': 2, 'start': '18:00', 'end': '21:00', 'name': 'Work'}],
+                      activities=[activity(at='19:00')])
+        self.assertEqual(plan.build(work, [], [], NOW)['blocks'], [])
+        with self.assertRaises(ValueError):
+            self.app.save_config(config(activities=[activity(at='19:00', days=[])]))
+
+    def test_sheets_are_not_counted_twice(self):
+        conf = config(subjects=[subject(sheets_done=4)])
+        history = done_sheets('got', (1, 2, 3, 4))
+        self.assertEqual(plan.build(conf, history, [], NOW)['progress']['st']['done'], 4)
+
+    def test_overlapping_free_times_do_not_double_book(self):
+        conf = config(windows={'0': [['09:00', '13:00'], ['12:00', '18:00']]}, subjects=[subject(start='2026-08-01')])
+        blocks = plan.build(conf, [], [], NOW)['blocks']
+        self.assertTrue(all(a['end'] <= b['start'] for a, b in zip(blocks, blocks[1:])))
+
+    def test_unreadable_calendar_is_reported(self):
+        self.feed = None
+        self.app.save_config(config(ics_url='https://example.com/a.ics'))
+        self.assertTrue(self.app.view()['calendar_error'])
+        self.feed, self.now = calendar(WEEKLY), at(4, 11)
+        self.app.tick()
+        self.assertFalse(self.app.view()['calendar_error'])
+
+    def test_one_bad_event_does_not_lose_the_calendar(self):
+        bad = 'DTSTART;TZID=Customized Time Zone:20270104T090000\nDTEND;TZID=Customized Time Zone:20270104T100000'
+        self.assertEqual(len(starts(calendar(bad, WEEKLY))), 3)
+
+    def test_button_press_survives_a_failed_acknowledgement(self):
+        def call(method, data):
+            if method == 'answerCallbackQuery':
+                raise OSError('old')
+        self.app.tick()
+        bot = planner.Bot('t', '42', self.app, call=call)
+        bot.handle({'callback_query': {'id': '1', 'data': 'got|st:sheet:1|01040900', 'message': {'chat': {'id': 42}}}})
+        self.assertEqual(self.app.state['history'][0]['result'], 'got')
+
+
 if __name__ == '__main__':
     unittest.main()

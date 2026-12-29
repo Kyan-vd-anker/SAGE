@@ -178,7 +178,7 @@ async function send(path, body, card, celebrate) {
 function nowRow(block) {
   const item = el('li', {className: 'current'});
   const body = el('div');
-  const answer = (result, score) => () => send('/api/answer', {key: block.key, result, score}, item,
+  const answer = (result, score) => () => send('/api/answer', {key: block.key, start: block.start, result, score}, item,
     result !== 'skip' && result !== 'unfinished');
   const button = (label, result, props) => el('button', {type: 'button', onclick: answer(result), ...props}, label);
   const quiet = (label, result) => button(label, result, {className: 'quiet'});
@@ -201,7 +201,18 @@ function nowRow(block) {
       button('Got it', 'got', {className: 'primary'}), button('Struggled', 'struggled'), button("Couldn't", 'couldnt')));
   }
   body.append(el('div', {className: 'others'}, quiet('Not finished', 'unfinished'), quiet('Skip', 'skip'),
-    el('button', {type: 'button', className: 'quiet', onclick: () => send('/api/shorten', {key: block.key}, item)}, 'Only 25 minutes')));
+    el('button', {type: 'button', className: 'quiet', onclick: () => send('/api/shorten', {key: block.key, start: block.start}, item)}, 'Only 25 minutes')));
+  return item;
+}
+
+/* The last block that went by without an answer: still possible to tick off today. */
+function lateRow(block) {
+  const item = el('li', null);
+  const answer = (label, result) => el('button', {type: 'button', className: 'quiet',
+    onclick: () => send('/api/answer', {key: block.key, start: block.start, result}, item)}, label);
+  item.append(el('time', null, time(block.start)), el('div', null, el('span', {className: 'muted'}, block.title),
+    el('div', {className: 'others'}, ...(block.kind === 'activity' ? [answer('I did this', 'done')] :
+      block.kind === 'exam' ? [] : [answer('Got it', 'got'), answer('Struggled', 'struggled'), answer("Couldn't", 'couldnt')]))));
   return item;
 }
 
@@ -222,10 +233,12 @@ function drawNow() {
   else if (!view.now) title = 'Nothing planned today';
   const day = el('ol', {className: 'day'},
     ...view.done.map(item => row(item.start, el('span', {className: 'mark'}, item.title))),
+    ...view.missed.filter(block => block.kind !== 'exam').slice(-1).map(lateRow),
     view.now ? nowRow(view.now) : null,
     ...later.map(block => row(time(block.start), block.title)));
   const short = Object.keys(view.short).length;
-  return [opening(title), day,
+  return [opening(title), view.calendar_error ?
+    el('p', {className: 'note warn'}, 'Your calendar could not be read, so lectures may be missing. Check the link in Setup.') : null, day,
     view.done_today ? el('p', {className: 'closing'}, 'The evening is yours') : null,
     short ? el('p', {className: 'note warn'}, 'Not everything fits before your exams ',
       el('button', {type: 'button', className: 'quiet', onclick: () => go('subjects')}, 'See which')) : null];

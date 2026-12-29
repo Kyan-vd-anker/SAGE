@@ -42,7 +42,12 @@ def _without(gaps, a, b):
 
 def free_gaps(config, lectures, day):
     """The free stretches of one day: its windows minus work and lectures."""
-    gaps = [(_clock(day, a), _clock(day, b)) for a, b in config['windows'].get(str(day.weekday()), [])]
+    gaps = []
+    for a, b in sorted((_clock(day, a), _clock(day, b)) for a, b in config['windows'].get(str(day.weekday()), [])):
+        if gaps and a <= gaps[-1][1]:
+            gaps[-1] = (gaps[-1][0], max(gaps[-1][1], b))
+        else:
+            gaps.append((a, b))
     for slot in config['busy']:
         if slot['day'] == day.weekday():
             gaps = _without(gaps, _clock(day, slot['start']), _clock(day, slot['end']))
@@ -91,7 +96,9 @@ def _redo_tasks(subject, history, exam):
         shaky = [k for k in latest if latest[k]['result'] != 'got'] or sorted(latest, key=lambda k: latest[k]['at'])[:3]
         for key in shaky:
             if latest[key]['at'] <= when:
-                due[key] = date.fromisoformat(when[:10])
+                due[key] = min(exam - timedelta(days=1), max(date.fromisoformat(when[:10]),
+                                                             date.fromisoformat(latest[key]['at'][:10]) + timedelta(days=1)))
+    due = {key: day for key, day in due.items() if day > date.fromisoformat(latest[key]['at'][:10])}
     tasks = []
     for key in sorted(due, key=lambda k: (due[k], int(k.rsplit(':', 1)[1]))):
         number = key.rsplit(':', 1)[1]
@@ -114,10 +121,10 @@ def _exam_tasks(subject, history, exam):
     return tasks
 
 
-def _place_activities(config, history, lectures, week, today, earliest, current, blocks):
+def _place_activities(config, history, lectures, week, today, now, earliest, current, blocks):
     """Sport and the like go in first; study fills what is left."""
     taken = [(b['start'], b['end']) for b in blocks]
-    for act in config['activities']:
+    for act in sorted(config['activities'], key=lambda a: not a['at']):
         iso = today.isocalendar()
         mine = [r for r in history if r['key'].startswith(f"{act['id']}:act:{iso[0]}-{iso[1]}:")]
         done = [r for r in mine if r['result'] == 'done']
@@ -138,7 +145,9 @@ def _place_activities(config, history, lectures, week, today, earliest, current,
                     continue
                 start = _clock(day, act['at'])
                 blocked = [(lec['start'], lec['end']) for lec in lectures] + taken
-                if start < earliest or any(a < start + length and b > start for a, b in blocked):
+                blocked += [(_clock(day, x['start']), _clock(day, x['end'])) for x in config['busy']
+                            if x['day'] == day.weekday()]
+                if start + length <= now or any(a < start + length and b > start for a, b in blocked):
                     continue
             else:
                 gaps = free_gaps(config, lectures, day)
@@ -173,7 +182,8 @@ def _shortfall(config, lectures, subjects, tasks, week, today):
 def _progress(subject, history, today):
     latest = {}
     for r in history:
-        if r['key'].startswith(subject['id'] + ':sheet:') and r['result'] in FINISHED:
+        if (r['key'].startswith(subject['id'] + ':sheet:') and r['result'] in FINISHED
+                and int(r['key'].rsplit(':', 1)[1]) > subject['sheets_done']):
             latest[r['key']] = r['result']
     return {'done': min(subject['sheets'], subject['sheets_done'] + len(latest)), 'total': subject['sheets'],
             'got': sum(1 for result in latest.values() if result == 'got'),
@@ -194,7 +204,7 @@ def build(config, history, lectures, now, current=None):
         earliest = max(earliest, current['end'] + timedelta(minutes=BREAK))
 
     free = sum(_mins(a, b) for day in week for a, b in free_gaps(config, lectures, day))
-    _place_activities(config, history, lectures, week, today, earliest, current, blocks)
+    _place_activities(config, history, lectures, week, today, now, earliest, current, blocks)
 
     budget = min(round(config['week_hours'] * 60 * 0.8), free)
     budget -= sum(r['minutes'] for r in history if r['result'] != 'skip' and ':act:' not in r['key']
@@ -211,7 +221,14 @@ def build(config, history, lectures, now, current=None):
             tasks[sid] = (_exam_tasks(s, history, exam) + _redo_tasks(s, history, exam)
                           + _sheet_tasks(s, history, lectures))
     short = _shortfall(config, lectures, subjects, tasks, week, today)
-    exam_days = set()
+    worked = [r['key'] for r in history if r['at'][:10] == today.isoformat() and r['result'] != 'skip'
+              and ':act:' not in r['key']]
+    if current and current['kind'] != 'activity':
+        exam_days = {(current['ref'], today)} if current['kind'] == 'exam' else set()
+    else:
+        exam_days = set()
+    exam_days |= {(key.split(':')[0], today) for key in worked if ':exam:' in key}
+    earlier = [key.split(':')[0] for key in worked]
     if current:
         tasks = {sid: [t for t in own if t['key'] != current['key']] for sid, own in tasks.items()}
     skipped = {r['key'] for r in history
@@ -243,7 +260,7 @@ def build(config, history, lectures, now, current=None):
                         cursor = min(later)
                         continue
                     break
-                last = [b['ref'] for b in blocks if b['kind'] != 'activity'][-2:]
+                last = (earlier + [b['ref'] for b in blocks if b['kind'] != 'activity'])[-2:]
                 choice = sorted(ready, key=lambda sid: (
                     len(last) == 2 and last == [sid, sid],
                     -subjects[sid]['difficulty'] * sum(t['left'] for t in ready[sid])

@@ -42,6 +42,11 @@ def _unpack(block):
                           end=datetime.strptime(block['end'], STAMP))
 
 
+def _mark(stamp):
+    """A block's start as MMDDHHMM, short enough for a Telegram button."""
+    return ''.join(c for c in str(stamp) if c.isdigit())[-8:]
+
+
 def _number(value, low, high, label, kind=int):
     if isinstance(value, bool) or not isinstance(value, (int, float) if kind is float else int) \
             or not low <= value <= high:
@@ -110,6 +115,8 @@ def clean(new):
         for a in new['activities']:
             name = _name(a.get('name'), 'Every activity')
             at = _span(a['at'], '23:59', name)[0] if a.get('at') else None
+            if at and not a.get('days'):
+                raise ValueError(f'{name}: pick the days for its fixed time.')
             activities.append({'id': _ident(a.get('id'), taken), 'name': name,
                                'per_week': _number(a.get('per_week'), 1, 7, f'{name}: times a week'),
                                'minutes': _number(a.get('minutes'), 5, 600, f'{name}: minutes'),
@@ -143,6 +150,7 @@ class App:
             if moved:
                 (self.dir / 'calendar.ics').unlink(missing_ok=True)
                 self.state.pop('calendar_read', None)
+                self.state.pop('calendar_error', None)
                 self.fetched = None
             # a block that came from the old settings may no longer exist
             self.state['current'] = None
@@ -159,13 +167,17 @@ class App:
         try:
             text = self.fetch(url)
             ics.parse(text, now, now + timedelta(days=8))
-        except (ValueError, ConnectionError) as exc:
+        except Exception as exc:        # a cut-off download is not an OSError
             print(f'Calendar not read: {type(exc).__name__}', flush=True)
+            with self.lock:
+                self.state['calendar_error'] = True
+                self.save_state()
             return
         with self.lock:
             if url == self.config['ics_url']:
                 _write(self.dir / 'calendar.ics', text)
                 self.state['calendar_read'] = now.strftime(STAMP)
+                self.state['calendar_error'] = False
                 self.save_state()
 
     def lectures(self):
@@ -180,10 +192,13 @@ class App:
     def _plan(self, lectures, now, current=None):
         return plan.build(self.config, self.state['history'], lectures, now, current)
 
-    def _record(self, block, result, at, minutes, score=None):
-        self.state['history'].append({'key': block['key'], 'at': at.strftime(STAMP), 'result': result,
-                                      'minutes': minutes, 'score': score,
-                                      'title': block['title'], 'start': block['start'].strftime('%H:%M')})
+    def _record(self, block, result, at, minutes, score=None, lapsed=False):
+        record = {'key': block['key'], 'at': at.strftime(STAMP), 'result': result, 'minutes': minutes,
+                  'score': score, 'title': block['title'], 'start': block['start'].strftime('%H:%M')}
+        if lapsed:      # nobody answered; a later answer the same day replaces this
+            record.update(lapsed=True, kind=block['kind'], mark=_mark(block['start'].strftime(STAMP)),
+                          length=plan._mins(block['start'], block['end']))
+        self.state['history'].append(record)
         self.state['current'] = None
         self.save_state()
 
@@ -195,7 +210,7 @@ class App:
             later = self._plan(lectures, current['start'], current)['blocks'][1:]
             if now.date() == current['start'].date() and not (later and later[0]['start'] <= now):
                 return current
-            self._record(current, 'skip', current['end'], 0)    # no answer
+            self._record(current, 'skip', current['end'], 0, lapsed=True)
         blocks = self._plan(lectures, now)['blocks']
         if blocks and blocks[0]['start'] <= now:
             self.state['current'] = _pack(blocks[0])
@@ -217,30 +232,49 @@ class App:
             self.save_state()
             return current
 
-    def answer(self, key, result, score=None):
-        """True if it was recorded; False for a block that is not the current one."""
+    @staticmethod
+    def _checked(kind, result, score):
+        if result not in (ACTIVITY if kind == 'activity' else STUDY):
+            raise ValueError('That answer does not fit this block.')
+        if kind == 'exam' and result not in ('skip', 'unfinished'):
+            return _number(score, 0, 100, 'Score', float)
+        return None
+
+    def _missed(self):
+        """Today's blocks that ended without an answer."""
+        today = self.clock().date().isoformat()
+        return [r for r in self.state['history'] if r.get('lapsed') and r['at'][:10] == today]
+
+    def _matches(self, block, key, start):
+        return block and block['key'] == key and (not start or _mark(start) == _mark(block['start'].strftime(STAMP)))
+
+    def answer(self, key, result, score=None, start=None):
+        """True if it was recorded. `start` tells an old button apart from today's block."""
         with self.lock:
             current = self._current(self.lectures())
-            if not current or current['key'] != key:
-                return False
-            if result not in (ACTIVITY if current['kind'] == 'activity' else STUDY):
-                raise ValueError('That answer does not fit this block.')
-            if current['kind'] == 'exam' and result not in ('skip', 'unfinished'):
-                _number(score, 0, 100, 'Score', float)
-            else:
-                score = None
+            if not self._matches(current, key, start):
+                late = next((r for r in self._missed() if r['key'] == key
+                             and (not start or r['mark'] == _mark(start))), None)
+                if not late:
+                    return False
+                score = self._checked(late['kind'], result, score)
+                late.update(result=result, score=score, minutes=0 if result == 'skip' else late['length'])
+                del late['lapsed']
+                self.save_state()
+                return True
+            score = self._checked(current['kind'], result, score)
             now = self.clock()
             minutes = max(0, plan._mins(current['start'], current['end']))
-            if result == 'unfinished':
+            if current['kind'] != 'activity':       # the time really spent, never more than the block
                 minutes = max(0, min(minutes, plan._mins(current['start'], now)))
             self._record(current, result, now, 0 if result == 'skip' else minutes, score)
             return True
 
-    def shorten(self, key):
+    def shorten(self, key, start=None):
         """Tired: end the current study block 25 minutes from now."""
         with self.lock:
             current = self._current(self.lectures())
-            if not current or current['key'] != key or current['kind'] == 'activity':
+            if not self._matches(current, key, start) or current['kind'] == 'activity':
                 return False
             current['end'] = min(current['end'], self.clock().replace(second=0, microsecond=0) + timedelta(minutes=25))
             self.state['current'] = _pack(current)
@@ -258,7 +292,10 @@ class App:
             shown = {r['at'][:10] for r in history if r['result'] != 'skip'}
             done = [{'title': r['title'], 'start': r['start']} for r in history
                     if r['at'][:10] == now.date().isoformat() and r['result'] in (*plan.FINISHED, 'done')]
-            return {'now': _pack(current), 'done': done, 'today': [_pack(b) for b in today],
+            missed = [{'key': r['key'], 'title': r['title'], 'start': f"{r['at'][:10]}T{r['start']}", 'kind': r['kind']}
+                      for r in self._missed()]
+            return {'now': _pack(current), 'done': done, 'missed': missed,
+                    'calendar_error': bool(self.config['ics_url'] and self.state.get('calendar_error')), 'today': [_pack(b) for b in today],
                     'week': [_pack(b) for b in result['blocks']],
                     'done_today': not current and not today and now.date().isoformat() in shown,
                     'short': result['short'], 'progress': result['progress'], 'days_shown_up': len(shown),
@@ -293,7 +330,7 @@ class Bot:
         self.call('sendMessage', data)
 
     def announce(self, block):
-        key = block['key']
+        key = f"{block['key']}|{_mark(block['start'].strftime(STAMP))}"
         if block['kind'] == 'activity':
             rows = [[('Done', f'done|{key}'), ('Skip', f'skip|{key}')]]
         elif block['kind'] == 'exam':
@@ -309,18 +346,21 @@ class Bot:
         query = update.get('callback_query') or {}
         if str(query.get('message', {}).get('chat', {}).get('id')) != self.chat_id:
             return
-        self.call('answerCallbackQuery', {'callback_query_id': query['id']})
-        result, _, key = str(query.get('data', '')).partition('|')
+        try:
+            self.call('answerCallbackQuery', {'callback_query_id': query['id']})
+        except Exception as exc:        # only stops the button's spinner; the answer still counts
+            print(f'Telegram: {type(exc).__name__}', flush=True)
+        result, key, start = (str(query.get('data', '')).split('|') + ['', ''])[:3]
         score = None
         if result.startswith('s') and result[1:].isdigit():
             score = int(result[1:])
             result = 'got' if score >= 60 else 'struggled'
         try:
             if result == 'short':
-                ok = self.app.shorten(key)
+                ok = self.app.shorten(key, start)
                 reply = 'Just 25 minutes. Starting is the hard bit.'
             else:
-                ok = self.app.answer(key, result, score)
+                ok = self.app.answer(key, result, score, start)
                 if ok and result == 'skip':
                     reply = 'Fine. It moves, nothing is lost.'
                 elif ok:
@@ -424,9 +464,10 @@ def make_server(app, port):
                 if self.path == '/api/config':
                     return self._send(200, app.save_config(args))
                 if self.path == '/api/answer':
-                    return self._send(200, {'ok': app.answer(args.get('key'), args.get('result'), args.get('score'))})
+                    return self._send(200, {'ok': app.answer(args.get('key'), args.get('result'), args.get('score'),
+                                                              args.get('start'))})
                 if self.path == '/api/shorten':
-                    return self._send(200, {'ok': app.shorten(args.get('key'))})
+                    return self._send(200, {'ok': app.shorten(args.get('key'), args.get('start'))})
                 self._send(404, {'error': 'Not found'})
             except (ValueError, AttributeError) as exc:
                 self._send(400, {'error': str(exc) if isinstance(exc, ValueError) else 'Bad request.'})
