@@ -1,0 +1,17 @@
+# The study planner. Listens on 127.0.0.1 only; `tailscale serve` is the way in.
+name: planner
+services:
+  planner:
+    image: python:3.13-slim
+    restart: unless-stopped
+    user: "1000:1000"
+    command: ["python", "-u", "/app/planner.py"]
+    ports: ["127.0.0.1:5091:8000"]
+    env_file: [{path: ./data/telegram.env, required: false}]   # written by connect-telegram.sh
+    environment:
+      - TZ=Europe/Amsterdam
+      - DATA_DIR=/data
+    volumes:
+      - .:/app:ro
+      - ./data:/data
+    mem_limit: 128m

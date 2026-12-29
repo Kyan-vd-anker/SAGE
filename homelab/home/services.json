@@ -5,6 +5,7 @@
   {"tag": "make", "name": "OrcaSlicer", "what": "Slice with every setting yourself", "check": "127.0.0.1:5082", "local": "http://127.0.0.1:5082/", "tailnet": "https://{host}:8451/"},
   {"tag": "make", "name": "OctoPrint", "what": "Detailed printer control", "check": "127.0.0.1:5080", "local": "http://127.0.0.1:5080/", "tailnet": "https://{host}:8449/"},
   {"tag": "plan", "name": "Kaneo", "what": "Project boards and tasks", "check": "127.0.0.1:5173", "local": "http://127.0.0.1:5173/", "tailnet": "https://{host}:8444/"},
+  {"tag": "plan", "name": "Study planner", "what": "What to do now", "check": "127.0.0.1:5091", "local": "http://127.0.0.1:5091/", "tailnet": "https://{host}:8453/"},
   {"tag": "stock", "name": "Kavita", "what": "Your book library", "check": "{lan}:5000", "local": "http://{lan}:5000/", "tailnet": "https://{host}:8446/", "home": "http://{lan}:5000/"},
   {"tag": "stock", "name": "Book finder", "what": "Search and add free books", "check": "{lan}:8084", "local": "http://{lan}:8084/", "tailnet": "https://{host}:8447/", "home": "http://{lan}:8084/"},
   {"tag": "know", "name": "Spanish coach", "what": "Practise Spanish", "check": "127.0.0.1:8020", "local": "http://127.0.0.1:8020/", "tailnet": "https://{host}:8445/"},
