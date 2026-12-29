@@ -182,7 +182,8 @@ class App:
 
     def _record(self, block, result, at, minutes, score=None):
         self.state['history'].append({'key': block['key'], 'at': at.strftime(STAMP), 'result': result,
-                                      'minutes': minutes, 'score': score})
+                                      'minutes': minutes, 'score': score,
+                                      'title': block['title'], 'start': block['start'].strftime('%H:%M')})
         self.state['current'] = None
         self.save_state()
 
@@ -255,7 +256,9 @@ class App:
             ahead = result['blocks'][1:] if current else result['blocks']
             today = [b for b in ahead if b['start'].date() == now.date()]
             shown = {r['at'][:10] for r in history if r['result'] != 'skip'}
-            return {'now': _pack(current), 'today': [_pack(b) for b in today],
+            done = [{'title': r['title'], 'start': r['start']} for r in history
+                    if r['at'][:10] == now.date().isoformat() and r['result'] in (*plan.FINISHED, 'done')]
+            return {'now': _pack(current), 'done': done, 'today': [_pack(b) for b in today],
                     'week': [_pack(b) for b in result['blocks']],
                     'done_today': not current and not today and now.date().isoformat() in shown,
                     'short': result['short'], 'progress': result['progress'], 'days_shown_up': len(shown),

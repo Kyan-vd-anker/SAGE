@@ -311,6 +311,16 @@ class State(Base):
         view = self.app.view()
         self.assertEqual((view['done_today'], view['days_shown_up']), (True, 1))
 
+    def test_finished_work_is_listed_for_today(self):
+        self.app.save_config(config(subjects=[subject(start='2026-08-01')]))
+        for when, result in ((at(4, 9), 'got'), (at(4, 11), 'skip'), (at(4, 13), 'unfinished')):
+            self.now = when
+            key = self.app.view()['now']['key']
+            self.app.answer(key, result)
+        self.assertEqual(self.app.view()['done'], [{'title': 'Statistics: sheet 1, without notes', 'start': '09:00'}])
+        self.now = at(5, 9)
+        self.assertEqual(self.app.view()['done'], [])
+
     def test_survives_restart(self):
         self.app.tick()
         again = planner.App(str(self.dir), clock=lambda: self.now, fetch=self.fetch)
