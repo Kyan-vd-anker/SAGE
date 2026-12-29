@@ -5,6 +5,9 @@ from datetime import date, datetime, timedelta
 
 SHEET, BREAK, SHORTEST = 90, 15, 30        # minutes
 FINISHED = ('got', 'struggled', 'couldnt')
+REDO, EXAM = 45, 180                        # minutes
+REDO_AFTER = {'couldnt': 3, 'struggled': 7, 'got': 21}   # days
+EXAM_WINDOW = 21                            # days before the exam in which past exams come out
 
 
 def _floor(t):
@@ -73,6 +76,100 @@ def _sheet_tasks(subject, history, lectures):
     return tasks
 
 
+def _redo_tasks(subject, history, exam):
+    """Finished sheets that are due again. A past exam under 60% makes the shaky ones due at once."""
+    latest = {}
+    for r in history:
+        if r['key'].startswith(subject['id'] + ':sheet:') and r['result'] in FINISHED:
+            latest[r['key']] = r
+    due = {key: min(date.fromisoformat(r['at'][:10]) + timedelta(days=REDO_AFTER[r['result']]),
+                    exam - timedelta(days=1)) for key, r in latest.items()}
+    low = [r['at'] for r in history if r['key'].startswith(subject['id'] + ':exam:')
+           and r['score'] is not None and r['score'] < 60]
+    if low:
+        when = max(low)
+        shaky = [k for k in latest if latest[k]['result'] != 'got'] or sorted(latest, key=lambda k: latest[k]['at'])[:3]
+        for key in shaky:
+            if latest[key]['at'] <= when:
+                due[key] = date.fromisoformat(when[:10])
+    tasks = []
+    for key in sorted(due, key=lambda k: (due[k], int(k.rsplit(':', 1)[1]))):
+        number = key.rsplit(':', 1)[1]
+        tasks.append({'key': key, 'kind': 'redo', 'left': REDO, 'opens': datetime.combine(due[key], datetime.min.time()),
+                      'title': f"{subject['name']}: sheet {number} again, without notes"})
+    return tasks
+
+
+def _exam_tasks(subject, history, exam):
+    opens = datetime.combine(exam - timedelta(days=EXAM_WINDOW), datetime.min.time())
+    tasks = []
+    for number in range(subject['exams_done'] + 1, subject['exams'] + 1):
+        key = f"{subject['id']}:exam:{number}"
+        mine = [r for r in history if r['key'] == key]
+        if any(r['result'] in FINISHED for r in mine):
+            continue
+        spent = sum(r['minutes'] for r in mine if r['result'] == 'unfinished')
+        tasks.append({'key': key, 'kind': 'exam', 'left': max(SHORTEST, EXAM - spent), 'opens': opens,
+                      'title': f"{subject['name']}: past exam {number}, timed"})
+    return tasks
+
+
+def _place_activities(config, history, lectures, week, today, earliest, current, blocks):
+    """Sport and the like go in first; study fills what is left."""
+    taken = [(b['start'], b['end']) for b in blocks]
+    for act in config['activities']:
+        iso = today.isocalendar()
+        mine = [r for r in history if r['key'].startswith(f"{act['id']}:act:{iso[0]}-{iso[1]}:")]
+        done = [r for r in mine if r['result'] == 'done']
+        used = {r['key'] for r in mine} | ({current['key']} if current else set())
+        busy_days = {date.fromisoformat(r['at'][:10]) for r in mine}
+        if current and current['ref'] == act['id']:
+            busy_days.add(current['start'].date())
+        wanted = act['per_week'] - len(done) - (1 if current and current['ref'] == act['id'] else 0)
+        days = [d for d in week if d >= today and d not in busy_days]
+        days.sort(key=lambda d: (d.weekday() not in act['days'], d))
+        number = 0
+        for day in days:
+            if wanted <= 0:
+                break
+            length = timedelta(minutes=act['minutes'])
+            if act['at']:
+                if day.weekday() not in act['days']:
+                    continue
+                start = _clock(day, act['at'])
+                blocked = [(lec['start'], lec['end']) for lec in lectures] + taken
+                if start < earliest or any(a < start + length and b > start for a, b in blocked):
+                    continue
+            else:
+                gaps = free_gaps(config, lectures, day)
+                for a, b in taken:
+                    gaps = _without(gaps, a - timedelta(minutes=BREAK), b + timedelta(minutes=BREAK))
+                start = next((max(_ceil(a), earliest) for a, b in gaps
+                              if max(_ceil(a), earliest) + length <= b), None)
+                if start is None:
+                    continue
+            number += 1
+            while f"{act['id']}:act:{iso[0]}-{iso[1]}:{number}" in used:
+                number += 1
+            blocks.append({'key': f"{act['id']}:act:{iso[0]}-{iso[1]}:{number}", 'kind': 'activity', 'ref': act['id'],
+                           'title': act['name'], 'start': start, 'end': start + length})
+            taken.append((start, start + length))
+            wanted -= 1
+
+
+def _shortfall(config, lectures, subjects, tasks, week, today):
+    """Hours that will not fit before each exam, earlier exams served first."""
+    free = sum(_mins(a, b) for day in week for a, b in free_gaps(config, lectures, day))
+    weekly = min(config['week_hours'] * 60 * 0.8, free)
+    needed, short = 0, {}
+    for sid in sorted(tasks, key=lambda sid: (subjects[sid]['exam'], sid)):
+        needed += sum(t['left'] for t in tasks[sid])
+        capacity = (date.fromisoformat(subjects[sid]['exam']) - today).days / 7 * weekly
+        if needed > capacity:
+            short[sid] = round((needed - capacity) / 60, 1)
+    return short
+
+
 def _progress(subject, history, today):
     latest = {}
     for r in history:
@@ -97,6 +194,8 @@ def build(config, history, lectures, now, current=None):
         earliest = max(earliest, current['end'] + timedelta(minutes=BREAK))
 
     free = sum(_mins(a, b) for day in week for a, b in free_gaps(config, lectures, day))
+    _place_activities(config, history, lectures, week, today, earliest, current, blocks)
+
     budget = min(round(config['week_hours'] * 60 * 0.8), free)
     budget -= sum(r['minutes'] for r in history if r['result'] != 'skip' and ':act:' not in r['key']
                   and datetime.fromisoformat(r['at']).date() >= monday)
@@ -104,15 +203,26 @@ def build(config, history, lectures, now, current=None):
         budget -= _mins(current['start'], current['end'])
 
     subjects = {s['id']: s for s in config['subjects']}
-    tasks = {sid: _sheet_tasks(s, history, lectures) for sid, s in subjects.items()
-             if date.fromisoformat(s['exam']) > today}
+    tasks = {}
+    for sid, s in subjects.items():
+        exam = date.fromisoformat(s['exam'])
+        if exam > today:
+            # the order is the priority inside a subject
+            tasks[sid] = (_exam_tasks(s, history, exam) + _redo_tasks(s, history, exam)
+                          + _sheet_tasks(s, history, lectures))
+    short = _shortfall(config, lectures, subjects, tasks, week, today)
+    exam_days = set()
     if current:
         tasks = {sid: [t for t in own if t['key'] != current['key']] for sid, own in tasks.items()}
     skipped = {r['key'] for r in history
                if r['result'] == 'skip' and datetime.fromisoformat(r['at']).date() == today}
 
+    fixed = [(b['start'] - timedelta(minutes=BREAK), b['end'] + timedelta(minutes=BREAK)) for b in blocks]
     for day in week[today.weekday():]:
-        for start, end in free_gaps(config, lectures, day):
+        gaps = free_gaps(config, lectures, day)
+        for a, b in fixed:
+            gaps = _without(gaps, a, b)
+        for start, end in gaps:
             cursor = max(_ceil(start), earliest)
             while budget > 0:
                 room = min(_mins(cursor, end), budget)
@@ -121,6 +231,8 @@ def build(config, history, lectures, now, current=None):
                     exam = date.fromisoformat(subjects[sid]['exam'])
                     for task in own:
                         if day >= exam or (day == today and task['key'] in skipped) or room < min(SHORTEST, task['left']):
+                            continue
+                        if task['kind'] == 'exam' and ((sid, day) in exam_days or room < min(90, task['left'])):
                             continue
                         if task['opens'] <= cursor:
                             ready.setdefault(sid, []).append(task)
@@ -142,11 +254,13 @@ def build(config, history, lectures, now, current=None):
                 blocks.append({'key': task['key'], 'kind': task['kind'], 'ref': choice, 'title': task['title'],
                                'start': cursor, 'end': stop})
                 budget -= size
+                if task['kind'] == 'exam':
+                    exam_days.add((choice, day))
                 if size >= task['left']:
                     tasks[choice].remove(task)
                 else:
                     task['left'] = max(SHORTEST, task['left'] - size)
                 cursor = _ceil(stop + timedelta(minutes=BREAK))
 
-    return {'blocks': sorted(blocks, key=lambda b: b['start']), 'short': {},
+    return {'blocks': sorted(blocks, key=lambda b: b['start']), 'short': short,
             'progress': {sid: _progress(s, history, today) for sid, s in subjects.items()}}

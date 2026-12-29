@@ -135,5 +135,88 @@ class Sheets(unittest.TestCase):
             self.assertEqual(plan.build(config(subjects=[subject(**change)]), [], [], NOW)['blocks'], [])
 
 
+def activity(**changes):
+    return {'id': 'ru', 'name': 'Running', 'per_week': 1, 'minutes': 60, 'days': [2], 'at': None, **changes}
+
+
+def done_sheets(result, numbers=(1,), day='2027-01-04'):
+    return [record(f'st:sheet:{n}', f'{day}T12:00', result) for n in numbers]
+
+
+class Later(unittest.TestCase):
+    def one(self, **changes):
+        return config(subjects=[subject(sheets=1, **changes)])
+
+    def first(self, conf, history, day):
+        blocks = plan.build(conf, history, [], datetime(2027, 1, day, 9))['blocks']
+        return next((b for b in blocks if b['start'].day == day), None)     # today only
+
+    def test_redo_dates(self):
+        for result, day in (('couldnt', 7), ('struggled', 11), ('got', 25)):
+            history = done_sheets(result)
+            self.assertIsNone(self.first(self.one(), history, day - 1), result)
+            block = self.first(self.one(), history, day)
+            self.assertEqual((block['kind'], block['key'], minutes([block])), ('redo', 'st:sheet:1', 45), result)
+
+    def test_redo_never_after_exam(self):
+        block = self.first(self.one(exam='2027-01-12'), done_sheets('got'), 11)
+        self.assertEqual(block['kind'], 'redo')
+
+    def test_redo_done_does_not_repeat_at_once(self):
+        history = done_sheets('couldnt') + done_sheets('got', day='2027-01-07')
+        self.assertIsNone(self.first(self.one(), history, 8))
+
+    def test_past_exam_only_in_last_three_weeks(self):
+        conf = config(subjects=[subject(sheets=0, exams=2, exam='2027-02-01')])
+        self.assertEqual(plan.build(conf, [], [], NOW)['blocks'], [])
+        blocks = plan.build(conf, [], [], datetime(2027, 1, 11, 9))['blocks']
+        self.assertEqual((blocks[0]['title'], minutes(blocks[:1])), ('Statistics: past exam 1, timed', 180))
+        self.assertEqual(len({b['start'].date() for b in blocks}), len(blocks))
+
+    def test_low_score_brings_redos(self):
+        conf = config(subjects=[subject(sheets=4, exams=2, exam='2027-01-20')])
+        history = (done_sheets('got', (1, 2, 3)) + done_sheets('struggled', (4,))
+                   + [record('st:exam:1', '2027-01-04T16:00', 'struggled', 180, 40)])
+        keys = [b['key'] for b in plan.build(conf, history, [], datetime(2027, 1, 5, 9))['blocks'] if b['kind'] == 'redo']
+        self.assertEqual(keys[0], 'st:sheet:4')
+        all_got = done_sheets('got', (1, 2, 3, 4)) + history[-1:]
+        keys = {b['key'] for b in plan.build(conf, all_got, [], datetime(2027, 1, 5, 9))['blocks'] if b['kind'] == 'redo'}
+        self.assertEqual(keys, {'st:sheet:1', 'st:sheet:2', 'st:sheet:3'})
+
+    def test_activity_on_preferred_day(self):
+        blocks = plan.build(config(subjects=[], activities=[activity()]), [], [], NOW)['blocks']
+        self.assertEqual([(b['key'], b['title'], b['start']) for b in blocks],
+                         [('ru:act:2027-1:1', 'Running', at(6, 9))])
+
+    def test_fixed_time_activity(self):
+        conf = config(subjects=[], activities=[activity(at='19:00')])
+        self.assertEqual(plan.build(conf, [], [], NOW)['blocks'][0]['start'], at(6, 19))
+        lecture = [{'start': at(6, 18), 'end': at(6, 20), 'title': 'x'}]
+        self.assertEqual(plan.build(conf, [], lecture, NOW)['blocks'], [])
+
+    def test_study_leaves_room_for_activities(self):
+        conf = config(activities=[activity(days=[0])])
+        blocks = plan.build(conf, [], [], NOW)['blocks']
+        self.assertEqual(blocks[0]['kind'], 'activity')
+        self.assertEqual(blocks[1]['start'], at(4, 10, 15))
+
+    def test_done_activity_counts(self):
+        conf = config(subjects=[], activities=[activity()])
+        done = [record('ru:act:2027-1:1', '2027-01-04T08:00', 'done', 60)]
+        self.assertEqual(plan.build(conf, done, [], NOW)['blocks'], [])
+
+    def test_skipped_activity_moves_then_drops(self):
+        conf = config(subjects=[], activities=[activity()])
+        skipped = [record('ru:act:2027-1:1', '2027-01-06T10:00', 'skip', 0)]
+        blocks = plan.build(conf, skipped, [], at(6, 10))['blocks']
+        self.assertEqual([b['start'] for b in blocks], [at(7, 9)])
+        friday = [record('ru:act:2027-1:1', '2027-01-08T10:00', 'skip', 0)]
+        self.assertEqual(plan.build(conf, friday, [], at(8, 10))['blocks'], [])
+
+    def test_short_reports_hours(self):
+        conf = config(week_hours=2, subjects=[subject(exam='2027-01-18')])
+        self.assertEqual(plan.build(conf, [], [], NOW)['short'], {'st': 11.8})
+
+
 if __name__ == '__main__':
     unittest.main()
