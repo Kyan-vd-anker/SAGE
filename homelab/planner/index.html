@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study planner</title>
+<style>
+  /* Exercise paper and a highlighter: the work is sheets, finishing one is marking it. The day ends at dusk. */
+  :root {
+    color-scheme: light dark;
+    --ground: #E9EEF5; --sheet: #FFFFFF; --grid: #DCE5F2; --line: #C2CCDC;
+    --ink: #1C2742; --muted: #53607A; --pen: #2D50C8; --on-pen: #FFFFFF; --mark: #FFE14D; --warn: #7A5300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ground: #121826; --sheet: #1C2436; --grid: #27324A; --line: #3B4864;
+      --ink: #E9EDF6; --muted: #A3AEC6; --pen: #9DB4FF; --on-pen: #101732; --mark: #6E5C00; --warn: #FFD27A; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 "Segoe UI Variable Text", system-ui, -apple-system, Roboto, sans-serif; }
+  .wrap { max-width: 36rem; margin: 0 auto; padding: 16px 16px 48px; }
+  h1, h2, .task { font-family: Charter, "Iowan Old Style", "Sitka Text", Cambria, "Noto Serif", serif; }
+  h1 { font-size: 1.1rem; margin: 0; }
+  h2 { font-size: 1.3rem; margin: 28px 0 8px; }
+  p { margin: 8px 0; }
+  .muted { color: var(--muted); }
+  .warn { color: var(--warn); }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+  nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 12px 0 20px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); cursor: pointer; }
+  button:hover { border-color: var(--pen); }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+  nav button { border-color: transparent; background: none; padding: 8px 2px; }
+  nav button[aria-current] { background: var(--sheet); border-color: var(--line); font-weight: 600; }
+  .primary { background: var(--pen); border-color: var(--pen); color: var(--on-pen); font-weight: 600; }
+
+  /* The one thing to do, on squared paper. */
+  .card { background-color: var(--sheet); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px; border: 1px solid var(--line); border-radius: 4px 4px 18px 18px; padding: 28px 22px 22px; }
+  .task { font-size: clamp(1.7rem, 7vw, 2.3rem); line-height: 1.25; margin: 0 0 6px; text-wrap: balance; }
+  .task span { background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 80% / 0% 42%; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .marked .task span { background-size: 100% 42%; transition: background-size .6s ease-out; }
+  .when { font-size: 1.05rem; margin: 0 0 20px; }
+  .answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .answers .wide { grid-column: 1 / -1; }
+  .others { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .others button { flex: 1 1 8rem; }
+  .score { display: flex; gap: 8px; }
+  .score input { width: 7rem; }
+
+  .dusk { border: 0; border-radius: 18px; padding: 72px 24px 32px; color: #FFF8F0; text-align: center;
+    background: radial-gradient(circle at 50% 112%, #FFC27A 0 14%, #E08A63 24%, transparent 55%), linear-gradient(#221D48, #4E3470 55%, #9C5578); }
+  .dusk .task { text-shadow: 0 1px 8px #221D4880; }
+  .dusk p { margin-bottom: 56px; }
+
+  ul.plain { list-style: none; margin: 0; padding: 0; }
+  ul.plain li { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  li time { flex: 0 0 auto; min-width: 3.25rem; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .bar { height: 14px; border-radius: 3px; background: var(--sheet); border: 1px solid var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--mark); border-right: 2px solid var(--ink); }
+
+  fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 0 0 12px; padding: 12px; min-width: 0; }
+  legend { font-weight: 600; padding: 0 4px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 10px; }
+  label { display: grid; gap: 2px; font-size: .875rem; color: var(--muted); align-content: end; }
+  input, select { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); color: var(--ink); }
+  .days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; }
+  .days label { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+  .days input { width: 20px; min-height: 20px; }
+  .save { position: sticky; bottom: 0; background: var(--ground); padding: 12px 0; }
+  .save button { width: 100%; }
+  @media (prefers-reduced-motion: reduce) { .marked .task span { transition: none; } }
+</style>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Study planner</h1>
+    <span id="shown" class="muted"></span>
+  </header>
+  <nav aria-label="Pages">
+    <button data-page="now">Now</button>
+    <button data-page="week">Week</button>
+    <button data-page="subjects">Subjects</button>
+    <button data-page="setup">Setup</button>
+  </nav>
+  <main id="main"></main>
+  <p id="status" class="warn" role="status"></p>
+</div>
+<script>
+'use strict';
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const main = document.getElementById('main');
+let page = 'now', view = null, config = null, busy = false;
+
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (key in node && key !== 'list') node[key] = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter(child => child !== null && child !== false));
+  return node;
+}
+
+async function api(path, body) {
+  const response = await fetch(path, body === undefined ? {} :
+    {method: 'POST', headers: {'X-Planner': '1'}, body: JSON.stringify(body)});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'That did not work.');
+  return data;
+}
+
+const time = stamp => stamp.slice(11);
+const span = block => `${time(block.start)} to ${time(block.end)}`;
+const say = text => { document.getElementById('status').textContent = text; };
+
+async function load() {
+  try {
+    [view, config] = await Promise.all([api('/api/view'), api('/api/config')]);
+    say('');
+    draw();
+  } catch (error) {
+    say('The planner cannot be reached. It will try again in a minute.');
+  }
+}
+
+function draw() {
+  document.querySelectorAll('nav button').forEach(button =>
+    button.toggleAttribute('aria-current', button.dataset.page === page));
+  const days = view.days_shown_up;
+  document.getElementById('shown').textContent = days ? `You've shown up ${days} ${days === 1 ? 'day' : 'days'}` : '';
+  main.replaceChildren(...({now: drawNow, week: drawWeek, subjects: drawSubjects, setup: drawSetup}[page]()).filter(Boolean));
+}
+
+function go(next) { page = next; draw(); window.scrollTo(0, 0); }
+document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', () => go(button.dataset.page)));
+
+function rows(blocks, label) {
+  return el('ul', {className: 'plain'}, ...blocks.map(block =>
+    el('li', null, el('time', null, label(block)), el('span', null, block.title))));
+}
+
+async function send(path, body, card, celebrate) {
+  if (busy) return;
+  busy = true;
+  try {
+    const {ok} = await api(path, body);
+    if (ok && celebrate) {
+      card.classList.add('marked');
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      await new Promise(done => setTimeout(done, still ? 0 : 900));
+    }
+    await load();
+    if (!ok) say('That block was already sorted.');
+  } catch (error) {
+    say(error.message);
+  }
+  busy = false;
+}
+
+function nowCard(block) {
+  const card = el('section', {className: 'card'});
+  const answer = (result, score) => () => send('/api/answer', {key: block.key, result, score}, card,
+    result !== 'skip' && result !== 'unfinished');
+  const button = (label, result, props) => el('button', {type: 'button', onclick: answer(result), ...props}, label);
+  card.append(el('p', {className: 'task'}, el('span', null, block.title.replace(/ (\d)/, '\u00a0$1'))),     // keep "sheet 4" together
+    el('p', {className: 'when muted'}, span(block)));
+  if (block.kind === 'activity') {
+    card.append(el('div', {className: 'answers'}, button('Done', 'done', {className: 'primary wide'})),
+      el('div', {className: 'others'}, button('Skip', 'skip')));
+    return card;
+  }
+  if (block.kind === 'exam') {
+    const score = el('input', {type: 'number', min: 0, max: 100, inputMode: 'numeric', required: true, 'aria-label': 'Score in percent'});
+    card.append(el('form', {className: 'score', onsubmit: event => {
+      event.preventDefault();
+      answer(Number(score.value) >= 60 ? 'got' : 'struggled', Number(score.value))();
+    }}, score, el('button', {className: 'primary'}, 'Save score in %')));
+  } else {
+    card.append(el('div', {className: 'answers'},
+      button('Got it', 'got', {className: 'primary'}), button('Struggled', 'struggled'), button("Couldn't", 'couldnt')));
+  }
+  card.append(el('div', {className: 'others'}, button('Not finished', 'unfinished'), button('Skip', 'skip'),
+    el('button', {type: 'button', onclick: () => send('/api/shorten', {key: block.key}, card)}, 'Tired? Just 25 minutes')));
+  return card;
+}
+
+function message(title, text, extra, className) {
+  return el('section', {className: className || 'card'}, el('p', {className: 'task'}, el('span', null, title)),
+    el('p', null, text), extra || null);
+}
+
+function drawNow() {
+  const later = view.today;
+  let top;
+  if (view.now) top = nowCard(view.now);
+  else if (!config.subjects.length && !config.activities.length)
+    top = message('Start with one subject', 'Add its exam date and number of sheets, and you get your first task.',
+      el('button', {type: 'button', className: 'primary', onclick: () => go('setup')}, 'Add a subject'));
+  else if (view.done_today) top = message("You're done.", 'The evening is yours.', null, 'dusk');
+  else if (later.length) top = message('Take a breath', `${later[0].title} starts at ${time(later[0].start)}.`);
+  else top = message('Nothing planned today', 'Enjoy it. The plan picks up on your next free day.');
+  const short = Object.keys(view.short).length;
+  return [top,
+    short ? el('p', {className: 'warn'}, 'Not everything fits before your exams. ',
+      el('button', {type: 'button', onclick: () => go('subjects')}, 'See which')) : null,
+    later.length ? el('h2', null, 'Later today') : null,
+    later.length ? rows(later, block => time(block.start)) : null];
+}
+
+function drawWeek() {
+  if (!view.week.length) return [el('p', null, 'Nothing left to plan this week.')];
+  const days = new Map();
+  for (const block of view.week) {
+    const day = block.start.slice(0, 10);
+    days.set(day, [...(days.get(day) || []), block]);
+  }
+  return [...days].flatMap(([day, blocks]) =>
+    [el('h2', null, DAYS[(new Date(day + 'T12:00').getDay() + 6) % 7]), rows(blocks, span)]);
+}
+
+function drawSubjects() {
+  if (!config.subjects.length) return [el('p', null, 'No subjects yet.'),
+    el('button', {type: 'button', className: 'primary', onclick: () => go('setup')}, 'Add a subject')];
+  const list = config.subjects.map(subject => {
+    const now = view.progress[subject.id];
+    const percent = now.total ? Math.round(100 * now.done / now.total) : 0;
+    const short = view.short[subject.id];
+    return el('section', null, el('h2', null, subject.name),
+      el('div', {className: 'bar', role: 'img', 'aria-label': `${now.done} of ${now.total} sheets done`},
+        el('i', {style: `width: ${percent}%`})),
+      el('p', null, `${now.done} of ${now.total} sheets done.${now.got ? ` You got ${now.got} of them.` : ''}`),
+      el('p', {className: 'muted'}, now.days ? `Exam in ${now.days} ${now.days === 1 ? 'day' : 'days'}.` : 'The exam date has passed.'),
+      short ? el('p', {className: 'warn'}, `About ${short} hours more than fits before the exam. Add study hours or free time in Setup.`) : null);
+  });
+  return view.calendar_read ? [...list, el('p', {className: 'muted'}, `Lectures last read ${view.calendar_read.replace('T', ' at ')}.`)] : list;
+}
+
+/* Setup: each section returns its element and a function that reads it back. */
+function input(label, value, props) {
+  const field = el('input', {value: value ?? '', ...props});
+  return {node: el('label', null, label, field), field};
+}
+
+function repeated(title, items, addLabel, build) {
+  const box = el('div'), parts = [];
+  const add = item => {
+    const part = build(item);
+    const set = el('fieldset', null, el('legend', null, item.name || title), ...part.nodes,
+      el('button', {type: 'button', onclick: () => { parts.splice(parts.indexOf(part), 1); set.remove(); }}, 'Remove'));
+    parts.push(part);
+    box.append(set);
+  };
+  items.forEach(add);
+  return {nodes: [box, el('button', {type: 'button', onclick: () => add({})}, addLabel)], read: () => parts.map(part => part.read())};
+}
+
+function subjectForm(item) {
+  const f = {
+    name: input('Name', item.name, {required: true}),
+    difficulty: input('How hard, 1 to 5', item.difficulty ?? 3, {type: 'number', min: 1, max: 5}),
+    exam: input('Exam date', item.exam, {type: 'date', required: true}),
+    start: input('Course started', item.start, {type: 'date', required: true}),
+    sheets: input('Exercise sheets', item.sheets ?? 0, {type: 'number', min: 0, max: 100}),
+    sheets_done: input('Sheets already done', item.sheets_done ?? 0, {type: 'number', min: 0, max: 100}),
+    exams: input('Past exams', item.exams ?? 0, {type: 'number', min: 0, max: 100}),
+    exams_done: input('Past exams already done', item.exams_done ?? 0, {type: 'number', min: 0, max: 100}),
+    match: input('Word in its lecture titles', item.match, {placeholder: 'The name'}),
+  };
+  return {nodes: [el('div', {className: 'fields'}, ...Object.values(f).map(x => x.node))], read: () => {
+    const out = {id: item.id, ...Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.field.value]))};
+    for (const key of ['difficulty', 'sheets', 'sheets_done', 'exams', 'exams_done']) out[key] = Number(out[key]);
+    return out;
+  }};
+}
+
+function activityForm(item) {
+  const name = input('Name', item.name, {required: true, placeholder: 'Running'});
+  const times = input('Times a week', item.per_week ?? 2, {type: 'number', min: 1, max: 7});
+  const length = input('Minutes', item.minutes ?? 60, {type: 'number', min: 5, max: 600});
+  const at = input('Fixed time, if any', item.at, {type: 'time'});
+  const boxes = DAYS.map((day, i) => el('input', {type: 'checkbox', checked: (item.days || []).includes(i)}));
+  return {nodes: [el('div', {className: 'fields'}, name.node, times.node, length.node, at.node),
+    el('p', {className: 'muted'}, 'Preferred days'),
+    el('div', {className: 'days'}, ...DAYS.map((day, i) => el('label', null, boxes[i], day.slice(0, 3))))],
+    read: () => ({id: item.id, name: name.field.value, per_week: Number(times.field.value), minutes: Number(length.field.value),
+      at: at.field.value || null, days: boxes.flatMap((box, i) => box.checked ? [i] : [])})};
+}
+
+function busyForm(item) {
+  const name = input('What', item.name, {placeholder: 'Work'});
+  const day = el('select', null, ...DAYS.map((d, i) => el('option', {value: i}, d)));
+  day.value = item.day ?? 0;
+  const start = input('From', item.start, {type: 'time', required: true});
+  const end = input('Until', item.end, {type: 'time', required: true});
+  return {nodes: [el('div', {className: 'fields'}, name.node, el('label', null, 'Day', day), start.node, end.node)],
+    read: () => ({name: name.field.value, day: Number(day.value), start: start.field.value, end: end.field.value})};
+}
+
+function drawSetup() {
+  const hours = input('Study hours a week', config.week_hours, {type: 'number', min: 0, max: 100, step: 'any'});
+  const link = input('Calendar link with your lectures (ICS)', config.ics_url, {type: 'url', placeholder: 'https://'});
+  const free = DAYS.map((day, i) => input(day, (config.windows[i] || []).map(s => s.join('-')).join(', '), {placeholder: 'No study'}));
+  const subjects = repeated('Subject', config.subjects, 'Add a subject', subjectForm);
+  const activities = repeated('Activity', config.activities, 'Add sport or another activity', activityForm);
+  const busy = repeated('Busy time', config.busy, 'Add a busy time', busyForm);
+  const error = el('p', {className: 'warn', role: 'alert'});
+  const save = async event => {
+    event.preventDefault();
+    const windows = Object.fromEntries(free.map((x, i) => [i, x.field.value.split(',').map(t => t.trim()).filter(Boolean)
+      .map(t => t.split('-').map(v => v.trim()))]));
+    try {
+      if (Object.values(windows).flat().some(pair => pair.length !== 2)) throw new Error('Free time: write it like 09:00-18:00.');
+      await api('/api/config', {week_hours: Number(hours.field.value), ics_url: link.field.value, windows,
+        subjects: subjects.read(), activities: activities.read(), busy: busy.read()});
+      page = 'now';
+      await load();
+    } catch (problem) {
+      error.textContent = problem.message;
+    }
+  };
+  return [el('form', {onsubmit: save},
+    el('h2', null, 'Subjects'), ...subjects.nodes,
+    el('h2', null, 'Sport and other things'), ...activities.nodes,
+    el('h2', null, 'Your week'), el('div', {className: 'fields'}, hours.node), link.node,
+    el('p', {className: 'muted'}, 'When you are free to plan. Use commas for more than one stretch.'),
+    el('div', {className: 'fields'}, ...free.map(x => x.node)),
+    el('h2', null, 'Busy times that are not in the calendar'), ...busy.nodes,
+    el('div', {className: 'save'}, error, el('button', {className: 'primary'}, 'Save')))];
+}
+
+const refresh = () => { if (page !== 'setup' && !busy && !document.hidden) load(); };
+setInterval(refresh, 60000);
+document.addEventListener('visibilitychange', refresh);
+load();
+</script>
+</body>
+</html>
