@@ -337,5 +337,66 @@ class Web(Base):
             self.assertEqual(json.load(response)['days_shown_up'], 1)
 
 
+class Telegram(Base):
+    def setUp(self):
+        super().setUp()
+        self.sent = []
+        self.bot = planner.Bot('token', '42', self.app, call=lambda method, data: self.sent.append((method, data)))
+
+    def press(self, data, chat=42):
+        self.bot.handle({'callback_query': {'id': '1', 'data': data, 'message': {'chat': {'id': chat}}}})
+
+    def texts(self):
+        return [data['text'] for method, data in self.sent if method == 'sendMessage']
+
+    def buttons(self):
+        markup = json.loads(self.sent[-1][1]['reply_markup'])
+        return [b for row in markup['inline_keyboard'] for b in row]
+
+    def test_announce_buttons(self):
+        self.bot.announce(self.app.tick())
+        self.assertEqual(self.texts()[-1], 'Statistics: sheet 1, without notes\n09:00\u201310:30')
+        self.assertEqual([b['text'] for b in self.buttons()],
+                         ['Got it', 'Struggled', "Couldn't", 'Not finished', 'Skip', 'Just 25 min'])
+        self.assertTrue(all(len(b['callback_data'].encode()) <= 64 for b in self.buttons()))
+
+    def test_exam_buttons_record_score(self):
+        self.app.save_config(config(subjects=[subject(sheets=0, exams=1, exam='2027-01-20')]))
+        self.bot.announce(self.app.tick())
+        self.assertEqual([b['text'] for b in self.buttons()],
+                         ['<40', '40\u201359', '60\u201379', '80+', 'Not finished', 'Skip'])
+        self.press(self.buttons()[1]['callback_data'])
+        self.assertEqual((self.app.state['history'][0]['result'], self.app.state['history'][0]['score']),
+                         ('struggled', 50))
+
+    def test_button_records(self):
+        self.app.save_config(config(subjects=[subject(sheets=1)]))
+        self.app.tick()
+        self.press('got|st:sheet:1')
+        self.assertEqual(self.app.state['history'][0]['result'], 'got')
+        self.assertIn("That's today done. The evening is yours.", self.texts())
+
+    def test_other_chat_ignored(self):
+        self.app.tick()
+        self.press('got|st:sheet:1', chat=7)
+        self.assertEqual((self.app.state['history'], self.sent), ([], []))
+
+    def test_stale_button(self):
+        self.app.tick()
+        self.press('got|st:sheet:9')
+        self.press('nonsense')
+        self.assertEqual(self.texts(), ['Already sorted.', 'Already sorted.'])
+
+    def test_recap_once_and_never_empty(self):
+        sunday = datetime(2027, 1, 10, 18, 0)
+        self.assertIsNone(self.bot.recap(sunday))
+        self.app.state['history'] = [record('st:sheet:1', '2027-01-04T10:30', 'got', 90),
+                                     record('ru:act:2027-1:1', '2027-01-06T18:00', 'done', 60),
+                                     record('st:sheet:2', '2027-01-07T10:30', 'skip', 0)]
+        self.assertIsNone(self.bot.recap(datetime(2027, 1, 10, 17, 59)))
+        self.assertEqual(self.bot.recap(sunday), 'Your week: 1 sheet, 1 activity, 2.5 hours. Nicely done.')
+        self.assertIsNone(self.bot.recap(sunday))
+
+
 if __name__ == '__main__':
     unittest.main()

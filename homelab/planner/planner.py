@@ -2,6 +2,9 @@
 import json
 import os
 import threading
+import time
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -259,6 +262,123 @@ class App:
                     'calendar_read': self.state.get('calendar_read')}
 
 
+CHEERS = ('Nice. That one counts.', 'Done. Future you says thanks.', 'Good work, that was the hard part.',
+          'Another one behind you.')
+
+
+def _count(number, word, plural=None):
+    return f'{number} {word if number == 1 else plural or word + "s"}'
+
+
+class Bot:
+    """Its own Telegram bot: one message when a block starts, answered with a button."""
+
+    def __init__(self, token, chat_id, app, call=None):
+        self.token, self.chat_id, self.app = token, str(chat_id), app
+        self.call = call or self._call
+
+    def _call(self, method, data):
+        url = f'https://api.telegram.org/bot{self.token}/{method}'
+        with urllib.request.urlopen(url, urllib.parse.urlencode(data).encode(), timeout=35) as response:
+            return json.load(response)['result']
+
+    def say(self, text, rows=None):
+        data = {'chat_id': self.chat_id, 'text': text}
+        if rows:
+            data['reply_markup'] = json.dumps({'inline_keyboard': [
+                [{'text': label, 'callback_data': code} for label, code in row] for row in rows]})
+        self.call('sendMessage', data)
+
+    def announce(self, block):
+        key = block['key']
+        if block['kind'] == 'activity':
+            rows = [[('Done', f'done|{key}'), ('Skip', f'skip|{key}')]]
+        elif block['kind'] == 'exam':
+            rows = [[('<40', f's30|{key}'), ('40\u201359', f's50|{key}'), ('60\u201379', f's70|{key}'),
+                     ('80+', f's90|{key}')],
+                    [('Not finished', f'unfinished|{key}'), ('Skip', f'skip|{key}')]]
+        else:
+            rows = [[('Got it', f'got|{key}'), ('Struggled', f'struggled|{key}'), ("Couldn't", f'couldnt|{key}')],
+                    [('Not finished', f'unfinished|{key}'), ('Skip', f'skip|{key}'), ('Just 25 min', f'short|{key}')]]
+        self.say(f"{block['title']}\n{block['start']:%H:%M}\u2013{block['end']:%H:%M}", rows)
+
+    def handle(self, update):
+        query = update.get('callback_query') or {}
+        if str(query.get('message', {}).get('chat', {}).get('id')) != self.chat_id:
+            return
+        self.call('answerCallbackQuery', {'callback_query_id': query['id']})
+        result, _, key = str(query.get('data', '')).partition('|')
+        score = None
+        if result.startswith('s') and result[1:].isdigit():
+            score = int(result[1:])
+            result = 'got' if score >= 60 else 'struggled'
+        try:
+            if result == 'short':
+                ok = self.app.shorten(key)
+                reply = 'Just 25 minutes. Starting is the hard bit.'
+            else:
+                ok = self.app.answer(key, result, score)
+                if ok and result == 'skip':
+                    reply = 'Fine. It moves, nothing is lost.'
+                elif ok:
+                    reply = CHEERS[len(self.app.state['history']) % len(CHEERS)]
+        except ValueError:
+            ok = False
+        self.say(reply if ok else 'Already sorted.')
+        if ok and result != 'short' and self.app.view()['done_today']:
+            self.say("That's today done. The evening is yours.")
+
+    def recap(self, now):
+        """Sunday evening, once: what got done. Nothing done means no message."""
+        week = '{}-{}'.format(*now.isocalendar())
+        with self.app.lock:
+            if now.weekday() != 6 or now.hour < 18 or self.app.state.get('recap') == week:
+                return None
+            monday = (now.date() - timedelta(days=6)).isoformat()
+            done = [r for r in self.app.state['history'] if r['at'][:10] >= monday and r['result'] != 'skip']
+            if not done:
+                return None
+            finished = [r for r in done if r['result'] != 'unfinished']
+            parts = [_count(n, *word) for n, word in (
+                (sum(':sheet:' in r['key'] for r in finished), ('sheet',)),
+                (sum(':exam:' in r['key'] for r in finished), ('past exam',)),
+                (sum(':act:' in r['key'] for r in finished), ('activity', 'activities'))) if n]
+            parts.append(_count(round(sum(r['minutes'] for r in done) / 60, 1), 'hour'))
+            self.app.state['recap'] = week
+            self.app.save_state()
+            return f"Your week: {', '.join(parts)}. Nicely done."
+
+    def poll(self):
+        while True:
+            try:
+                updates = self.call('getUpdates', {'offset': self.app.state.get('offset', 0), 'timeout': 25,
+                                                   'allowed_updates': '["callback_query"]'})
+                for update in updates:
+                    with self.app.lock:
+                        self.app.state['offset'] = update['update_id'] + 1
+                        self.app.save_state()
+                    self.handle(update)
+            except Exception as exc:        # the URL holds the token, so never print the exception's text
+                print(f'Telegram: {type(exc).__name__}', flush=True)
+                time.sleep(10)
+
+
+def ticker(app, bot):
+    """Keeps the calendar fresh and tells the phone when a block starts."""
+    while True:
+        try:
+            block = app.tick()
+            if bot:
+                if block:
+                    bot.announce(block)        # shortcut: a message lost to a dead connection is not resent
+                text = bot.recap(app.clock())
+                if text:
+                    bot.say(text)
+        except Exception as exc:
+            print(f'Tick: {type(exc).__name__}', flush=True)
+        time.sleep(30)
+
+
 def make_server(app, port):
     page = (Path(__file__).parent / 'index.html')
 
@@ -317,6 +437,11 @@ def make_server(app, port):
 def main():
     env = os.environ.get
     app = App(env('DATA_DIR') or str(Path(__file__).parent / 'data'))
+    token, chat = env('TELEGRAM_BOT_TOKEN'), env('TELEGRAM_CHAT_ID')
+    bot = Bot(token, chat, app) if token and chat else None
+    if bot:
+        threading.Thread(target=bot.poll, daemon=True).start()
+    threading.Thread(target=ticker, args=(app, bot), daemon=True).start()
     make_server(app, int(env('PORT') or 8000)).serve_forever()
 
 
