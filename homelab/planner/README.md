@@ -7,7 +7,7 @@ On the Kali PC, in `~/homelab/planner/`:
 ```sh
 mkdir -p data
 docker compose up -d
-sudo tailscale serve --bg --https=8453 http://127.0.0.1:5091
+sudo tailscale serve --bg --https=8458 http://127.0.0.1:5091
 ```
 
 Open it, go to **Setup**, add your subjects and paste the ICS link of your timetable.

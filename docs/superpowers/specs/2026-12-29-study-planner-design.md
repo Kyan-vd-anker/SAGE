@@ -110,7 +110,7 @@ Picked 1: it sits next to Sage as asked, and the rules are simple enough to writ
 
 - Folder `homelab/planner/`, shaped like the print station: its own `compose.yml`, Python standard library only, one HTML page, `TZ=Europe/Amsterdam`.
 - Data as JSON in `data/`, written to a temporary file and then renamed.
-- Listens on `127.0.0.1:5091`, reached from other devices with `tailscale serve` on port 8453. No login, so it must never be opened wider than that.
+- Listens on `127.0.0.1:5091`, reached from other devices with `tailscale serve` on port 8458. No login, so it must never be opened wider than that.
 - A line in `homelab/home/services.json` puts it on the front page.
 - Its own Telegram bot. It reads button presses, and ignores any chat but the configured one.
 - Never calls Sage.
